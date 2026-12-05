@@ -85,6 +85,24 @@ export function exitReached(args: {
   return undefined;
 }
 
+/**
+ * The exit the bot itself should take now, if any.
+ *
+ * Armed stops own the exit while they are armed, whoever armed them, so the
+ * bot closes at its own levels only when none are. An un-priceable mark acts
+ * on nothing.
+ */
+export function ownExitDue(args: {
+  armedStops: number;
+  mark: bigint | undefined;
+  position: Side;
+  takeProfit: bigint;
+  stopLoss: bigint;
+}): "take-profit" | "stop-loss" | undefined {
+  if (args.armedStops > 0 || args.mark === undefined) return undefined;
+  return exitReached({ mark: args.mark, position: args.position, takeProfit: args.takeProfit, stopLoss: args.stopLoss });
+}
+
 export interface BracketResult {
   sent: boolean;
   takeProfitId?: bigint;
