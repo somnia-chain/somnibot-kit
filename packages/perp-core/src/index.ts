@@ -85,6 +85,8 @@ export {
   pendingStops,
   somiPerStop,
   hasStopRegistry,
+  bracketLevels,
+  exitReached,
   isRealStopFailure,
   TRIGGER_GTE,
   TRIGGER_LTE,

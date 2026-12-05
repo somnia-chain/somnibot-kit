@@ -47,6 +47,44 @@ export function hasStopRegistry(market: PerpMarket): boolean {
   return BigInt(market.info.stopRegistry || 0) !== 0n;
 }
 
+/**
+ * A position's take-profit and stop-loss trigger prices, raw 1e18, each from
+ * its own percentage of `basePrice`.
+ *
+ * A long takes profit above and stops out below; a short is the mirror. Base
+ * them on the position's entry price, so a restarted bot resumes the plan the
+ * position was opened with rather than drawing new levels at today's mark.
+ */
+export function bracketLevels(args: {
+  basePrice: number;
+  position: Side;
+  takeProfitPct: number;
+  stopLossPct: number;
+}): { takeProfit: bigint; stopLoss: bigint } {
+  const at = (pct: number) => BigInt(Math.round(args.basePrice * (1 + pct / 100) * 1e18));
+  return args.position === "long"
+    ? { takeProfit: at(args.takeProfitPct), stopLoss: at(-args.stopLossPct) }
+    : { takeProfit: at(-args.takeProfitPct), stopLoss: at(args.stopLossPct) };
+}
+
+/** Which level a mark (raw 1e18) has reached, if either. */
+export function exitReached(args: {
+  mark: bigint;
+  position: Side;
+  takeProfit: bigint;
+  stopLoss: bigint;
+}): "take-profit" | "stop-loss" | undefined {
+  const { mark, position, takeProfit, stopLoss } = args;
+  if (position === "long") {
+    if (mark >= takeProfit) return "take-profit";
+    if (mark <= stopLoss) return "stop-loss";
+  } else {
+    if (mark <= takeProfit) return "take-profit";
+    if (mark >= stopLoss) return "stop-loss";
+  }
+  return undefined;
+}
+
 export interface BracketResult {
   sent: boolean;
   takeProfitId?: bigint;

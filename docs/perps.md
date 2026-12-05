@@ -8,8 +8,9 @@ The `perp-*` strategies trade SomniaX perpetual futures on Somnia Tokyo:
 | `mainnet` | Somnia Tokyo, 50321 | SOMI | [SomniaX](https://app.somniax.io), where perps are in early access |
 
 Start on the testnet. On mainnet a bot sends real orders only with `DRY_RUN=false` **and**
-`MAINNET_CONFIRM=yes`; with either one missing it reads the real markets and your real
-account, and sends nothing.
+`MAINNET_CONFIRM=yes`. With `DRY_RUN=true` (the default) it reads the real markets and your
+real account and sends nothing, no confirmation needed. `DRY_RUN=false` without
+`MAINNET_CONFIRM=yes` is refused at startup.
 
 | Strategy | What it does |
 | --- | --- |

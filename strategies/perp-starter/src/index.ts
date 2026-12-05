@@ -27,11 +27,13 @@
 import {
   ORDER_TYPE,
   armBracket,
+  bracketLevels,
   cancelStops,
   closePosition,
   createExchange,
   ensureLeverage,
   envNum,
+  exitReached,
   loadEnv,
   liveMark,
   markOf,
@@ -70,6 +72,48 @@ async function main(): Promise<void> {
   // A trading key cannot arm stops for the account, and a market without a stop
   // registry takes none, so in either case the bot guards the exit itself.
   const watchedExits = Boolean(ctx.config.owner) || !hasStopRegistry(market);
+  // Read before anything else: a restarted bot manages the position it left,
+  // in the direction that position actually has, and needs no margin for a new
+  // one to do that.
+  const existing = me ? await positionIn(ctx.exchange, market) : undefined;
+  const side: Side = existing?.side ?? SIDE;
+
+  /**
+   * The pool's live mark, waited for. A dry run or a run without a key asks
+   * once; a live bot keeps the position under watch and retries every tick
+   * until the market is priced again, rather than setting exits at zero.
+   */
+  async function waitForLiveMark(): Promise<number | undefined> {
+    for (;;) {
+      const live = await liveMark(ctx.exchange, market);
+      if (live !== undefined && live > 0) return live;
+      if (ctx.config.dryRun || !me || stopped()) return undefined;
+      console.log(`${market.display} has no live mark yet; waiting before setting the exits`);
+      await sleep(TICK_MS, stopped);
+    }
+  }
+
+  /**
+   * Close on the way out and check it took. One close can be skipped (no book,
+   * no price) or fill only part of an immediate-or-cancel order, and nothing
+   * else guards what is left once the bot stops.
+   */
+  async function flatten(account: `0x${string}`): Promise<void> {
+    const attempts = 3;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      await closePosition(ctx, market, account, { label: `flatten on exit (${attempt}/${attempts})` });
+      const left = await positionIn(ctx.exchange, market);
+      if (!left) {
+        console.log("flat");
+        return;
+      }
+      if (attempt === attempts) {
+        console.log(`still ${left.side} ${left.contracts} ${market.info.baseSymbol} after ${attempts} attempts: close it in the app`);
+        return;
+      }
+      await sleep(2_000);
+    }
+  }
 
   console.log(
     `perp-starter on ${market.display} (${market.symbol}) | ${SIDE} ${NOTIONAL} USDso at ${LEVERAGE}x | ` +
@@ -83,14 +127,16 @@ async function main(): Promise<void> {
     if (link.message) console.log(link.message);
     if (!link.ok && !ctx.config.dryRun) process.exit(1);
 
-    // PERP_NOTIONAL_USDSO is position value, not margin posted: at 2x a
-    // notional of 50 needs about 25 in the bank.
-    const check = await preflight(ctx.exchange, market, me, {
-      requiredUsdso: NOTIONAL / Math.max(1, LEVERAGE),
-      linkedAccount: Boolean(ctx.config.owner),
-    });
-    console.log(check.message);
-    if (!check.ok) process.exit(1);
+    if (!existing) {
+      // PERP_NOTIONAL_USDSO is position value, not margin posted: at 2x a
+      // notional of 50 needs about 25 in the bank.
+      const check = await preflight(ctx.exchange, market, me, {
+        requiredUsdso: NOTIONAL / Math.max(1, LEVERAGE),
+        linkedAccount: Boolean(ctx.config.owner),
+      });
+      console.log(check.message);
+      if (!check.ok) process.exit(1);
+    }
 
     if (watchedExits) {
       console.log(
@@ -121,9 +167,11 @@ async function main(): Promise<void> {
     );
   }
 
-  const existing = me ? await positionIn(ctx.exchange, market) : undefined;
   if (existing) {
-    console.log(`already ${existing.side} ${existing.contracts} ${market.info.baseSymbol}, managing it instead of opening another`);
+    console.log(
+      `already ${existing.side} ${existing.contracts} ${market.info.baseSymbol}, managing it instead of opening another` +
+        (existing.side !== SIDE ? ` (PERP_SIDE is ${SIDE}; the exits follow the position)` : ""),
+    );
   } else {
     const book = await ctx.exchange.fetchOrderBook(market.symbol, 1);
     const touch = SIDE === "long" ? book.asks[0]?.[0] : book.bids[0]?.[0];
@@ -170,24 +218,47 @@ async function main(): Promise<void> {
     console.log(`${armedAlready.length} stop(s) already armed on ${market.display}, leaving them alone`);
   }
 
-  // Set the levels against the mark the POOL acts on, not the market row's.
-  // The row lags by tens of minutes, so triggers derived from it sit at prices
-  // the pool never had.
-  const mark = (await liveMark(ctx.exchange, market)) ?? markOf(market.info);
-  const up = BigInt(Math.round(mark * (1 + TAKE_PROFIT_PCT / 100) * 1e18));
-  const down = BigInt(Math.round(mark * (1 - STOP_LOSS_PCT / 100) * 1e18));
-  const takeProfit = SIDE === "long" ? up : down;
-  const stopLoss = SIDE === "long" ? down : up;
+  // Set the levels from the position's own entry price, so a restart resumes
+  // the plan the position was opened with. Without a position (a dry run) use
+  // the mark the POOL acts on, never the market row's: the row lags by tens of
+  // minutes, so triggers derived from it sit at prices the pool never had.
+  const held = me ? await positionIn(ctx.exchange, market) : undefined;
+  const basePrice = held && held.entryPrice > 0 ? held.entryPrice : await waitForLiveMark();
+  if (basePrice === undefined) {
+    console.log(
+      `${market.display} has no live mark (row ${markOf(market.info)}), so there is nothing to set the exits against yet.`,
+    );
+    await shutdown(ctx);
+    return;
+  }
+  const { takeProfit, stopLoss } = bracketLevels({
+    basePrice,
+    position: side,
+    takeProfitPct: TAKE_PROFIT_PCT,
+    stopLossPct: STOP_LOSS_PCT,
+  });
   const px = (v: bigint) => (Number(v) / 1e18).toFixed(2);
 
+  // A level the mark has already passed is an exit that is due now, and the
+  // stop registry would refuse a bracket that does not straddle the mark.
+  const nowMark = await liveMark(ctx.exchange, market);
+  const due =
+    held && nowMark !== undefined
+      ? exitReached({ mark: BigInt(Math.round(nowMark * 1e18)), position: side, takeProfit, stopLoss })
+      : undefined;
+
   let bracket: { sent: boolean };
-  if (watchedExits) {
+  if (due) {
+    console.log(`${ctx.config.dryRun ? "[dry-run] would close" : "closing"}: the mark is already past the ${due} at ${px(due === "take-profit" ? takeProfit : stopLoss)}`);
+    if (!ctx.config.dryRun && me) await closePosition(ctx, market, me, { label: due });
+    bracket = { sent: false };
+  } else if (watchedExits) {
     console.log(`${ctx.config.dryRun ? "[dry-run] would watch" : "watching"} take-profit ${px(takeProfit)} and stop-loss ${px(stopLoss)}`);
     bracket = { sent: false };
   } else if (armedAlready.length > 0) {
     bracket = { sent: false };
   } else {
-    bracket = await armBracket({ ctx, market, position: SIDE, takeProfit, stopLoss });
+    bracket = await armBracket({ ctx, market, position: side, takeProfit, stopLoss });
   }
 
   if (ctx.config.dryRun || !me) {
@@ -223,11 +294,9 @@ async function main(): Promise<void> {
     // The watched bracket: close the whole position the first cycle the live
     // mark reaches either level. An un-priceable mark acts on nothing.
     if (watchedExits && live !== undefined) {
-      const liveRaw = BigInt(Math.round(live * 1e18));
-      const hitTakeProfit = SIDE === "long" ? liveRaw >= takeProfit : liveRaw <= takeProfit;
-      const hitStopLoss = SIDE === "long" ? liveRaw <= stopLoss : liveRaw >= stopLoss;
-      if (hitTakeProfit || hitStopLoss) {
-        await closePosition(ctx, fresh, me, { label: hitTakeProfit ? "take-profit" : "stop-loss" });
+      const hit = exitReached({ mark: BigInt(Math.round(live * 1e18)), position: side, takeProfit, stopLoss });
+      if (hit) {
+        await closePosition(ctx, fresh, me, { label: hit });
         exited = true;
       }
     }
@@ -241,7 +310,7 @@ async function main(): Promise<void> {
       await cancelStops(ctx, market, stops.map((s) => s.orderIdRaw));
     }
     if (process.env.PERP_FLATTEN_ON_EXIT === "true") {
-      await closePosition(ctx, market, me, { label: "flatten on exit" });
+      await flatten(me);
     } else if (watchedExits) {
       console.log("the bot is stopping: its take-profit and stop-loss stop with it, the position stays open.");
     }
