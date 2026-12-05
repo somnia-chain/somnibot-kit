@@ -293,6 +293,9 @@ export async function closePosition(
 
   // The last read before the send: a position closed or flipped since the book
   // read is left alone rather than met with an order sized for the old one.
+  // This narrows the race, it does not close it: a manual close that lands
+  // after this read and before the order can still let the order open the
+  // other way. Do not trade the account by hand while a bot is closing it.
   const position = await positionIn(ctx.exchange, market);
   if (!position || position.side !== before.side) {
     console.log("close skipped: the position changed while the close was being sized");

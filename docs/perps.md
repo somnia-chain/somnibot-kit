@@ -12,6 +12,11 @@ Start on the testnet. On mainnet a bot sends real orders only with `DRY_RUN=fals
 real account and sends nothing, no confirmation needed. `DRY_RUN=false` without
 `MAINNET_CONFIRM=yes` is refused at startup.
 
+Until December 2026 `NETWORK=testnet` sent perp bots to the Shannon testnet (chain
+50312). It now means the Somnia Tokyo testnet, and perp bots no longer run on Shannon:
+a position left there is not managed after the upgrade. The startup line names the
+chain the bot is on.
+
 | Strategy | What it does |
 | --- | --- |
 | [perp-starter](../strategies/perp-starter) | Opens one position and closes it at a take-profit or stop-loss. |
@@ -94,6 +99,11 @@ shows the markets and your account without sending anything.
   LIT-PERP and the RWA markets, such as XAU-PERP and NVDA-PERP) cannot hold a
   take-profit or stop-loss. There perp-starter watches its exits itself, as it does
   with a trading key.
+- **One trader per account while a bot closes.** An ordinary perp order has no
+  reduce-only flag. A bot re-reads the position right before it closes and never sends
+  more than is open, but a manual close that lands between that read and the bot's
+  order can still let the order open a position the other way. Do not trade the
+  account by hand, or with another bot, while one is closing.
 - **Price bands.** A resting order too far through the mark reverts with
   `OrderPriceOutsideBand`. See [Orders](https://app.somniax.io/docs/trading/perp/orders).
 
