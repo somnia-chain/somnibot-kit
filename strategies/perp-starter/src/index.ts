@@ -230,6 +230,12 @@ async function main(): Promise<void> {
   const held = me ? await positionIn(ctx.exchange, market) : undefined;
   if (me && !ctx.config.dryRun && !held) {
     console.log(`no position open on ${market.display}, so there is nothing to manage`);
+    if (!watchedExits) {
+      // A bracket armed for a position closed by hand keeps its SOMI locked.
+      // A trading key cannot cancel the account's stops, so it leaves them.
+      const stops = await pendingStops(ctx.exchange, market, me);
+      await cancelStops(ctx, market, stops.map((s) => s.orderIdRaw));
+    }
     await shutdown(ctx);
     return;
   }
@@ -253,9 +259,12 @@ async function main(): Promise<void> {
 
   // A level the mark has already passed is an exit that is due now, and the
   // stop registry would refuse a bracket that does not straddle the mark.
-  const nowMark = await liveMark(ctx.exchange, market);
+  // Stops already armed on the registry own the exit, as they did before this
+  // check existed: the bot leaves them to it rather than closing first.
+  const deferToStops = !watchedExits && armedAlready.length > 0;
+  const nowMark = held && !deferToStops ? await liveMark(ctx.exchange, market) : undefined;
   const due =
-    held && nowMark !== undefined
+    nowMark !== undefined
       ? exitReached({ mark: BigInt(Math.round(nowMark * 1e18)), position: side, takeProfit, stopLoss })
       : undefined;
 
@@ -268,14 +277,24 @@ async function main(): Promise<void> {
   if (due) {
     console.log(`${ctx.config.dryRun ? "[dry-run] would close" : "closing"}: the mark is already past the ${due} at ${px(due === "take-profit" ? takeProfit : stopLoss)}`);
     if (!ctx.config.dryRun && me) {
-      await closePosition(ctx, market, me, { label: due });
-      const left = await positionIn(ctx.exchange, market);
+      let left: Awaited<ReturnType<typeof positionIn>> | true = true;
+      try {
+        await closePosition(ctx, market, me, { label: due });
+        left = await positionIn(ctx.exchange, market);
+      } catch (err) {
+        // Not knowing whether the close went through is treated as size left:
+        // the watcher re-reads the position each tick and closes what is there.
+        console.log(`startup close failed: ${err instanceof Error ? err.message : String(err)}`);
+      }
       if (left) {
         // A skipped or partial close leaves size that no bracket covers, and the
         // registry would refuse one that does not straddle the mark. Watch it
         // instead: the exit stays due, so every tick tries the close again.
         watching = true;
-        console.log(`${left.contracts} ${market.info.baseSymbol} still open; watching the exits and retrying the close`);
+        console.log(
+          `${left === true ? "the position may still be open" : `${left.contracts} ${market.info.baseSymbol} still open`}; ` +
+            "watching the exits and retrying the close",
+        );
       }
     }
     bracket = { sent: false };

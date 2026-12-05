@@ -14,8 +14,8 @@ real account and sends nothing, no confirmation needed. `DRY_RUN=false` without
 
 Until December 2026 `NETWORK=testnet` sent perp bots to the Shannon testnet (chain
 50312). It now means the Somnia Tokyo testnet, and perp bots no longer run on Shannon:
-a position left there is not managed after the upgrade. The startup line names the
-chain the bot is on.
+a position left there is not managed after the upgrade. `npm run perp:doctor` prints
+the chain a bot will use, and perp-starter's startup line names it too.
 
 | Strategy | What it does |
 | --- | --- |
