@@ -46,6 +46,7 @@ import {
   sizeOrder,
   sleep,
   somiPerStop,
+  hasStopRegistry,
   tradingKeyCheck,
   type Side,
 } from "@somnibot-kit/perp-core";
@@ -66,8 +67,9 @@ async function main(): Promise<void> {
   const stopped = onStop();
   const market = await requireMarket(ctx.exchange, ctx.config.symbol || "BTC-PERP");
   const me = ctx.exchange.walletAddress as `0x${string}` | undefined;
-  // A trading key cannot arm stops for the account, so it guards the exit itself.
-  const watchedExits = Boolean(ctx.config.owner);
+  // A trading key cannot arm stops for the account, and a market without a stop
+  // registry takes none, so in either case the bot guards the exit itself.
+  const watchedExits = Boolean(ctx.config.owner) || !hasStopRegistry(market);
 
   console.log(
     `perp-starter on ${market.display} (${market.symbol}) | ${SIDE} ${NOTIONAL} USDso at ${LEVERAGE}x | ` +
@@ -92,7 +94,8 @@ async function main(): Promise<void> {
 
     if (watchedExits) {
       console.log(
-        "trading key: the take-profit and stop-loss are watched by this bot, not armed on the stop registry, " +
+        `${ctx.config.owner ? "trading key" : `${market.display} has no stop registry`}: ` +
+          "the take-profit and stop-loss are watched by this bot, not armed on the stop registry, " +
           "so they only act while the bot runs.",
       );
     } else {

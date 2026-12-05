@@ -12,22 +12,26 @@
 // a new pool without its symbol changing.
 //
 // NETWORK selects the deployment, the same variable the spot and EC families
-// already read. Perps run on two test networks: `hideki` (the Tokyo testnet,
-// where the app's testnet accounts and Perps Arena live) and `testnet` (Shannon).
-// `hideki` is the default. There are no perp pools on mainnet, so `mainnet` is
-// refused at startup rather than trading against an empty market list.
+// already read. Perps run on Somnia Tokyo: `mainnet` is the Somnia Tokyo chain
+// (50321), where SomniaX perps trade, and `testnet` is the Somnia Tokyo testnet
+// (50383), where the testnet app and Perps Arena live. `testnet` is the default.
+// `hideki`, the testnet's old name in this kit, still reads as `testnet`.
+//
+// Live orders on mainnet also need MAINNET_CONFIRM=yes, so a .env copied from a
+// testnet run cannot start trading real margin by changing one word.
 //
 // OWNER_ADDRESS turns on trading-key mode: PRIVATE_KEY is then a bot key linked
 // to that SomniaX account in the app (wallet → Link a bot → Perps), and every
 // order the bot sends belongs to the account, not to the key. Leave it blank to
 // trade the key's own MarginBank account.
 
+import { SOMNIA_TOKYO_ADDRESSES } from "@somnia-chain/markets-sdk";
 import { defineChain, isAddress, getAddress, type Chain } from "viem";
 import { config as dotenv } from "dotenv";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-export type Network = "hideki" | "testnet" | "mainnet";
+export type Network = "testnet" | "mainnet";
 
 let envLoaded = false;
 /** Load the nearest .env walking up from `startDir`, so a strategy in
@@ -72,39 +76,36 @@ export function envBool(name: string, fallback: boolean): boolean {
 /**
  * The OperatorPermissionsRegistry, which arming a stop order needs.
  *
- * It is NOT in the SDK's bundled address sets (neither SOMNIA_TESTNET_ADDRESSES
- * nor the mainnet one carries the key), so `placePerpStopOrder` throws
- * `NotConfiguredError` unless it is passed explicitly. Overridable from .env for
- * the redeploy case.
+ * `placePerpStopOrder` throws `NotConfiguredError` unless it is passed
+ * explicitly. The SDK's Somnia Tokyo set carries the mainnet one; its testnet
+ * set does not, so that one is spelled out. Overridable from .env for the
+ * redeploy case.
  */
 const OPERATOR_REGISTRY: Record<Network, `0x${string}`> = {
-  hideki: "0x6B2FbfeD328FF5F20C0BE7D3C3437613aFFE8D3a",
-  testnet: "0x15C7e8CE38F021c5b45d098AaD788f63090bF20A",
-  // No perp deployment on mainnet yet; kept so the shape is total and the
-  // refusal below stays the single place that says so.
-  mainnet: "0x0000000000000000000000000000000000000000",
+  testnet: "0x6B2FbfeD328FF5F20C0BE7D3C3437613aFFE8D3a",
+  mainnet: SOMNIA_TOKYO_ADDRESSES.operatorPermissionsRegistry as `0x${string}`,
 };
 
 const ENDPOINTS: Record<Network, { rpc: string; ws: string; indexer: string; chainId: number }> = {
-  hideki: {
+  testnet: {
     rpc: "https://api.hideki2.infra.testnet.somnia.network",
     ws: "wss://api.hideki2.infra.testnet.somnia.network/ws",
     indexer: "https://hideki-dev.smk.somnia.host/v1/graphql",
     chainId: 50383,
   },
-  testnet: {
-    rpc: "https://api.infra.testnet.somnia.network",
-    ws: "wss://api.infra.testnet.somnia.network/ws",
-    indexer: "https://dev.smk.somnia.host/v1/graphql",
-    chainId: 50312,
-  },
   mainnet: {
-    rpc: "https://api.infra.mainnet.somnia.network",
-    ws: "wss://api.infra.mainnet.somnia.network/ws",
-    indexer: "https://prd.smk.somnia.host/v1/graphql",
-    chainId: 5031,
+    rpc: "https://api.tokyo.infra.mainnet.somnia.network",
+    ws: "wss://api.tokyo.infra.mainnet.somnia.network/ws",
+    indexer: "https://tokyo-prd.smk.somnia.host/v1/graphql",
+    chainId: 50321,
   },
 };
+
+/** Old NETWORK values that still name a perp network. */
+const NETWORK_ALIASES: Record<string, Network> = { hideki: "testnet", tokyo: "mainnet" };
+
+/** The value MAINNET_CONFIRM must hold before a live order goes to mainnet. */
+export const MAINNET_CONFIRM_VALUE = "yes";
 
 export interface PerpConfig {
   network: Network;
@@ -130,30 +131,51 @@ export interface PerpConfig {
 }
 
 /** The networks a perp bot can run on, in the order the error lists them. */
-const PERP_NETWORKS: readonly Network[] = ["hideki", "testnet"];
+const PERP_NETWORKS: readonly Network[] = ["testnet", "mainnet"];
+
+/**
+ * The perp network NETWORK names, or an error that says which values work.
+ * Blank means the testnet.
+ */
+export function resolvePerpNetwork(value: string | undefined): Network {
+  const raw = (value ?? "").trim().toLowerCase() || "testnet";
+  const network = NETWORK_ALIASES[raw] ?? raw;
+  if (!PERP_NETWORKS.includes(network as Network)) {
+    throw new Error(
+      `NETWORK="${raw}" is not a perp network. Use NETWORK=testnet (Somnia Tokyo testnet, chain 50383) ` +
+        "or NETWORK=mainnet (Somnia Tokyo, chain 50321).",
+    );
+  }
+  return network as Network;
+}
+
+/**
+ * Refuse a live mainnet run unless MAINNET_CONFIRM=yes.
+ *
+ * A dry run on mainnet needs no confirmation: it reads the real markets and the
+ * real account and sends nothing.
+ */
+export function assertMainnetConfirmed(network: Network, dryRun: boolean, confirm: string | undefined): void {
+  if (network !== "mainnet" || dryRun) return;
+  if ((confirm ?? "").trim().toLowerCase() === MAINNET_CONFIRM_VALUE) return;
+  throw new Error(
+    "NETWORK=mainnet with DRY_RUN=false sends real orders against real margin on SomniaX. " +
+      `Set MAINNET_CONFIRM=${MAINNET_CONFIRM_VALUE} to confirm, or DRY_RUN=true to watch without trading.`,
+  );
+}
 
 /**
  * Read and validate the environment.
  *
- * Refuses `NETWORK=mainnet` outright: there are no perp pools on mainnet, so a
- * mainnet run would connect, find no perp markets, and sit there looking
- * healthy. The builder disables the mainnet option for perps, but a hand-edited
- * .env reaches here, which is the case this refusal exists for.
+ * Mainnet runs dry unless MAINNET_CONFIRM=yes is set as well as DRY_RUN=false
+ * (see {@link assertMainnetConfirmed}).
  */
 export function loadConfig(): PerpConfig {
   loadEnv();
-  const raw = (process.env.NETWORK ?? "hideki").trim().toLowerCase();
-  if (raw === "mainnet") {
-    throw new Error(
-      "NETWORK=mainnet: there are no perp markets on Somnia mainnet yet, so this bot has nothing to trade. " +
-        "Perps run on the Hideki testnet (NETWORK=hideki, chain 50383) and on Shannon (NETWORK=testnet, chain 50312).",
-    );
-  }
-  if (!PERP_NETWORKS.includes(raw as Network)) {
-    throw new Error(`NETWORK="${raw}" is not a perp network. Use NETWORK=hideki (Perps Arena) or NETWORK=testnet (Shannon).`);
-  }
-  const network = raw as Network;
+  const network = resolvePerpNetwork(process.env.NETWORK);
   const ep = ENDPOINTS[network];
+  const dryRun = envBool("DRY_RUN", true);
+  assertMainnetConfirmed(network, dryRun, process.env.MAINNET_CONFIRM);
   const pk = (process.env.PRIVATE_KEY ?? "").trim();
   const registry = (process.env.OPERATOR_PERMISSIONS_REGISTRY ?? "").trim();
   const ownerRaw = (process.env.OWNER_ADDRESS ?? "").trim();
@@ -174,8 +196,13 @@ export function loadConfig(): PerpConfig {
     symbol: (process.env.PERP_SYMBOL ?? "").trim(),
     privateKey: pk ? (pk as `0x${string}`) : undefined,
     owner: ownerRaw ? getAddress(ownerRaw) : undefined,
-    dryRun: envBool("DRY_RUN", true),
+    dryRun,
   };
+}
+
+/** The gas coin's symbol: SOMI on mainnet, STT on the testnet. */
+export function gasSymbol(cfg: Pick<PerpConfig, "network">): "SOMI" | "STT" {
+  return cfg.network === "mainnet" ? "SOMI" : "STT";
 }
 
 /** The viem chain for this config. */
@@ -184,7 +211,7 @@ export function makeChain(cfg: PerpConfig): Chain {
     id: cfg.chainId,
     name: `somnia-${cfg.chainId}`,
     nativeCurrency:
-      cfg.chainId === 5031
+      gasSymbol(cfg) === "SOMI"
         ? { name: "Somnia", symbol: "SOMI", decimals: 18 }
         : { name: "Somnia Test Token", symbol: "STT", decimals: 18 },
     rpcUrls: { default: { http: [cfg.rpcUrl], webSocket: [cfg.wsRpcUrl] } },

@@ -19,12 +19,14 @@
 // With OWNER_ADDRESS set (trading-key mode) the account is the owner's, the gas
 // is the bot key's, and it also reports whether the key is linked to the owner.
 //
-//   NETWORK=hideki npx tsx scripts/perp-doctor.ts
+//   NETWORK=testnet npx tsx scripts/perp-doctor.ts   (Somnia Tokyo testnet)
+//   NETWORK=mainnet npx tsx scripts/perp-doctor.ts   (Somnia Tokyo, read-only)
 //
 import { formatUnits, parseAbi } from "viem";
 import {
   createExchange,
   loadConfig,
+  gasSymbol,
   shutdown,
   perpMarkets,
   requireMarket,
@@ -57,7 +59,7 @@ async function main(): Promise<void> {
 
   const markets = await perpMarkets(ctx.exchange, true);
   if (markets.length === 0) {
-    console.log("\nmarkets  : none live (perps run on testnets only; check NETWORK=hideki or NETWORK=testnet)");
+    console.log("\nmarkets  : none live (check NETWORK=testnet or NETWORK=mainnet, and INDEXER_URL if you set one)");
     await shutdown(ctx);
     return;
   }
@@ -84,7 +86,7 @@ async function main(): Promise<void> {
       );
     }
     const bal = await pc.readContract({ address: collateral, abi: ERC20, functionName: "balanceOf", args: [me] });
-    console.log(`gas      : ${formatUnits(gas, 18)} ${cfg.chainId === 5031 ? "SOMI" : "STT"}`);
+    console.log(`gas      : ${formatUnits(gas, 18)} ${gasSymbol(cfg)}`);
     console.log(`wallet USDso : ${Number(formatUnits(bal, quoteDp)).toFixed(4)} (in-wallet, not margin)`);
 
     // Margin is cross-account: one MarginBank backs every market, so read it once.

@@ -37,6 +37,16 @@ export interface BracketArgs {
   skipOperatorApproval?: boolean;
 }
 
+/**
+ * Whether a market takes stop orders. A market listed without a stop registry
+ * carries the zero address there (on mainnet today LIT-PERP and the RWA
+ * markets, such as XAU-PERP and NVDA-PERP), and every stop call against it
+ * would revert.
+ */
+export function hasStopRegistry(market: PerpMarket): boolean {
+  return BigInt(market.info.stopRegistry || 0) !== 0n;
+}
+
 export interface BracketResult {
   sent: boolean;
   takeProfitId?: bigint;
@@ -58,6 +68,12 @@ export interface BracketResult {
  */
 export async function armBracket(args: BracketArgs): Promise<BracketResult> {
   const { ctx, market, position } = args;
+  if (!hasStopRegistry(market)) {
+    throw new Error(
+      `${market.display} has no stop registry, so take-profit and stop-loss orders cannot be placed on it. ` +
+        "Pick another market, or run without a bracket.",
+    );
+  }
   const closingIsBid = position === "short";
   const tp = alignPrice(args.takeProfit, market.info);
   const sl = alignPrice(args.stopLoss, market.info);
