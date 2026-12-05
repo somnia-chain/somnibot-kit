@@ -33,7 +33,7 @@ import {
   createExchange,
   ensureLeverage,
   envNum,
-  ownExitDue,
+  exitReached,
   loadEnv,
   liveMark,
   markOf,
@@ -50,6 +50,7 @@ import {
   somiPerStop,
   hasStopRegistry,
   tradingKeyCheck,
+  type BracketResult,
   type Side,
 } from "@somnibot-kit/perp-core";
 
@@ -96,7 +97,7 @@ async function main(): Promise<void> {
    * no price) or fill only part of an immediate-or-cancel order, and nothing
    * else guards what is left once the bot stops.
    */
-  async function flatten(account: `0x${string}`): Promise<void> {
+  async function flatten(account: `0x${string}`): Promise<boolean> {
     const attempts = 3;
     for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
@@ -115,7 +116,7 @@ async function main(): Promise<void> {
       }
       if (left === undefined) {
         console.log("flat");
-        return;
+        return true;
       }
       if (attempt === attempts) {
         console.log(
@@ -123,10 +124,11 @@ async function main(): Promise<void> {
             ? `could not confirm the position is flat after ${attempts} attempts: check it in the app`
             : `still ${left.side} ${left.contracts} ${market.info.baseSymbol} after ${attempts} attempts: close it in the app`,
         );
-        return;
+        return false;
       }
       await sleep(2_000);
     }
+    return false;
   }
 
   console.log(
@@ -231,7 +233,24 @@ async function main(): Promise<void> {
   // minutes, so triggers derived from it sit at prices the pool never had.
   // Direction and entry come from this one read, so a position reversed by
   // hand since startup is managed as what it is now.
-  const held = me ? await positionIn(ctx.exchange, market) : undefined;
+  // After an entry fills nothing guards the position until this read returns,
+  // so a failed read is retried rather than ending the run.
+  let held: Awaited<ReturnType<typeof positionIn>> = undefined;
+  for (;;) {
+    try {
+      held = me ? await positionIn(ctx.exchange, market) : undefined;
+      break;
+    } catch (err) {
+      console.log(`could not read the position: ${err instanceof Error ? err.message : String(err)}; retrying`);
+      if (stopped()) {
+        const flat = me && process.env.PERP_FLATTEN_ON_EXIT === "true" ? await flatten(me) : false;
+        if (!flat) process.exitCode = 1;
+        await shutdown(ctx);
+        return;
+      }
+      await sleep(TICK_MS, stopped);
+    }
+  }
   if (me && !ctx.config.dryRun && !held) {
     console.log(`no position open on ${market.display}, so there is nothing to manage`);
     if (!watchedExits) {
@@ -265,27 +284,30 @@ async function main(): Promise<void> {
   // closes at its own levels only when none are. That covers a trading key, a
   // market without a registry, a close that left size behind, and stops
   // cancelled by hand. Stops are read when each decision is made, not earlier.
-  const canHoldStops = hasStopRegistry(market);
-  const armedStops = async (m: typeof market = market) =>
-    me && canHoldStops ? await pendingStops(ctx.exchange, m, me) : [];
-  // Only the account itself can arm or cancel registry stops.
+  // The bot holds its own levels with exactly one mechanism: the bracket it
+  // arms on the registry when it can, and otherwise its own watch. Stops armed
+  // before it started, or by hand while it runs, are the account's: the bot
+  // never cancels them and never relies on them, and whichever triggers first
+  // closes the position. So nothing it decides rests on reading other stops.
   const registry = !watchedExits;
+  const raw = (n: number) => BigInt(Math.round(n * 1e18));
+  if (held && hasStopRegistry(market)) {
+    try {
+      const others = me ? await pendingStops(ctx.exchange, market, me) : [];
+      if (others.length > 0) {
+        console.log(`${others.length} stop(s) already armed on ${market.display}: the account's own, left alone and not relied on`);
+      }
+    } catch {
+      // Only a report; the decisions below do not read it.
+    }
+  }
 
   // A level the mark has already passed is an exit that is due now, and the
-  // stop registry would refuse a bracket that does not straddle the mark. An
-  // armed bracket is already doing the job: arming a second would lock more
-  // SOMI and leave two pairs racing to close the same position.
-  const armedNow = held ? await armedStops() : [];
-  const nowMark = held && armedNow.length === 0 ? await liveMark(ctx.exchange, market) : undefined;
-  const due = ownExitDue({
-    armedStops: armedNow.length,
-    mark: nowMark === undefined ? undefined : BigInt(Math.round(nowMark * 1e18)),
-    position: side,
-    takeProfit,
-    stopLoss,
-  });
+  // registry would refuse a bracket that does not straddle the mark.
+  const nowMark = held ? await liveMark(ctx.exchange, market) : undefined;
+  const due = nowMark === undefined ? undefined : exitReached({ mark: raw(nowMark), position: side, takeProfit, stopLoss });
 
-  let bracket: { sent: boolean };
+  let bracket: BracketResult = { sent: false };
   if (due) {
     console.log(`${ctx.config.dryRun ? "[dry-run] would close" : "closing"}: the mark is already past the ${due} at ${px(due === "take-profit" ? takeProfit : stopLoss)}`);
     if (!ctx.config.dryRun && me) {
@@ -294,18 +316,17 @@ async function main(): Promise<void> {
       } catch (err) {
         console.log(`startup close failed: ${err instanceof Error ? err.message : String(err)}`);
       }
-      // Whatever is left has no stop: the watch below closes it at the level
-      // that is still due, retrying every tick.
+      // Whatever is left has no bracket, so the watch below closes it at the
+      // level that is still due, retrying every tick.
     }
-    bracket = { sent: false };
-  } else if (armedNow.length > 0) {
-    console.log(`${armedNow.length} stop(s) armed: they keep the exit while armed, and the bot acts on its own levels only if none are`);
-    bracket = { sent: false };
-  } else if (watchedExits) {
-    console.log(`${ctx.config.dryRun ? "[dry-run] would watch" : "watching"} take-profit ${px(takeProfit)} and stop-loss ${px(stopLoss)}`);
-    bracket = { sent: false };
+  } else if (registry) {
+    try {
+      bracket = await armBracket({ ctx, market, position: side, takeProfit, stopLoss });
+    } catch (err) {
+      console.log(`could not arm the bracket: ${err instanceof Error ? err.message : String(err)}; watching the exits instead`);
+    }
   } else {
-    bracket = await armBracket({ ctx, market, position: side, takeProfit, stopLoss });
+    console.log(`${ctx.config.dryRun ? "[dry-run] would watch" : "watching"} take-profit ${px(takeProfit)} and stop-loss ${px(stopLoss)}`);
   }
 
   if (ctx.config.dryRun || !me) {
@@ -313,43 +334,45 @@ async function main(): Promise<void> {
     return;
   }
 
+  // The bot's own bracket, by id: the only stops it ever cancels.
+  const ownIds = new Set(
+    [bracket.takeProfitId, bracket.stopLossId].filter((id): id is bigint => id !== undefined).map((id) => id.toString()),
+  );
+  const ownPending = async (m: typeof market) =>
+    ownIds.size === 0 ? [] : (await pendingStops(ctx.exchange, m, me)).filter((s) => ownIds.has(BigInt(s.orderIdRaw).toString()));
+  // Without a bracket of its own on the registry, the bot watches its levels.
+  const guarding = !bracket.sent;
+
   // Watch until the position closes or the operator stops the bot.
   let exited = false;
-  let guarding = armedNow.length === 0 && !bracket.sent;
   while (!stopped()) {
     await sleep(TICK_MS, stopped);
     try {
       // Re-read the market each cycle. `market.info` is a snapshot taken when
       // the registry was loaded, so a loop that reuses it reports the mark it
       // started with forever, which is exactly the number a watcher is watching.
-      const fresh = await requireMarket(ctx.exchange, market.symbol, { reload: true });
+      // A halted market still holds a position to manage.
+      const fresh = await requireMarket(ctx.exchange, market.symbol, { reload: true, includeHalted: true });
       const position = await positionIn(ctx.exchange, fresh);
-      const stops = await armedStops(fresh);
       if (!position) {
-        if (registry && stops.length > 0) {
-          console.log("position is closed; cancelling anything the bracket left armed");
-          await cancelStops(ctx, fresh, stops.map((s) => s.orderIdRaw));
+        const mine = await ownPending(fresh);
+        if (mine.length > 0) {
+          console.log("position is closed; cancelling what is left of the bot's bracket");
+          await cancelStops(ctx, fresh, mine.map((s) => s.orderIdRaw));
         } else {
           console.log("position is closed");
         }
         break;
       }
       const live = await liveMark(ctx.exchange, fresh);
-      guarding = stops.length === 0;
       console.log(
         `${position.side} ${position.contracts} ${fresh.info.baseSymbol} | uPnL ${position.unrealizedPnl?.toFixed(4) ?? "?"} | ` +
-          `${guarding ? "exits watched" : `${stops.length} stop(s) armed`} | mark ${live?.toFixed(2) ?? "un-priceable"}`,
+          `${guarding ? "exits watched" : "bracket armed"} | mark ${live?.toFixed(2) ?? "un-priceable"}`,
       );
 
-      // With no stop armed, close the whole position the first cycle the live
-      // mark reaches either level. An un-priceable mark acts on nothing.
-      const hit = ownExitDue({
-        armedStops: stops.length,
-        mark: live === undefined ? undefined : BigInt(Math.round(live * 1e18)),
-        position: side,
-        takeProfit,
-        stopLoss,
-      });
+      // Close the whole position the first cycle the live mark reaches either
+      // level. An un-priceable mark acts on nothing.
+      const hit = guarding && live !== undefined ? exitReached({ mark: raw(live), position: side, takeProfit, stopLoss }) : undefined;
       if (hit) {
         await closePosition(ctx, fresh, me, { label: hit });
         exited = true;
@@ -364,17 +387,19 @@ async function main(): Promise<void> {
   if (stopped()) {
     if (registry && bracket.sent) {
       // The bracket this run armed goes with it, so its SOMI is not left locked
-      // behind a bot that is no longer managing the position. Stops that were
-      // armed before the bot started are the account's and stay.
+      // behind a bot that is no longer managing the position. Stops that are
+      // not the bot's own stay.
       try {
-        const stops = await armedStops();
-        await cancelStops(ctx, market, stops.map((s) => s.orderIdRaw));
+        const mine = await ownPending(market);
+        await cancelStops(ctx, market, mine.map((s) => s.orderIdRaw));
       } catch (err) {
-        console.log(`could not cancel the armed stops: ${err instanceof Error ? err.message : String(err)}`);
+        console.log(`could not cancel the bot's bracket: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
     if (process.env.PERP_FLATTEN_ON_EXIT === "true") {
-      await flatten(me);
+      // A position that could not be confirmed flat ends the run with a
+      // failure code, so a supervisor can tell it from a clean exit.
+      if (!(await flatten(me))) process.exitCode = 1;
     } else if (guarding) {
       console.log("the bot is stopping: its take-profit and stop-loss stop with it, the position stays open.");
     }
@@ -385,7 +410,7 @@ async function main(): Promise<void> {
 }
 
 main().then(
-  () => process.exit(0),
+  () => process.exit(process.exitCode ?? 0),
   (err) => {
     console.error(err instanceof Error ? err.message : err);
     process.exit(1);

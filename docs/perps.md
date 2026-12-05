@@ -76,16 +76,18 @@ What a trading key cannot do, and how the strategies handle it:
   it in the app.
 - **Stop orders** can only be armed by the account itself. perp-starter therefore
   watches its take-profit and stop-loss and closes the position when the mark crosses
-  one. That only works while the bot is running. If the account has stops armed on
-  that market, perp-starter leaves the exit to them and acts on its own levels only
-  while none are armed.
+  one. That only works while the bot is running. Stops the account armed itself are
+  separate: perp-starter neither cancels them nor relies on them, and whichever
+  triggers first closes the position.
 - **Margin** is not pulled from your spot wallet automatically. Move it to Perps first
   (step 3).
 
 Leave `OWNER_ADDRESS` blank to trade the key's own perps account instead. That key then
-needs USDso in its own MarginBank and gas of its own. In that mode perp-starter arms real
-stop orders, and each one locks a small deposit in the gas coin until it fires or is
-cancelled.
+needs USDso in its own MarginBank and gas of its own. In that mode perp-starter arms its
+take-profit and stop-loss as real stop orders, each locking a small deposit in the gas
+coin until it fires or is cancelled, and cancels them when it stops. The exception is a
+market without a stop registry (see below): there it watches the exits itself, and they
+only act while the bot runs.
 
 ## On mainnet
 

@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { bracketLevels, exitReached, ownExitDue } from "../src/stops.js";
+import { bracketLevels, exitReached } from "../src/stops.js";
 
 const human = (raw: bigint) => Number(raw) / 1e18;
 const raw = (n: number) => BigInt(Math.round(n * 1e18));
@@ -46,23 +46,5 @@ describe("exitReached", () => {
     expect(exitReached({ mark: raw(102.1), position: "long", ...long })).toBe("take-profit");
     expect(exitReached({ mark: raw(98.9), position: "long", ...long })).toBe("stop-loss");
     expect(exitReached({ mark: raw(100), position: "long", ...long })).toBeUndefined();
-  });
-});
-
-describe("ownExitDue", () => {
-  const long = bracketLevels({ basePrice: 100, position: "long", takeProfitPct: 2, stopLossPct: 1 });
-
-  it("leaves the exit to armed stops even when the mark is past the bot's own level", () => {
-    // Long at 100, own levels 102/99, registry stops at 105/95: a mark of 98 is
-    // past the bot's stop-loss, but the armed stop at 95 has not triggered.
-    expect(ownExitDue({ armedStops: 2, mark: raw(98), position: "long", ...long })).toBeUndefined();
-  });
-
-  it("acts on its own levels once no stop is armed", () => {
-    expect(ownExitDue({ armedStops: 0, mark: raw(98), position: "long", ...long })).toBe("stop-loss");
-  });
-
-  it("does nothing on an un-priceable mark", () => {
-    expect(ownExitDue({ armedStops: 0, mark: undefined, position: "long", ...long })).toBeUndefined();
   });
 });
