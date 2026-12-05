@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Live trade monitor: shows balances only when a Buy/Sell happens.
 
@@ -24,7 +24,7 @@ _repo_root = Path(__file__).resolve().parent.parent
 load_dotenv(_repo_root / ".env")
 sys.path.insert(0, str(_repo_root / "bot"))
 
-from executor import LiveDreamDexBot  # noqa: E402
+from executor import LiveSomniaXBot  # noqa: E402
 from web3 import Web3  # noqa: E402
 
 GREEN = "\033[92m"
@@ -110,7 +110,7 @@ class Monitor:
         self.cfg = cfg
         global BASELINE
         BASELINE = float(cfg.get("competition_initial_usdso", BASELINE))
-        self.bot = LiveDreamDexBot(cfg)
+        self.bot = LiveSomniaXBot(cfg)
         self.w3 = self.bot.web3
         self.addr = self.bot.address
         self.vault_enabled = bool(cfg.get("vault_enabled", False))
@@ -298,7 +298,7 @@ class Monitor:
         print(f"{color}{'─' * 64}{RESET}")
 
     def run(self):
-        print(f"{BOLD}{CYAN}DreamDEX Monitor — updates on Buy/Sell only{RESET}")
+        print(f"{BOLD}{CYAN}SomniaX Monitor — updates on Buy/Sell only{RESET}")
         print(f"{GRAY}Wallet: {self.addr}{RESET}")
         snap = self.snapshot()
         self.prev = snap

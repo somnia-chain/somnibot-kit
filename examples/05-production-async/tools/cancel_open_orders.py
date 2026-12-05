@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """
 Cancel every open order on a given market for the bot wallet.
@@ -24,9 +24,9 @@ import argparse
 import asyncio
 from decimal import Decimal
 
-from dreamdex_bot.config import MarketSymbol, Settings
-from dreamdex_bot.core.rest_client import RestClient
-from dreamdex_bot.core.signer import Signer
+from somnibot.config import MarketSymbol, Settings
+from somnibot.core.rest_client import RestClient
+from somnibot.core.signer import Signer
 
 
 async def main() -> None:

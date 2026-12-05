@@ -3,10 +3,10 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// DreamDEX-venue helpers over the unified exchange: list the venue's active
+// SomniaX-venue helpers over the unified exchange: list the venue's active
 // event-contract markets, resolve a market's authoritative on-chain snapshot,
 // and gate on live status. Event contracts are binary (YES/NO); the exchange
 // derives `active` from the trading window, not the lagging indexed status.
@@ -53,9 +53,9 @@ export function inVenue(scope: VenueScope, market: UnifiedMarket): boolean {
 }
 
 /**
- * Reload the registry and return the DreamDEX venue's ACTIVE binary markets.
+ * Reload the registry and return the SomniaX venue's ACTIVE binary markets.
  *
- * Scoping ("via DreamDEX") resolves in this order:
+ * Scoping ("via SomniaX") resolves in this order:
  *   1. `VENUE_ID` (bytes32) or `OPERATOR_ID` from .env — explicit wins.
  *   2. Otherwise inferred from the live markets themselves: if every currently
  *      active market sits on ONE venue, that's the venue.
@@ -97,7 +97,7 @@ export async function activeMarkets(
         .join(", ");
       throw new Error(
         `Live markets span ${venues.length} venues: ${detail}. Set VENUE_ID (or OPERATOR_ID) ` +
-          `in .env to scope to the DreamDEX venue.`,
+          `in .env to scope to the SomniaX venue.`,
       );
     }
   }

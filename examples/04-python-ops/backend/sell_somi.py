@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """One-way SELL of native SOMI -> USDso on SOMI:USDso (taker IOC, sends SOMI as
 msg.value). Converts emrey's free SOMI gas-grants into USDso capital, masked as

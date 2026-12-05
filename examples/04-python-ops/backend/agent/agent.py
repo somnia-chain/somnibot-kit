@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 # backend/agent/agent.py
 import time, threading, json
@@ -13,7 +13,7 @@ from config import (AGENT_LOOP_SECONDS, AGENT_STOP_BELOW,
 from agent.brain     import decide
 from agent.strategy  import PriceAnalyzer
 from agent.state     import AgentState
-from trading.dreamdex import DreamDEX
+from trading.somniax import SomniaX
 from monitor.leaderboard import LeaderboardMonitor
 from monitor import db as agent_db
 
@@ -40,9 +40,9 @@ class TradingAgent:
         self.name           = name
         self.analyzer       = PriceAnalyzer()
         self.state          = AgentState()
-        # R9: parallel-agent support. Sharing one DreamDEX (and therefore one
+        # R9: parallel-agent support. Sharing one SomniaX (and therefore one
         # SomniaWallet) means both agents serialise on the same nonce lock.
-        self.dex            = dex if dex is not None else DreamDEX()
+        self.dex            = dex if dex is not None else SomniaX()
         # R6: re-use the running LeaderboardMonitor from main.py.
         self.lb             = lb if lb is not None else LeaderboardMonitor()
         self.portfolio      = portfolio  # C2: source of truth for capital-floor check
@@ -531,7 +531,7 @@ class TradingAgent:
                 self._log({**decision, "qty": qty, "result": result, "mid": mid})
                 return
 
-        # Submit via DreamDEX API
+        # Submit via SomniaX API
         result = self.dex.place_order(
             symbol      = pair,
             side        = action,

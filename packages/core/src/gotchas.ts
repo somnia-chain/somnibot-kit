@@ -3,11 +3,11 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Pre-flight guards for the things that silently reject or revert an order on
-// DreamDEX. Call these before you sign. Each maps to an entry in docs/gotchas.md.
+// SomniaX. Call these before you sign. Each maps to an entry in docs/gotchas.md.
 //
 // The pattern (borrowed from the cleanest competition bots): fail loudly in your
 // own code with a typed error, rather than letting the chain reject the order
@@ -77,7 +77,7 @@ export function assertPriceRawNonZero(priceRaw: bigint): void {
   if (priceRaw <= 0n) {
     throw new GotchaError(
       "PRICE_RAW_ZERO",
-      `priceRaw must be > 0 (got ${priceRaw}). priceRaw = 0 is a literal price on DreamDEX, ` +
+      `priceRaw must be > 0 (got ${priceRaw}). priceRaw = 0 is a literal price on SomniaX, ` +
         `not "market" — it will never cross the book.`,
     );
   }

@@ -4,7 +4,7 @@ Combines the **modular Strategy / Orchestrator** pattern from
 [`examples/02-modular-typescript`](../../examples/02-modular-typescript) with the
 **classical ensemble → decision** idea from
 [`examples/01-multi-strategy-ai`](../../examples/01-multi-strategy-ai), modernized
-on [`@dreamdex-bot-kit/core`](../../packages/core).
+on [`@somnibot-kit/core`](../../packages/core).
 
 Each cycle:
 

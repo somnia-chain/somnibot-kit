@@ -1,7 +1,7 @@
 {
-  "name": "dreamtend",
+  "name": "somnitend",
   "version": "0.1.0",
-  "description": "Autonomous multi-strategy market-making agent for DreamDEX on Somnia",
+  "description": "Autonomous multi-strategy market-making agent for SomniaX on Somnia",
   "type": "module",
   "main": "dist/index.js",
   "engines": {
@@ -21,7 +21,7 @@
     "sanity-check": "tsx scripts/sanity-check.ts"
   },
   "keywords": [
-    "dreamdex",
+    "somniax",
     "somnia",
     "market-making",
     "trading-bot",
@@ -33,7 +33,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/anon/dreamtend.git"
+    "url": "https://github.com/anon/somnitend.git"
   },
   "dependencies": {
     "dotenv": "^16.4.5",

@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Per-opponent trade profiler. Scans the last ~minute of WETH:USDso on-chain
 activity for each trader and reports: trade rate (→ RPC vs REST), avg leg size,

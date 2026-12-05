@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.env") });
 
-const { createExchange, loadConfig, shutdown } = await import("@dreamdex-bot-kit/ec-core");
+const { createExchange, loadConfig, shutdown } = await import("@somnibot-kit/ec-core");
 
 async function main() {
   const cfg = loadConfig();

@@ -1,8 +1,8 @@
 {
-  "name": "dreamdex-trading-bot",
+  "name": "somniax-trading-bot",
   "version": "1.0.0",
   "type": "module",
-  "description": "AI Autonomous Trading Bot for DreamDEX (Somnia Testnet)",
+  "description": "AI Autonomous Trading Bot for SomniaX (Somnia Testnet)",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

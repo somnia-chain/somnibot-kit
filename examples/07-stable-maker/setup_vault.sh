@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Fund the DreamDEX vault so the bot can place resting (postOnly) maker orders.
+# Fund the SomniaX vault so the bot can place resting (postOnly) maker orders.
 #
-# Resting maker orders on DreamDEX must be funded from the on-chain vault
+# Resting maker orders on SomniaX must be funded from the on-chain vault
 # (wallet funding is limited to IOC/FOK taker orders). This script approves and
 # deposits USDso into the vault for the USDC.e:USDso market.
 #

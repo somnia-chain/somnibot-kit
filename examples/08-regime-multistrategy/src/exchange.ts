@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { SELECTORS, checkPreparedTx, registryPoolCheck, requireOfficialPool, type EthCall } from "./prepared-tx-guard.js";
@@ -13,7 +13,7 @@ import { SELECTORS, checkPreparedTx, registryPoolCheck, requireOfficialPool, typ
 const PREPARED_CALLS = [SELECTORS.placeOrder, SELECTORS.cancelOrder, SELECTORS.deposit, SELECTORS.depositNative, SELECTORS.withdraw];
 
 // Connection layer. Strategy/risk depend ONLY on the ExchangeClient interface,
-// so the real dreamDEX client can be wired in on launch day without touching the logic.
+// so the real SomniaX client can be wired in on launch day without touching the logic.
 // MockClient (multi-pair) lets you run the bot right now on simulated prices.
 
 export type Side = "buy" | "sell";
@@ -53,7 +53,7 @@ export interface ExchangeClient {
 }
 
 // ---------------------------------------------------------------------------
-// REAL dreamDEX adapter — FILL IN on launch day.
+// REAL SomniaX adapter — FILL IN on launch day.
 // Docs: CCXT (TS/JS) + REST + WebSocket + the Solidity orderbook contract.
 // IMPORTANT: one wallet = one nonce → all orders/cancels go THROUGH ONE queue
 // (the orchestrator already serializes this), and here — a single signer/nonce manager.
@@ -64,7 +64,7 @@ export interface ExchangeClient {
 // WRITTEN TO THE SPEC, NOT run against the live API — verify on testnet on launch day.
 // Remaining VERIFY: exact SIWE message format, the open-orders list path, OrderId encoding.
 // ethers loads lazily → DRY mode (mock) doesn't require it.
-export class DreamDexClient implements ExchangeClient {
+export class SomniaXClient implements ExchangeClient {
   private fillCbs: ((f: Fill) => void)[] = [];
   private signer: any; private provider: any; private ethers: any;
   public lastTxMs = 0;                                   // time of the last successful on-chain tx (watchdog)
@@ -106,7 +106,7 @@ export class DreamDexClient implements ExchangeClient {
     const run = () => fetchT(url, { ...opts, headers: { "content-type": "application/json", ...(opts.headers || {}), authorization: `Bearer ${this.token}` } }, ms);
     let r = await run();
     if (r.status === 401) {                               // token expired → re-login and one retry
-      if (Date.now() - this.reauthLogged > 60000) { this.reauthLogged = Date.now(); console.log("[dreamdex] 401 → re-authenticating via SIWE…"); }
+      if (Date.now() - this.reauthLogged > 60000) { this.reauthLogged = Date.now(); console.log("[somniax] 401 → re-authenticating via SIWE…"); }
       await this.ensureAuth();
       r = await run();
     }
@@ -144,7 +144,7 @@ export class DreamDexClient implements ExchangeClient {
     await this.auth();
     await this.loadMarkets();
     this.watchFills();
-    console.log(`[dreamdex] ${await this.signer.getAddress()} | chain ${this.chainId} | markets: ${Object.keys(this.markets).length}`);
+    console.log(`[somniax] ${await this.signer.getAddress()} | chain ${this.chainId} | markets: ${Object.keys(this.markets).length}`);
   }
 
   // SIWE: nonce → signature → JWT bearer
@@ -154,7 +154,7 @@ export class DreamDexClient implements ExchangeClient {
     const domain = new URL(this.base).host;
     const msg = [
       `${domain} wants you to sign in with your Ethereum account:`, addr, "",
-      "Sign in to dreamDEX", "",
+      "Sign in to SomniaX", "",
       `URI: https://${domain}`, "Version: 1", `Chain ID: ${this.chainId}`,
       `Nonce: ${nonce}`, `Issued At: ${new Date().toISOString()}`,
     ].join("\n");
@@ -172,7 +172,7 @@ export class DreamDexClient implements ExchangeClient {
   async getOrderBook(symbol: string): Promise<OrderBook> {
     const sym = this.apiSym(symbol);
     const d: any = await (await fetchT(`${this.base}/orderbooks?symbols=${encodeURIComponent(sym)}&depth=1`)).json();
-    if (!this.obLogged) { this.obLogged = true; console.log("[dreamdex] orderbook raw:", JSON.stringify(d).slice(0, 500)); }
+    if (!this.obLogged) { this.obLogged = true; console.log("[somniax] orderbook raw:", JSON.stringify(d).slice(0, 500)); }
     const ob = Array.isArray(d) ? d[0] : (d.orderbooks?.[0] ?? d[sym] ?? d.orderbook ?? d);
     const px = (x: any) => Array.isArray(x) ? +x[0] : +(x?.price ?? x?.px ?? x?.p); // level: [price,size] OR {price}
     const bid = px(ob?.bids?.[0]); const ask = px(ob?.asks?.[0]);
@@ -180,7 +180,7 @@ export class DreamDexClient implements ExchangeClient {
       // under load / during an API crash it sometimes returns an empty/malformed book → DON'T drop the tick, take the last good one (if fresh <60s)
       const c = this.lastBook[symbol];
       if (c && Date.now() - c.ts < 60000) {
-        if (!this.bookFailLogged) { this.bookFailLogged = true; console.log(`[dreamdex] book ${symbol} malformed → using the last good one (not dropping the tick)`); }
+        if (!this.bookFailLogged) { this.bookFailLogged = true; console.log(`[somniax] book ${symbol} malformed → using the last good one (not dropping the tick)`); }
         return c.ob;
       }
       throw new Error("book: could not recognize the level format (see raw above)");
@@ -199,7 +199,7 @@ export class DreamDexClient implements ExchangeClient {
       const markets = r.markets || [];
       const mk = markets.find((x: any) => x.symbol === this.apiSym(symbol));
       if (mk) {
-        if (!this.balLogged) { this.balLogged = true; console.log(`[dreamdex] balance raw: ${JSON.stringify(mk)}`); }
+        if (!this.balLogged) { this.balLogged = true; console.log(`[somniax] balance raw: ${JSON.stringify(mk)}`); }
         const num = (v: any) => v == null ? 0 : parseFloat(v ?? 0);
         // USDso = wallet (shared) + ALL vaults across ALL markets (money in any vault is ours;
         // otherwise on a multi-pair setup we lose the other pair's vault → false drawdown → false stop).
@@ -227,7 +227,7 @@ export class DreamDexClient implements ExchangeClient {
     // REST didn't answer → take the LAST GOOD balance (with vault!), only refresh gas.
     // Otherwise we'd fall to on-chain wallet-only → lose the vault → PHANTOM drawdown → false floor breach.
     if (this.lastBalances[symbol]) {
-      if (!this.restFailLogged) { this.restFailLogged = true; console.log(`[dreamdex] REST balance didn't answer → using cache (keep vault, no false drawdown)`); }
+      if (!this.restFailLogged) { this.restFailLogged = true; console.log(`[somniax] REST balance didn't answer → using cache (keep vault, no false drawdown)`); }
       return { ...this.lastBalances[symbol], gasSOMI: native };
     }
     // FALLBACK on-chain (only if there's no cache yet — the very first tick; vault at start ≈0, not critical)
@@ -257,7 +257,7 @@ export class DreamDexClient implements ExchangeClient {
       const valid = Array.isArray(list?.orders) || Array.isArray(list);   // a valid response (even an empty array = really 0 orders)
       if (!valid) return cached;                                          // API under load sends an error object → DON'T trust 0, hold the cache
       const orders = Array.isArray(list?.orders) ? list.orders : list;
-      if (!this.ordLogged && orders.length) { this.ordLogged = true; console.log(`[dreamdex] open-order raw: ${JSON.stringify(orders[0])}`); }
+      if (!this.ordLogged && orders.length) { this.ordLogged = true; console.log(`[somniax] open-order raw: ${JSON.stringify(orders[0])}`); }
       let quote = 0, base = 0;
       for (const o of orders) {
         const px = parseFloat(o.price ?? o.limitPrice ?? 0);
@@ -308,8 +308,8 @@ export class DreamDexClient implements ExchangeClient {
     const r: any = await this.authedJson(`${this.base}/markets/${encodeURIComponent(sym)}/vault/deposit`, { method: "POST", body: JSON.stringify({ walletAddress: await this.signer.getAddress(), currency: baseCur, amount: String(amt) }) });
     const tx = r.transaction ?? r;
     const okData = tx?.data && tx.data !== "0x" && tx.data !== "";
-    if (tx?.to && okData) { const h = await this.send(tx); console.log(`[dreamdex] base→vault: ${amt} ${baseCur} (${sym}) → ${(h || "").slice(0, 12)}…`); }
-    else console.log(`[dreamdex] base→vault ${sym}: API didn't return a valid tx (base deposit may be unsupported) → ${JSON.stringify(r).slice(0, 160)}`);
+    if (tx?.to && okData) { const h = await this.send(tx); console.log(`[somniax] base→vault: ${amt} ${baseCur} (${sym}) → ${(h || "").slice(0, 12)}…`); }
+    else console.log(`[somniax] base→vault ${sym}: API didn't return a valid tx (base deposit may be unsupported) → ${JSON.stringify(r).slice(0, 160)}`);
   }
 
   // USDso in the WALLET and in the VAULT for a pair in one request (for the adaptive deposit).
@@ -335,8 +335,8 @@ export class DreamDexClient implements ExchangeClient {
         const body = { walletAddress: addr, currency, amount: String(amount) };
         const resp: any = await this.authedJson(`${this.base}/markets/${encodeURIComponent(sym)}/vault/withdraw`, { method: "POST", body: JSON.stringify(body) });
         const tx = resp.transaction ?? resp;
-        if (tx?.to) { const h = await this.send(tx); console.log(`[dreamdex] VAULT withdraw ${amount} ${currency} (${sym}) → ${(h || "").slice(0, 12)}…`); }
-        else console.log(`[dreamdex] vault withdraw ${sym} ${currency}: no tx (${JSON.stringify(resp).slice(0, 120)})`);
+        if (tx?.to) { const h = await this.send(tx); console.log(`[somniax] VAULT withdraw ${amount} ${currency} (${sym}) → ${(h || "").slice(0, 12)}…`); }
+        else console.log(`[somniax] vault withdraw ${sym} ${currency}: no tx (${JSON.stringify(resp).slice(0, 120)})`);
       };
       for (const m of (r.markets || [])) {
         if (keepSet.has(m.symbol)) continue;                     // keep-pair — leave the vault
@@ -344,10 +344,10 @@ export class DreamDexClient implements ExchangeClient {
         const baseCur = (m.symbol || "").split(":")[0];
         if (baseCur && baseCur !== "USDso") await withdraw(m.symbol, baseCur, parseFloat(m.base?.vault ?? 0)); // and the base (WETH/WBTC) too
       }
-    } catch (e) { console.log(`[dreamdex] recoverVaults error: ${(e as Error).message}`); }
+    } catch (e) { console.log(`[somniax] recoverVaults error: ${(e as Error).message}`); }
   }
 
-  // dreamDEX: before trading, approve the tokens to the pool (a direct ERC-20 approve, as in the quick-start). Once per market.
+  // SomniaX: before trading, approve the tokens to the pool (a direct ERC-20 approve, as in the quick-start). Once per market.
   private async ensureApproved(sym: string): Promise<void> {
     if (this.approved[sym]) return;
     const m = this.markets[sym]; if (!m) { this.approved[sym] = true; return; }
@@ -358,13 +358,13 @@ export class DreamDexClient implements ExchangeClient {
     const abi = ["function approve(address,uint256) returns (bool)"];
     for (const token of [m.quote, m.base]) {                 // quote(USDso) for buying, base for selling
       if (!token || /^0x0+$/i.test(token)) continue;         // native token — skip
-      try { const c = new ethers.Contract(token, abi, this.signer); await (await c.approve(m.contract, ethers.MaxUint256)).wait(); console.log(`[dreamdex] approve ok ${token.slice(0, 8)}→pool ${sym}`); }
-      catch (e) { console.log(`[dreamdex] approve FAIL ${token.slice(0, 8)}→pool ${sym}: ${(e as Error).message.slice(0, 90)}`); }
+      try { const c = new ethers.Contract(token, abi, this.signer); await (await c.approve(m.contract, ethers.MaxUint256)).wait(); console.log(`[somniax] approve ok ${token.slice(0, 8)}→pool ${sym}`); }
+      catch (e) { console.log(`[somniax] approve FAIL ${token.slice(0, 8)}→pool ${sym}: ${(e as Error).message.slice(0, 90)}`); }
     }
     this.approved[sym] = true;
   }
 
-  // dreamDEX: deposit USDso into the pool's vault — needed for maker limits (fundingSource:"vault").
+  // SomniaX: deposit USDso into the pool's vault — needed for maker limits (fundingSource:"vault").
   // ADAPTIVE: we deposit only what's REALLY in the wallet (minus a buffer). If at start the capital
   // is still in inventory (little free USDso) — the deposit does NOT revert (0xe450d38c), it tops up on later ticks
   // once selling inventory refills the wallet. This way both vaults (WETH+WBTC) are guaranteed to be funded.
@@ -378,16 +378,16 @@ export class DreamDexClient implements ExchangeClient {
     await this.ensureApproved(sym);
     const { wallet, vault } = await this.quoteWalletVault(sym);
     const need = target - vault;
-    if (need <= 0.5) { console.log(`[dreamdex] VAULT funded: ${vault.toFixed(2)}/${target} USDso (${sym})`); this.vaulted[sym] = true; return; }
+    if (need <= 0.5) { console.log(`[somniax] VAULT funded: ${vault.toFixed(2)}/${target} USDso (${sym})`); this.vaulted[sym] = true; return; }
     const buffer = 5;                                              // leave a bit of USDso in the wallet (for taker/gas-asset)
     const amt = Math.min(need, wallet - buffer);
-    if (amt < 1) { console.log(`[dreamdex] vault ${sym}: little USDso in the wallet ($${wallet.toFixed(1)}) — will top up later`); return; }   // DON'T set vaulted → tops up on the next tick
+    if (amt < 1) { console.log(`[somniax] vault ${sym}: little USDso in the wallet ($${wallet.toFixed(1)}) — will top up later`); return; }   // DON'T set vaulted → tops up on the next tick
     const r: any = await this.authedJson(`${this.base}/markets/${encodeURIComponent(sym)}/vault/deposit`, { method: "POST", body: JSON.stringify({ walletAddress: await this.signer.getAddress(), currency: "USDso", amount: String(amt) }) });
-    if (!this.depLogged) { this.depLogged = true; console.log(`[dreamdex] deposit raw (${sym}): ${JSON.stringify(r).slice(0, 320)}`); }
+    if (!this.depLogged) { this.depLogged = true; console.log(`[somniax] deposit raw (${sym}): ${JSON.stringify(r).slice(0, 320)}`); }
     const tx = r.transaction ?? r;
     const okData = tx?.data && tx.data !== "0x" && tx.data !== "";
-    if (tx?.to && okData) { const h = await this.send(tx); console.log(`[dreamdex] VAULT deposit ${amt.toFixed(2)} USDso (was ${vault.toFixed(2)}, target ${target}) → ${(h || "—").slice(0, 12)}…`); }
-    else { console.log(`[dreamdex] deposit ${sym}: no valid tx → skip`); return; }
+    if (tx?.to && okData) { const h = await this.send(tx); console.log(`[somniax] VAULT deposit ${amt.toFixed(2)} USDso (was ${vault.toFixed(2)}, target ${target}) → ${(h || "—").slice(0, 12)}…`); }
+    else { console.log(`[somniax] deposit ${sym}: no valid tx → skip`); return; }
     if (vault + amt >= target * 0.9) this.vaulted[sym] = true;     // target nearly reached → stop topping up
   }
 
@@ -414,7 +414,7 @@ export class DreamDexClient implements ExchangeClient {
     // a sell WETH→USDso into the wallet. No vault/deposits/stuck states. Only an ERC-20 approve is needed (ensureApproved).
     const body = { type: "limit", side, amount: amtStr, price: priceStr, orderType, fundingSource: "wallet" };
     const r: any = await this.authedJson(`${this.base}/markets/${encodeURIComponent(sym)}/orders`, { method: "POST", body: JSON.stringify(body) });
-    if (!this.placeLoggedSyms.has(sym)) { this.placeLoggedSyms.add(sym); console.log(`[dreamdex] order resp (${sym} ${side} ${orderType}): ${JSON.stringify(r).slice(0, 340)}`); }   // once per pair: check whether there's a value
+    if (!this.placeLoggedSyms.has(sym)) { this.placeLoggedSyms.add(sym); console.log(`[somniax] order resp (${sym} ${side} ${orderType}): ${JSON.stringify(r).slice(0, 340)}`); }   // once per pair: check whether there's a value
     const tx = r.transaction ?? r;                       // the unsigned tx {to,data,value}
     // wrapped-native base (wSOMI): on SELL the contract requires sending NATIVE SOMI as msg.value = amount
     // (it wraps it itself). The API returns value:0 → we add it ourselves, else InvalidMsgValue (0x1f89f671).
@@ -426,12 +426,12 @@ export class DreamDexClient implements ExchangeClient {
     if (!tx?.to || !okData) {
       // DIAGNOSTICS: log WHY the tx is empty (the API response body) — throttled once a minute per pair+side, so as not to spam.
       const k = sym + side; const now = Date.now();
-      if (now - (this.emptyLogTs[k] ?? 0) > 60000) { this.emptyLogTs[k] = now; console.log(`[dreamdex] ORDER ${side} ${sym} (${orderType}) empty tx → skip. resp: ${JSON.stringify(r).slice(0, 240)}`); }
+      if (now - (this.emptyLogTs[k] ?? 0) > 60000) { this.emptyLogTs[k] = now; console.log(`[somniax] ORDER ${side} ${sym} (${orderType}) empty tx → skip. resp: ${JSON.stringify(r).slice(0, 240)}`); }
       return { id: "" };
     }
     const hash = await this.send(tx);
     if (!hash) return { id: "" };                                     // send filtered out a broken tx
-    console.log(`[dreamdex] ORDER ${side} ${amtStr} @ ${priceStr} (${orderType}) → ${hash.slice(0, 12)}…`);
+    console.log(`[somniax] ORDER ${side} ${amtStr} @ ${priceStr} (${orderType}) → ${hash.slice(0, 12)}…`);
     const id = String(r.id ?? hash);
     this.myOrders[id] = { symbol, side };
     // OPTIMISTIC estimate for the live log only: assumes the taker filled in FULL,

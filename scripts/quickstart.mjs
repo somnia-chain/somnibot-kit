@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Quickstart: pick a strategy, network, and market, and this writes a ready-to-run
@@ -63,7 +63,7 @@ async function main() {
     return a || def;
   };
 
-  console.log("\n  DreamDEX Bot Kit — quickstart");
+  console.log("\n  SomniaX Bot Kit — quickstart");
   console.log("  Generates a dry-run .env so you can run a bot in ~60s.\n");
 
   if (existsSync(ENV_PATH)) {

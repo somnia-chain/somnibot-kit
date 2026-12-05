@@ -2,14 +2,14 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 import json
 from unittest.mock import AsyncMock
 
 import pytest
 
-from dreamdex_bot.core.ws_client import WsClient
+from somnibot.core.ws_client import WsClient
 
 
 async def _handler(_data):

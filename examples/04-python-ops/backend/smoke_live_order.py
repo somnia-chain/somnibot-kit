@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Live single-order test: $0.10 USDso SOMI buy via vault funding.
 
@@ -12,14 +12,14 @@ Exercises:
   - End-to-end SIWE -> /orders -> sign -> broadcast -> receipt
 """
 import os, json, traceback
-os.environ.setdefault("DREAMDEX_ENV", "testnet")
+os.environ.setdefault("SOMNIAX_ENV", "testnet")
 
 from config import MARKETS
-from trading.dreamdex import DreamDEX
+from trading.somniax import SomniaX
 from agent.state import AgentState
 
 def main():
-    dex = DreamDEX()
+    dex = SomniaX()
     state = AgentState()
     pair = "SOMI:USDso"
     mkt = MARKETS[pair]

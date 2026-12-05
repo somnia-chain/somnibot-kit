@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import "dotenv/config";
@@ -118,7 +118,7 @@ async function main(): Promise<void> {
   console.log(`Total OrderPlaced events: ${allEvents.length}`);
 
   if (allEvents.length === 0) {
-    console.log("\nNo on-chain DreamDEX orders found from this wallet in lookback window.");
+    console.log("\nNo on-chain SomniaX orders found from this wallet in lookback window.");
     return;
   }
 

@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 import asyncio
 import json
@@ -279,7 +279,7 @@ class Market:
     quote_is_native: bool
 
 
-class LiveDreamDexBot:
+class LiveSomniaXBot:
     def __init__(self, cfg: Dict[str, Any]):
         self.cfg = cfg
         self.rpc_url = cfg["rpc_url"]
@@ -430,7 +430,7 @@ class LiveDreamDexBot:
         issued_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
         message = (
             f"api.dreamdex.io wants you to sign in with your Ethereum account:\n{self.address}\n\n"
-            f"Sign in to dreamDEX\n\n"
+            f"Sign in to SomniaX\n\n"
             f"URI: https://api.dreamdex.io\n"
             f"Version: 1\n"
             f"Chain ID: {int(self.cfg.get('chain_id', 5031))}\n"

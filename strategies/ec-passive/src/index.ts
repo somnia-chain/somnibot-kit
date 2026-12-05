@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // ec-passive — patient execution with a resting limit order.
@@ -52,7 +52,7 @@ import {
   type EcContext,
   type UnifiedMarket,
   type MarketOnchain,
-} from "@dreamdex-bot-kit/ec-core";
+} from "@somnibot-kit/ec-core";
 import { isBinaryMarket } from "@somnia-chain/markets-sdk";
 
 const SIDE = (process.env.EC_SIDE ?? "up").toLowerCase(); // "up" | "down"

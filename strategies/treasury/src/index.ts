@@ -3,14 +3,14 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Runnable entry: connect, optionally refill USDso from idle USDC.e, then quote
 // until Ctrl-C. WS-driven requotes with a poll-interval fallback; refill only
 // runs on start + poll ticks (cooldown-gated), never on every book update.
 
-import { createChainContext, Pool, DreamDexWs } from "@dreamdex-bot-kit/core";
+import { createChainContext, Pool, SomniaXWs } from "@somnibot-kit/core";
 import { config } from "./config.js";
 import { TreasuryBot } from "./strategy.js";
 import { createRefillState, maybeRefillUsDso } from "./refill.js";
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
     }).catch((e) => log("refill error", (e as Error).message));
 
   // WS-driven requoting, with a poll-interval fallback for quiet books.
-  const ws = new DreamDexWs(
+  const ws = new SomniaXWs(
     ctx.net,
     (msg) => {
       if (msg.channel === "orderbook") bot.onBook().catch((e) => log("onBook error", (e as Error).message));

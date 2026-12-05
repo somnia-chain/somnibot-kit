@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // settlement-watcher — follows one market through its lifecycle and redeems when
@@ -38,7 +38,7 @@ import {
   MARKET_STATUS,
   type EcContext,
   type UnifiedMarket,
-} from "@dreamdex-bot-kit/ec-core";
+} from "@somnibot-kit/ec-core";
 
 const POLL_MS = envNum("WATCH_POLL_MS", 15_000);
 // Interruptible sleep — wakes within ~500ms of the stop flag (see maker-bot).

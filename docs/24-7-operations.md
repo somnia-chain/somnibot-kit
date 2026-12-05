@@ -12,7 +12,7 @@ The HTTP API uses a JWT (obtained via SIWE) that expires. A long-running bot mus
 - Cache the token and refresh a few minutes early — don't wait for expiry.
 - Re-login on a `401`/`403` as a fallback.
 
-Core: `DreamDexRest.ensureAuth()` refreshes 3 minutes before `expiresAt`. If you only place orders
+Core: `SomniaXRest.ensureAuth()` refreshes 3 minutes before `expiresAt`. If you only place orders
 via the direct-contract path (like the example strategies), you don't need the JWT at all — you
 sign transactions directly.
 
@@ -75,7 +75,7 @@ Core exposes the topics and read helpers in [`contract.ts`](../packages/core/src
   `getBookLevels` read; if they diverge, trust the chain. A stale quote that no longer crosses is
   the #1 cause of no-fills in a volatile market.
 
-Core: `DreamDexWs` handles heartbeat, backoff reconnect, and subscription replay.
+Core: `SomniaXWs` handles heartbeat, backoff reconnect, and subscription replay.
 
 ## Gas management
 

@@ -3,11 +3,11 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // EC core — a thin, opinionated wrapper over @somnia-chain/markets-sdk
-// scoped to the DreamDEX event-contracts venue. Import from here in your bots.
+// scoped to the SomniaX event-contracts venue. Import from here in your bots.
 
 export { createExchange, shutdown, assertTxOk, type EcContext } from "./exchange.js";
 export {

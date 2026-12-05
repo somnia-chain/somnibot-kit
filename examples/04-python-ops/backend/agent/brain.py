@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 # backend/agent/brain.py
 import json, os, requests
@@ -41,7 +41,7 @@ def is_auto() -> bool:
     return AGENT_AUTO
 
 GRIND_PROMPT = """
-You are a trading agent on DreamDEX (Somnia mainnet) in a contest where
+You are a trading agent on SomniaX (Somnia mainnet) in a contest where
 leaderboard rank is driven primarily by **number of successful fills**, then
 PnL, then volume.
 
@@ -102,7 +102,7 @@ If action is "hold", pair/amount may be null.
 """
 
 PROFIT_PROMPT = """
-You are a trading agent on DreamDEX (Somnia mainnet). You are ALREADY in
+You are a trading agent on SomniaX (Somnia mainnet). You are ALREADY in
 top-2 by volume, so STOP grinding volume — switch to making real PnL.
 
 Goal: net positive USDso. Every round-trip currently costs ~$0.05 in spread
@@ -165,7 +165,7 @@ def _system_prompt(mode_override: str | None = None) -> str:
 # coordinate sizing/pair selection across the two execution lanes.
 ORCHESTRATOR_PROMPT = """
 You are the orchestrator for TWO trading agents sharing one wallet on
-DreamDEX mainnet:
+SomniaX mainnet:
   • MAIN agent  — primary executor. Mode follows the global setting
                   (GRIND for volume, PROFIT for momentum). Trade size
                   $7–$15. Larger swings = more volume per fill.

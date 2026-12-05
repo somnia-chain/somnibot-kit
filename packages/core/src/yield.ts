@@ -3,12 +3,12 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// DreamDEX collateral-yield proximity math.
+// SomniaX collateral-yield proximity math.
 //
-// Protocol docs (https://docs.dreamdex.io/trading/common/yield-algorithm):
+// Protocol docs (https://app.somniax.io/docs/trading/common/yield-algorithm):
 //   W = exp( −(P_order − P_mid)² / (2 σ²) )
 // where P_order, P_mid, and σ are in the same raw on-chain integer price units.
 // Score accrues as quantity × W × seconds while the order rests.

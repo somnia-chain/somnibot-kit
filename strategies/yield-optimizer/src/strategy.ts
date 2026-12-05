@@ -3,11 +3,11 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Yield-band market maker: Avellaneda-lite reservation price + Gaussian proximity
-// snap into DreamDEX's collateral-yield weight region.
+// snap into SomniaX's collateral-yield weight region.
 //
 // Protocol σ (YO_SIGMA_*) is the yield-band width in raw price units.
 // Avellaneda σ_vol is realized mid stdev over YO_VOL_LOOKBACK — a different σ.
@@ -24,7 +24,7 @@ import {
   snapPriceToMinWeight,
   describeYieldBand,
   type ChainContext,
-} from "@dreamdex-bot-kit/core";
+} from "@somnibot-kit/core";
 import { readMode, resolveSigmaRaw, type Config } from "./config.js";
 import { appendMid, appendTrade, appendYield } from "./csv-log.js";
 

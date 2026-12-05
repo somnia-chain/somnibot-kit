@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { getActiveNetwork } from "../config/network.js";
@@ -41,7 +41,7 @@ export interface RecentTrade {
   [key: string]: unknown;
 }
 
-export class DreamDexRestClient {
+export class SomniaXRestClient {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
   private jwt: string | undefined;
@@ -77,7 +77,7 @@ export class DreamDexRestClient {
       const text = await res.text();
       const body = text ? safeJson<unknown>(text) : undefined;
       if (!res.ok) {
-        const err = new Error(`DreamDEX REST ${init.method ?? "GET"} ${path} → ${res.status}: ${text.slice(0, 200)}`);
+        const err = new Error(`SomniaX REST ${init.method ?? "GET"} ${path} → ${res.status}: ${text.slice(0, 200)}`);
         (err as Error & { status?: number; body?: unknown }).status = res.status;
         (err as Error & { status?: number; body?: unknown }).body = body;
         throw err;
@@ -131,7 +131,7 @@ export class DreamDexRestClient {
     const jwt = res.jwt ?? res.token;
     if (!jwt) throw new Error("Login response missing jwt/token");
     this.jwt = jwt;
-    logger.info("Authenticated to DreamDEX REST (SIWE)");
+    logger.info("Authenticated to SomniaX REST (SIWE)");
     return { jwt };
   }
 }

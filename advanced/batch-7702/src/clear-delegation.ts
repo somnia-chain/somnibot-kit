@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Take an EIP-7702 delegation back off the wallet.
@@ -15,7 +15,7 @@
 // a wallet that ran an older version, or a run that was interrupted.
 
 import "dotenv/config";
-import { createChainContext } from "@dreamdex-bot-kit/core";
+import { createChainContext } from "@somnibot-kit/core";
 
 type Ctx = ReturnType<typeof createChainContext>;
 

@@ -2,21 +2,21 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Non-destructive smoke test against testnet. Reads only — no orders broadcast."""
 import os, json, traceback
 
-os.environ.setdefault("DREAMDEX_ENV", "testnet")
+os.environ.setdefault("SOMNIAX_ENV", "testnet")
 
 def line(s): print(f"\n--- {s} ---")
 
 def main():
     line("1. Import config")
-    from config import ENV, CHAIN_ID, SOMNIA_RPC, DREAMDEX_HTTP, MY_ADDRESS, MARKETS, PRIVATE_KEY
+    from config import ENV, CHAIN_ID, SOMNIA_RPC, SOMNIAX_HTTP, MY_ADDRESS, MARKETS, PRIVATE_KEY
     print(f"ENV={ENV} CHAIN_ID={CHAIN_ID}")
     print(f"RPC={SOMNIA_RPC}")
-    print(f"API={DREAMDEX_HTTP}")
+    print(f"API={SOMNIAX_HTTP}")
     print(f"WALLET={MY_ADDRESS}  key_set={bool(PRIVATE_KEY)}")
     print(f"Pairs: {list(MARKETS.keys())}")
 
@@ -27,11 +27,11 @@ def main():
     print(f"native STT balance: {w3.eth.get_balance(MY_ADDRESS)/1e18:.6f}")
 
     line("3. /v0/markets discovery (Fix 2+3)")
-    from trading.dreamdex import DreamDEX
+    from trading.somniax import SomniaX
     try:
-        dex = DreamDEX()
+        dex = SomniaX()
     except Exception as e:
-        print(f"DreamDEX init failed: {e}")
+        print(f"SomniaX init failed: {e}")
         traceback.print_exc()
         return
     for sym, m in MARKETS.items():

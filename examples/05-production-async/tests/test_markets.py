@@ -2,14 +2,14 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Tests for tick/lot/decimal utility helpers."""
 
 from decimal import Decimal
 
-from dreamdex_bot.config import MarketSymbol
-from dreamdex_bot.utils.markets import (
+from somnibot.config import MarketSymbol
+from somnibot.utils.markets import (
     decimal_to_raw, ensure_min_quantity, quote_to_raw, raw_to_decimal,
     round_to_lot, round_to_tick,
 )

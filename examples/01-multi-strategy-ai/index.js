@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { initBrain, getAIDecision, getServer } from './brain/index.js';
@@ -364,7 +364,7 @@ async function runCycle() {
 
 async function main() {
   console.log(`\n\x1b[35m${'='.repeat(60)}\x1b[0m`);
-  console.log(`\x1b[35m  🤖 DreamDEX AI Autonomous Trading Bot\x1b[0m`);
+  console.log(`\x1b[35m  🤖 SomniaX AI Autonomous Trading Bot\x1b[0m`);
   console.log(`\x1b[35m  Market: ${CONFIG.MARKET_SYMBOL} | Testnet | ${CONFIG.RPC_URL}\x1b[0m`);
   console.log(`\x1b[35m  Wallet: ${CONFIG.WALLET_ADDRESS}\x1b[0m`);
   console.log(`\x1b[35m  AI Engine: OpenCode SDK (auto)\x1b[0m`);
@@ -379,7 +379,7 @@ async function main() {
     log('info', 'main', 'Initializing AI brain...');
     const brain = await initBrain();
 
-    log('info', 'main', 'Authenticating with DreamDEX API...');
+    log('info', 'main', 'Authenticating with SomniaX API...');
     await authenticate();
 
     log('info', 'main', 'Checking initial deposit...');

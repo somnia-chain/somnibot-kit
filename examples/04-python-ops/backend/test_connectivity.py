@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 # backend/test_connectivity.py
 """
@@ -11,8 +11,8 @@ Connectivity test suite — run before starting the main bot.
 Tests (all non-trading, read-only):
   1. RPC connection (Somnia testnet/mainnet)
   2. Wallet balance
-  3. DreamDEX REST: GET /v0/markets
-  4. DreamDEX REST: GET /v0/markets/{symbol}/tickers for all pairs
+  3. SomniaX REST: GET /v0/markets
+  4. SomniaX REST: GET /v0/markets/{symbol}/tickers for all pairs
   5. SpotPool getPoolParams() via on-chain call for each pair
   6. SIWE auth + JWT token
 
@@ -25,7 +25,7 @@ Usage:
 import os, sys, time, json, requests
 from web3 import Web3
 from config import (
-    ENV, SOMNIA_RPC, DREAMDEX_HTTP, CHAIN_ID,
+    ENV, SOMNIA_RPC, SOMNIAX_HTTP, CHAIN_ID,
     MY_ADDRESS, MARKETS, USDSO_ADDRESS
 )
 
@@ -108,7 +108,7 @@ def test_wallet_balance(w3):
 def test_rest_markets():
     hr("TEST 3: REST /v0/markets")
     try:
-        r = requests.get(f"{DREAMDEX_HTTP}/v0/markets", timeout=10)
+        r = requests.get(f"{SOMNIAX_HTTP}/v0/markets", timeout=10)
         if r.status_code == 200:
             data = r.json()
             mkts = data.get("markets", data) if isinstance(data, dict) else data
@@ -127,7 +127,7 @@ def test_rest_tickers():
     session = requests.Session()  # fresh session — no auth headers
     for pair in MARKETS:
         try:
-            r = session.get(f"{DREAMDEX_HTTP}/v0/markets/{pair}/tickers", timeout=5)
+            r = session.get(f"{SOMNIAX_HTTP}/v0/markets/{pair}/tickers", timeout=5)
             if r.status_code == 200:
                 data = r.json()
                 syms = data.get("symbols", [data]) if isinstance(data, dict) else data
@@ -167,8 +167,8 @@ def test_siwe_auth():
         return
 
     try:
-        from trading.dreamdex import DreamDEX
-        dex = DreamDEX()
+        from trading.somniax import SomniaX
+        dex = SomniaX()
         dex._login()
         print(f"{PASS} Auth successful — token obtained")
     except Exception as e:
@@ -177,7 +177,7 @@ def test_siwe_auth():
 
 def main():
     print("="*55)
-    print(f"  DreamDEX Connectivity Tests ({ENV.upper()})")
+    print(f"  SomniaX Connectivity Tests ({ENV.upper()})")
     print("="*55)
 
     ok_rpc = test_rpc()

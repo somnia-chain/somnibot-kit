@@ -3,10 +3,10 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// maker-bot — a two-sided POST-ONLY market maker for DreamDEX event contracts.
+// maker-bot — a two-sided POST-ONLY market maker for SomniaX event contracts.
 // For each active market it quotes a symmetric bid + ask around a fair YES
 // probability, refreshing every cycle (cancel stale → re-quote). This is the
 // piece the in-repo examples lack: a resting-liquidity provider, not a taker.
@@ -53,7 +53,7 @@ import {
   sellableSize,
   type EcContext,
   type UnifiedMarket,
-} from "@dreamdex-bot-kit/ec-core";
+} from "@somnibot-kit/ec-core";
 import { isBinaryMarket } from "@somnia-chain/markets-sdk";
 
 const REFRESH_MS = envNum("MM_REFRESH_MS", 10_000);

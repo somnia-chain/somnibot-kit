@@ -1,7 +1,7 @@
 # ec-starter — event contracts taker
 
 The 5-minutes-to-first-bot for Event Contracts: each cycle it walks the
-DreamDEX venue's live Up/Down windows, gates on the ON-CHAIN market status,
+SomniaX venue's live Up/Down windows, gates on the ON-CHAIN market status,
 seeds inventory once via mint-a-pair, and crosses a resting quote.
 
 ```bash

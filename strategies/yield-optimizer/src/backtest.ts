@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import {
@@ -12,8 +12,8 @@ import {
   INTERVAL_MS,
   type BotFactory,
   type CandleInterval,
-} from "@dreamdex-bot-kit/backtest";
-import { toRaw, type ChainContext, type Pool } from "@dreamdex-bot-kit/core";
+} from "@somnibot-kit/backtest";
+import { toRaw, type ChainContext, type Pool } from "@somnibot-kit/core";
 import { YieldOptimizer } from "./strategy.js";
 import { config, type Config } from "./config.js";
 

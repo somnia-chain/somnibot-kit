@@ -3,14 +3,14 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // SpotPool contract surface (the modern, post-June-2026-upgrade ABI) plus typed read
 // helpers and the event topic0 hashes you need for reading fills off-chain.
 //
 // Only the functions a bot actually uses are included. Admin entrypoints are
-// omitted. Full reference: https://docs.dreamdex.io (Developers → Contracts).
+// omitted. Full reference: https://app.somniax.io/docs (Developers → Contracts).
 
 import type { PublicClient } from "viem";
 

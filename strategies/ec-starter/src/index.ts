@@ -3,10 +3,10 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// starter-bot — the smallest complete TAKER. Each cycle it walks the DreamDEX
+// starter-bot — the smallest complete TAKER. Each cycle it walks the SomniaX
 // venue's active markets and crosses a resting quote (buy YES cheap / sell YES
 // rich) to generate a fill. It's the "hello world" of trading the venue:
 //
@@ -43,7 +43,7 @@ import {
   sellableSize,
   type EcContext,
   type UnifiedMarket,
-} from "@dreamdex-bot-kit/ec-core";
+} from "@somnibot-kit/ec-core";
 import { isBinaryMarket } from "@somnia-chain/markets-sdk";
 
 const INTERVAL_MS = envNum("TAKE_INTERVAL_MS", 8_000);

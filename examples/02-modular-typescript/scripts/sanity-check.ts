@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import "dotenv/config";
@@ -17,8 +17,8 @@ import {
   readWithdrawableBalance,
   getErc20,
 } from "../src/dex/contracts.js";
-import { DreamDexRestClient } from "../src/dex/rest.js";
-import { DreamDexWsClient } from "../src/dex/websocket.js";
+import { SomniaXRestClient } from "../src/dex/rest.js";
+import { SomniaXWsClient } from "../src/dex/websocket.js";
 import { getToken } from "../src/config/tokens.js";
 import { fromRaw, fromRawAsNumber } from "../src/utils/decimals.js";
 
@@ -115,7 +115,7 @@ async function checkPoolViaRpc(symbol: string): Promise<void> {
 }
 
 async function checkRest(symbol: string): Promise<void> {
-  const rest = new DreamDexRestClient();
+  const rest = new SomniaXRestClient();
   try {
     const markets = await rest.getMarkets();
     record("REST /markets", "ok", `${markets.length} markets`);
@@ -140,7 +140,7 @@ async function checkRest(symbol: string): Promise<void> {
 }
 
 async function checkWebSocket(symbol: string): Promise<void> {
-  const ws = new DreamDexWsClient();
+  const ws = new SomniaXWsClient();
   let received = 0;
   const unsub = ws.onMessage(() => {
     received += 1;
@@ -165,7 +165,7 @@ async function checkWebSocket(symbol: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  logger.info("Starting DreamTend sanity-check…");
+  logger.info("Starting SomniTend sanity-check…");
   await checkRpc();
   await checkWalletBalance();
 

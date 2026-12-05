@@ -1,4 +1,4 @@
-# Mainnet configuration for dreamdex-bot.
+# Mainnet configuration for somnibot.
 # Starts more conservatively than testnet for the first hour, then we can
 # bump aggressiveness once we've confirmed mainnet behavior matches testnet.
 

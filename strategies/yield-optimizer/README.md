@@ -1,7 +1,7 @@
 # Yield Optimizer
 
-Proximity-weighted **maker** bot for DreamDEX's
-[Collateral Yield Algorithm](https://docs.dreamdex.io/trading/common/yield-algorithm).
+Proximity-weighted **maker** bot for SomniaX's
+[Collateral Yield Algorithm](https://app.somniax.io/docs/trading/common/yield-algorithm).
 Quotes two-sided **PostOnly** orders, snaps them into the Gaussian high-weight
 region around mid, skews with an Avellaneda-lite reservation price, and reports
 a yield-vs-risk score — distinct from both [market-making](../market-making)
@@ -9,7 +9,7 @@ a yield-vs-risk score — distinct from both [market-making](../market-making)
 
 ## The idea
 
-DreamDEX pays makers for **resting open interest**, not per-fill rebates:
+SomniaX pays makers for **resting open interest**, not per-fill rebates:
 
 \[
 W = e^{-\frac{(P_{\mathrm{order}} - P_{\mathrm{mid}})^2}{2\sigma^2}},\quad
@@ -102,7 +102,7 @@ still needs a settlement ingest (portfolio API is trading PnL only).
 
 ```bash
 # After a live/dry run with CSVs enabled:
-npm start -w dreamdex-edge-analytics -- \
+npm start -w somniax-edge-analytics -- \
   --trades data/yo-trades.csv --mid data/yo-mids.csv \
   --yield-log data/yo-yield.csv
 ```

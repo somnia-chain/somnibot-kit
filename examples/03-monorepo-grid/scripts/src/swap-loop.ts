@@ -3,22 +3,22 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import 'dotenv/config';
 import { Wallet, parseUnits, formatUnits } from 'ethers';
 import { config } from './config.js';
-import { DreamDexHttpClient } from '@trading/sdk';
+import { SomniaXHttpClient } from '@trading/sdk';
 import type { MarketInfo, PrepareOrderRequest, Side } from '@trading/sdk';
 import { HttpOrderExecutor } from '@trading/sdk';
 import { TransactionExecutor } from '@trading/sdk';
 import { adjustPriceByBps, alignToStep } from '@trading/sdk';
 
-const SWAP_AMOUNT_QUOTE = Number(process.env.DREAMDEX_SWAP_AMOUNT_QUOTE ?? '10');
-const SLIPPAGE_BPS = Number(process.env.DREAMDEX_SWAP_SLIPPAGE_BPS ?? '5');
-const CYCLE_MS = Number(process.env.DREAMDEX_SWAP_CYCLE_MS ?? '15000');
-const GAS_RESERVE = Number(process.env.DREAMDEX_GAS_RESERVE ?? '0.02');
+const SWAP_AMOUNT_QUOTE = Number(process.env.SOMNIAX_SWAP_AMOUNT_QUOTE ?? '10');
+const SLIPPAGE_BPS = Number(process.env.SOMNIAX_SWAP_SLIPPAGE_BPS ?? '5');
+const CYCLE_MS = Number(process.env.SOMNIAX_SWAP_CYCLE_MS ?? '15000');
+const GAS_RESERVE = Number(process.env.SOMNIAX_GAS_RESERVE ?? '0.02');
 
 let running = true;
 process.on('SIGINT', () => {
@@ -129,7 +129,7 @@ async function placeSide(
 
 async function main(): Promise<void> {
   const wallet = new Wallet(config.privateKey);
-  const http = new DreamDexHttpClient(
+  const http = new SomniaXHttpClient(
     config.baseUrl,
     wallet,
     config.chainId,

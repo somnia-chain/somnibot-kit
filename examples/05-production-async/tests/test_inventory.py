@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Tests for the InventoryTracker: balance updates, lock tracking, PnL math."""
 
@@ -10,9 +10,9 @@ from decimal import Decimal
 
 import pytest
 
-from dreamdex_bot.config import MarketSymbol
-from dreamdex_bot.core.inventory import InventoryTracker
-from dreamdex_bot.interfaces.strategy import Side
+from somnibot.config import MarketSymbol
+from somnibot.core.inventory import InventoryTracker
+from somnibot.interfaces.strategy import Side
 
 
 @pytest.fixture

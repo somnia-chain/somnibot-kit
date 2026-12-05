@@ -25,7 +25,7 @@ fi
 mkdir -p logs
 LOG="logs/bot-forever.log"
 
-echo "DreamDEX Trade Bot supervisor started at $(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$LOG"
+echo "SomniaX Trade Bot supervisor started at $(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$LOG"
 
 while true; do
   echo "Starting bot at $(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$LOG"

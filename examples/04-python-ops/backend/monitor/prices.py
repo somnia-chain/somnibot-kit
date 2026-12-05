@@ -2,11 +2,11 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 # backend/monitor/prices.py
 """
-PriceFeed — polls DreamDEX for live prices.
+PriceFeed — polls SomniaX for live prices.
 
 Primary:  REST GET /v0/markets/{symbol}/tickers  (24h snapshot, includes last price)
 Fallback: REST GET /v0/markets/{symbol}/trades   (most recent fill = last mid)
@@ -21,7 +21,7 @@ import time
 import threading
 import requests
 from collections import deque
-from config import DREAMDEX_HTTP, MARKETS, PRICE_POLL_SECONDS, PRICE_HISTORY_LEN
+from config import SOMNIAX_HTTP, MARKETS, PRICE_POLL_SECONDS, PRICE_HISTORY_LEN
 
 
 class PriceFeed:
@@ -87,7 +87,7 @@ class PriceFeed:
         real bid/ask that move tick-by-tick.
         """
         try:
-            url  = f"{DREAMDEX_HTTP}/v0/orderbooks"
+            url  = f"{SOMNIAX_HTTP}/v0/orderbooks"
             resp = self._session.get(url, params={"symbols": pair}, timeout=5)
             if resp.status_code == 200:
                 data = resp.json()
@@ -118,7 +118,7 @@ class PriceFeed:
 
     def _fetch_last_trade(self, pair: str):
         try:
-            url  = f"{DREAMDEX_HTTP}/v0/markets/{pair}/trades"
+            url  = f"{SOMNIAX_HTTP}/v0/markets/{pair}/trades"
             resp = self._session.get(url, params={"limit": 1}, timeout=5)
             if resp.status_code == 200:
                 data = resp.json()

@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Config for the perp strategies. Endpoints and the signer come from .env; the
@@ -18,7 +18,7 @@
 // refused at startup rather than trading against an empty market list.
 //
 // OWNER_ADDRESS turns on trading-key mode: PRIVATE_KEY is then a bot key linked
-// to that DreamDEX account in the app (wallet → Link a bot → Perps), and every
+// to that SomniaX account in the app (wallet → Link a bot → Perps), and every
 // order the bot sends belongs to the account, not to the key. Leave it blank to
 // trade the key's own MarginBank account.
 
@@ -120,7 +120,7 @@ export interface PerpConfig {
   /** Signer for writes; undefined = read-only. */
   privateKey?: `0x${string}`;
   /**
-   * Trading-key mode: the DreamDEX account this key trades for. Orders, margin
+   * Trading-key mode: the SomniaX account this key trades for. Orders, margin
    * and positions are the account's; the key only signs and pays gas.
    * Undefined = the key trades its own account.
    */
@@ -159,7 +159,7 @@ export function loadConfig(): PerpConfig {
   const ownerRaw = (process.env.OWNER_ADDRESS ?? "").trim();
   if (ownerRaw && !isAddress(ownerRaw)) {
     throw new Error(
-      `OWNER_ADDRESS="${ownerRaw}" is not an address. It should be your DreamDEX account (0x followed by 40 hex characters), ` +
+      `OWNER_ADDRESS="${ownerRaw}" is not an address. It should be your SomniaX account (0x followed by 40 hex characters), ` +
         "or blank to trade this key's own account.",
     );
   }

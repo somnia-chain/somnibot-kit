@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { Wallet } from 'ethers';
@@ -18,7 +18,7 @@ import type {
   UnsignedTransactionPayload,
 } from './types.js';
 
-export class DreamDexHttpClient {
+export class SomniaXHttpClient {
   private token?: string;
   private tokenExpiresAt?: number;
   private static readonly REQUEST_TIMEOUT_MS = 10_000;
@@ -125,12 +125,12 @@ export class DreamDexHttpClient {
           method,
           headers,
           body: options?.body,
-          signal: AbortSignal.timeout(DreamDexHttpClient.REQUEST_TIMEOUT_MS),
+          signal: AbortSignal.timeout(SomniaXHttpClient.REQUEST_TIMEOUT_MS),
         });
 
         if (!response.ok) {
           const text = await response.text();
-          const error = new Error(`DreamDEX HTTP ${response.status}: ${text}`);
+          const error = new Error(`SomniaX HTTP ${response.status}: ${text}`);
 
           if (!isRetryableStatus(response.status) || attempt === retries) {
             throw error;

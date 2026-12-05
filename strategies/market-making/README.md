@@ -1,7 +1,7 @@
 # Market Making
 
 Two-sided **PostOnly** quoting with inventory skew. This is the flagship strategy — the
-efficient, capital-preserving way to earn volume (and maker rewards) on DreamDEX.
+efficient, capital-preserving way to earn volume (and maker rewards) on SomniaX.
 
 ## The idea
 
@@ -21,8 +21,8 @@ generate volume as a **taker**, you bleed. The winning move is to be the **maker
 4. **Requote only when it matters.** Re-posting an identical quote just burns gas, so we leave
    good quotes in place and only move when the mid drifts past `MM_REQUOTE_TRIGGER_BPS`.
 
-This ties directly into DreamDEX's maker-reward / yield model — see the
-[Collateral Yield Algorithm](https://docs.dreamdex.io) docs.
+This ties directly into SomniaX's maker-reward / yield model — see the
+[Collateral Yield Algorithm](https://app.somniax.io/docs) docs.
 
 ## Run
 
@@ -69,8 +69,8 @@ python -m bot
 
 ## How it maps to the core
 
-Everything DreamDEX-specific lives in [`@dreamdex-bot-kit/core`](../../packages/core): `Pool.place`
-quantizes to tick/lot and runs the safe placeOrder lifecycle; `DreamDexWs` handles the feed +
+Everything SomniaX-specific lives in [`@somnibot-kit/core`](../../packages/core): `Pool.place`
+quantizes to tick/lot and runs the safe placeOrder lifecycle; `SomniaXWs` handles the feed +
 reconnect. This strategy file is just the quoting logic.
 
 ## Backtest

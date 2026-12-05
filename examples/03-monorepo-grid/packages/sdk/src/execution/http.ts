@@ -3,17 +3,17 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import type { DreamDexHttpClient } from '../dex/http.js';
+import type { SomniaXHttpClient } from '../dex/http.js';
 import type { MarketInfo, OrderExecutionResult, PrepareOrderRequest } from '../dex/types.js';
 import { TransactionExecutor } from './signer.js';
 import type { OrderExecutor } from './types.js';
 
 export class HttpOrderExecutor implements OrderExecutor {
   constructor(
-    private readonly http: DreamDexHttpClient,
+    private readonly http: SomniaXHttpClient,
     private readonly transactionExecutor: TransactionExecutor,
   ) {}
 

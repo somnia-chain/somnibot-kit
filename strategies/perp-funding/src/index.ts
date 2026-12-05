@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // perp-funding: takes whichever side funding pays, and steps aside when the
@@ -40,7 +40,7 @@ import {
   sizeOrder,
   sleep,
   tradingKeyCheck,
-} from "@dreamdex-bot-kit/perp-core";
+} from "@somnibot-kit/perp-core";
 
 // Read .env BEFORE the constants below are evaluated. ES modules evaluate
 // top-level bindings at import time, which is earlier than any call inside

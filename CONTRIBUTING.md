@@ -1,7 +1,7 @@
 # Contributing
 
-Thanks for helping improve the DreamDEX Bot Kit. This repo is teaching material for
-DreamDEX bot builders (Algo Arena / the Dev Traders Program), so the bar is **accuracy and
+Thanks for helping improve the SomniaX Bot Kit. This repo is teaching material for
+SomniaX bot builders (Algo Arena / the Dev Traders Program), so the bar is **accuracy and
 clarity** over feature count: a contribution should make it easier for a participant to build a
 correct bot, and everything must match the live contract.
 

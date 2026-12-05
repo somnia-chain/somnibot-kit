@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Engine integration tests for the gap-fix regressions.
 
@@ -18,12 +18,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from dreamdex_bot.config import MarketSymbol
-from dreamdex_bot.core.engine import Engine
-from dreamdex_bot.interfaces.risk import (
+from somnibot.config import MarketSymbol
+from somnibot.core.engine import Engine
+from somnibot.interfaces.risk import (
     AccountMetrics, RiskAction, RiskEvent, Severity,
 )
-from dreamdex_bot.interfaces.strategy import (
+from somnibot.interfaces.strategy import (
     CancelIntent, FundingSource, OrderIntent, OrderType, Side, SignalAction, TradingSignal,
 )
 
@@ -396,7 +396,7 @@ class TestBootstrapInventory:
     @pytest.mark.asyncio
     async def test_bootstrap_continues_after_native_gas_candidate(self, fake_components):
         """Native SOMI gas should not prevent bootstrapping another quote-only market."""
-        from dreamdex_bot.core.inventory import InventoryTracker
+        from somnibot.core.inventory import InventoryTracker
 
         engine, signer, rest, _, _ = fake_components
         engine.markets_to_watch = [MarketSymbol.SOMI_USDSO, MarketSymbol.WETH_USDSO]
@@ -470,7 +470,7 @@ class TestBootstrapInventory:
                 "asks": [{"price": "75242.9", "quantity": "0.01"}],
             },
         )
-        from dreamdex_bot.core.inventory import InventoryTracker
+        from somnibot.core.inventory import InventoryTracker
 
         engine.markets_to_watch = [MarketSymbol.WBTC_USDSO]
         engine.inventory_tracker = InventoryTracker(engine.markets_to_watch)
@@ -737,7 +737,7 @@ class TestPreparedOrderGas:
 class TestAccountMetrics:
     def test_compute_metrics_counts_shared_wallet_quote_once(self, fake_components):
         engine, _, _, _, _ = fake_components
-        from dreamdex_bot.core.inventory import InventoryTracker
+        from somnibot.core.inventory import InventoryTracker
 
         engine.markets_to_watch = [MarketSymbol.SOMI_USDSO, MarketSymbol.WETH_USDSO]
         engine.inventory_tracker = InventoryTracker(engine.markets_to_watch)
@@ -778,7 +778,7 @@ class TestAccountMetrics:
 class TestTickBalanceReservation:
     def test_shared_quote_token_is_reserved_across_markets(self, fake_components):
         engine, _, _, _, _ = fake_components
-        from dreamdex_bot.core.inventory import InventoryTracker
+        from somnibot.core.inventory import InventoryTracker
 
         engine.markets_to_watch = [MarketSymbol.SOMI_USDSO, MarketSymbol.WETH_USDSO]
         engine.inventory_tracker = InventoryTracker(engine.markets_to_watch)

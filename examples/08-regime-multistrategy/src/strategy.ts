@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Strategy MODULES. Each only PROPOSES orders; the orchestrator merges them,
@@ -37,7 +37,7 @@ export class HarvestMaker implements Strategy {
     if (!(ob.bid > 0 && ob.ask > ob.bid)) return out;                 // no sane book → stay quiet
     const tick = c.tick && c.tick > 0 ? c.tick : ob.mid * 1e-4;        // price step (fallback ~1bp)
     const lead = Math.max(0, this.leadTicks) * tick;                   // how far to step inside the spread
-    // QUOTE CENTER: the adjusted fair (Binance + basis, computed in the bot) if fresh — otherwise the dreamDEX mid.
+    // QUOTE CENTER: the adjusted fair (Binance + basis, computed in the bot) if fresh — otherwise the SomniaX mid.
     // Centering on the LIVE price pulls the "resting" side away from the market → less stale pick-off (adverse selection).
     const center = (c.fairFresh && c.fair && c.fair > 0) ? c.fair : ob.mid;
     const half = Math.max(center * Math.max(0, this.spreadBps) * 1e-4, tick);  // half-spread from center (min 1 tick)
@@ -76,7 +76,7 @@ export class HarvestMaker implements Strategy {
 export { HarvestMaker as CapitalGrowthMaker };
 
 // 2) Volume Booster: CROSSES the spread (taker) → volume against the REAL book.
-//    self-cross is IMPOSSIBLE: dreamDEX forbids self-trading (one side is always cancelled),
+//    self-cross is IMPOSSIBLE: SomniaX forbids self-trading (one side is always cancelled),
 //    so volume = only trades against others' orders. We take at ask/bid (at market).
 //    Costs the spread → cheap on a thin book; only ramps up when there's external liquidity.
 export class VolumeBooster implements Strategy {
@@ -99,7 +99,7 @@ export class VolumeBooster implements Strategy {
   }
 }
 
-// 3) Pick-Off / mini-ARBITRAGE: compares the dreamDEX book against an EXTERNAL fair value (a Binance ETH/BTC feed).
+// 3) Pick-Off / mini-ARBITRAGE: compares the SomniaX book against an EXTERNAL fair value (a Binance ETH/BTC feed).
 //    Book lags the market (ask cheaper than fair / bid richer) → take with a taker → PROFITABLE volume (mult>1).
 //    fair comes from the bot (c.fair); with no feed, c.fair=undefined → compared to ob.mid → won't fire (safe).
 export class PickOff implements Strategy {
@@ -111,9 +111,9 @@ export class PickOff implements Strategy {
     const fair = c.fair;                                          // external fair (Binance), guaranteed fresh
     const want = c.clipUSDso * this.clipMult;
     const e = this.edgeBps * 1e-4;
-    if (c.ob.ask < fair * (1 - e) && c.quoteUSDso > 1)           // dreamDEX cheaper than market → BUY (have USDso)
+    if (c.ob.ask < fair * (1 - e) && c.quoteUSDso > 1)           // SomniaX cheaper than market → BUY (have USDso)
       out.push({ symbol: c.symbol, side: "buy",  price: c.ob.ask, size: Math.min(want, c.quoteUSDso * 0.95) / c.ob.mid, postOnly: false, tag: this.name });
-    if (c.ob.bid > fair * (1 + e) && c.invUSDso > 1)             // dreamDEX richer than market → SELL (have base)
+    if (c.ob.bid > fair * (1 + e) && c.invUSDso > 1)             // SomniaX richer than market → SELL (have base)
       out.push({ symbol: c.symbol, side: "sell", price: c.ob.bid, size: Math.min(want, c.invUSDso * 0.95) / c.ob.mid, postOnly: false, tag: this.name });
     return out;
   }

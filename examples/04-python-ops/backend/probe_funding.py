@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Trace capital injections: (A) all USDso transfers FROM the tester/organizer
 wallet (who is it funding?), (B) incoming USDso to t2 & t6 grouped by sender,

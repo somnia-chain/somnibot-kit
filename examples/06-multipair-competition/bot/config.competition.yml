@@ -1,4 +1,4 @@
-# DreamDEX competition — WETH vault yield-MM (fill risk accepted, yield + volume)
+# SomniaX competition — WETH vault yield-MM (fill risk accepted, yield + volume)
 # Deploy: cp bot/config.competition.yml bot/config.yml && ./run_forever.sh
 #
 # Before first run: deposit a small WETH balance into the WETH:USDso vault (UI or API)

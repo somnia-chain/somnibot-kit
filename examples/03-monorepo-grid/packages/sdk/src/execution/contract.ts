@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { Contract, parseUnits, ZeroAddress } from 'ethers';
@@ -156,7 +156,7 @@ export class ContractOrderExecutor implements OrderExecutor {
   }
 
   private getExpireTimestampNs(): bigint {
-    // DreamDEX Shannon testnet currently rejects 0 expiry for taker orders in practice,
+    // SomniaX Shannon testnet currently rejects 0 expiry for taker orders in practice,
     // even though the docs say 0 should mean "no expiry".
     if (this.expireSeconds <= 0 && this.chainId === 50312) {
       const expireSecondsFromNow = BigInt(Math.floor(Date.now() / 1000) + 3600);

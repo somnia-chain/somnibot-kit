@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Read-only EC preflight: venue scope, live markets, books, and wallet balances.
@@ -31,7 +31,7 @@ const {
   snapshot,
   MARKET_STATUS,
   toHuman,
-} = await import("@dreamdex-bot-kit/ec-core");
+} = await import("@somnibot-kit/ec-core");
 
 const statusName = (s: number) =>
   Object.keys(MARKET_STATUS).find((k) => MARKET_STATUS[k as keyof typeof MARKET_STATUS] === s) ?? String(s);

@@ -1,4 +1,4 @@
-# Railway config for the dreamBot worker template (docs/railway.md).
+# Railway config for the somniBot worker template (docs/railway.md).
 # https://docs.railway.com/reference/config-as-code
 
 [build]

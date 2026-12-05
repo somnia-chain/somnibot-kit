@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Treasury idle-yield maker: park deployable USDso as two-sided PostOnly quotes.
@@ -12,7 +12,7 @@
 // DEPLOY_RATIO of the remainder (optionally capped). Requote only when mid drifts
 // past a trigger — same gas-efficient pattern as market-making.
 //
-// Yield comes from resting maker / proximity rewards on DreamDEX, not from a vault
+// Yield comes from resting maker / proximity rewards on SomniaX, not from a vault
 // deposit. Optional USDC.e→USDso refill lives in refill.ts.
 
 import {
@@ -23,7 +23,7 @@ import {
   ERC20_ABI,
   fromRaw,
   type ChainContext,
-} from "@dreamdex-bot-kit/core";
+} from "@somnibot-kit/core";
 import { readMode, type Config } from "./config.js";
 
 interface RestingOrder {

@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-ec-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // ec-laddering-bot — a resting probability ladder on one event contract.
@@ -42,7 +42,7 @@ import {
   type EcContext,
   type UnifiedMarket,
   type MarketOnchain,
-} from "@dreamdex-bot-kit/ec-core";
+} from "@somnibot-kit/ec-core";
 import { isBinaryMarket } from "@somnia-chain/markets-sdk";
 
 const REFRESH_MS = envNum("GRID_REFRESH_MS", 10_000);

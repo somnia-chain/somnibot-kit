@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // WebSocket market-data feed with heartbeat + auto-reconnect.
@@ -24,7 +24,7 @@ interface Subscription {
   params: Record<string, unknown>;
 }
 
-export class DreamDexWs {
+export class SomniaXWs {
   private ws: WebSocket | null = null;
   private subs: Subscription[] = [];
   private heartbeat: ReturnType<typeof setInterval> | null = null;

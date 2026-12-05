@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Mean-reversion (RSI + Bollinger) taker — the opposite thesis to momentum.
@@ -17,7 +17,7 @@
 // a mean; it will (correctly) sit out a strong trend, where the stop-loss caps
 // the "catching a falling knife" risk.
 
-import { Pool, ORDER_TYPE, shiftBps, createStatusLogger } from "@dreamdex-bot-kit/core";
+import { Pool, ORDER_TYPE, shiftBps, createStatusLogger } from "@somnibot-kit/core";
 import type { Config } from "./config.js";
 import { rsi, bollinger } from "./indicators.js";
 

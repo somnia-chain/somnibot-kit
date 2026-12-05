@@ -1,8 +1,8 @@
 # Deploy on Railway
 
-Run a DreamDEX bot as an **always-on worker** on [Railway](https://railway.com) — no local Node install or VPS to babysit. This matches the [dreamBot Builder](https://app.dreamdex.io/dreambot-builder) flow: configure strategy and knobs in the UI, then deploy the generated env to Railway instead of cloning locally.
+Run a SomniaX bot as an **always-on worker** on [Railway](https://railway.com) — no local Node install or VPS to babysit. This matches the [somniBot Builder](https://app.somniax.io/dreambot-builder) flow: configure strategy and knobs in the UI, then deploy the generated env to Railway instead of cloning locally.
 
-Your **private key never touches DreamDEX**; you paste it only into Railway service variables.
+Your **private key never touches SomniaX**; you paste it only into Railway service variables.
 
 ## Features showcased
 
@@ -15,7 +15,7 @@ You can run any of the six TypeScript builder strategies 24/7 on Railway with sa
 
 ## Canonical docs
 
-- [DreamDEX docs](https://docs.dreamdex.io/)
+- [SomniaX docs](https://app.somniax.io/docs/)
 - [Getting started (wallet, funding)](getting-started.md)
 - [Running 24/7](24-7-operations.md)
 - [Session keys](session-keys.md) (optional; not automated on Railway)
@@ -26,7 +26,7 @@ You can run any of the six TypeScript builder strategies 24/7 on Railway with sa
 
 One Railway **service** (worker):
 
-- Builds from the repo [`Dockerfile`](../Dockerfile) (Node 20, npm workspaces, `@dreamdex-bot-kit/core` + strategies).
+- Builds from the repo [`Dockerfile`](../Dockerfile) (Node 20, npm workspaces, `@somnibot-kit/core` + strategies).
 - Runs [`scripts/railway-start.mjs`](../scripts/railway-start.mjs) → `npm run start -w <STRATEGY>`.
 - **No public HTTP** — the bot is a long-running process, not a web app.
 - Restarts on failure (`ON_FAILURE` in [`railway.toml`](../railway.toml)).
@@ -35,10 +35,10 @@ One Railway **service** (worker):
 
 ## One-click template (publish checklist)
 
-For DreamDEX maintainers publishing the template:
+For SomniaX maintainers publishing the template:
 
 1. In Railway: **Workspace → Templates → New Template**.
-2. Add a service sourced from `https://github.com/somnia-chain/dreamdex-bot-kit` (pin branch/tag as needed).
+2. Add a service sourced from `https://github.com/somnia-chain/somnibot-kit` (pin branch/tag as needed).
 3. Railway picks up [`railway.toml`](../railway.toml) and the Dockerfile on deploy.
 4. Leave the template variables **empty** — the baked [`.env.railway`](../.env.railway) supplies every non-secret default. Users set their config (including **`PRIVATE_KEY`**) in the service's **Variables → RAW Editor** after deploying. Do **not** declare `PRIVATE_KEY` as a template variable.
 5. **Do not** enable public networking for this service.
@@ -61,9 +61,9 @@ After deploying, set your config in the service's **Variables → RAW Editor** (
 ## User flow
 
 1. Open the template → **Deploy** (starts with the baked testnet + dry-run defaults).
-2. In the service, open **Variables → RAW Editor** and paste your env block (from the dreamBot Builder, or hand-written) — this sets `STRATEGY`, the market, tuning vars, and **`PRIVATE_KEY`** (`0x…`; MetaMask exports without `0x` — the start script adds it and logs once).
+2. In the service, open **Variables → RAW Editor** and paste your env block (from the somniBot Builder, or hand-written) — this sets `STRATEGY`, the market, tuning vars, and **`PRIVATE_KEY`** (`0x…`; MetaMask exports without `0x` — the start script adds it and logs once).
 3. Redeploy → open **Logs** and confirm dry-run lines look right. Until `PRIVATE_KEY` is set, the service exits with `Set PRIVATE_KEY…` and restarts — that's expected.
-4. Connect the **same wallet** on [Algo Arena](https://app.dreamdex.io/dreambot-builder) so volume counts.
+4. Connect the **same wallet** on [Algo Arena](https://app.somniax.io/dreambot-builder) so volume counts.
 5. When ready for real trading: set `NETWORK=mainnet`, `DRY_RUN=false` in Railway variables and redeploy.
 
 Fund the bot wallet (SOMI for gas + tokens for the market). See [Getting started § Fund the bot](getting-started.md#4-fund-the-bot).
@@ -94,7 +94,7 @@ Canonical defaults for Railway live in [`.env.railway`](../.env.railway) (commit
 | `twap` | `TWAP_SYMBOL` |
 | `perp-*` | `PERP_SYMBOL` (see [perps.md](perps.md); a perp service with no `NETWORK` runs on Hideki) |
 
-Railway injects variables into the process; strategies read them via `@dreamdex-bot-kit/core` env loading (no `.env` file required in the container).
+Railway injects variables into the process; strategies read them via `@somnibot-kit/core` env loading (no `.env` file required in the container).
 
 Optional overrides: `RPC_URL`, `REST_API_URL`, `WS_URL`, `OWNER_ADDRESS` (session-key mode). See root [`.env.example`](../.env.example).
 
@@ -114,13 +114,13 @@ npm run railway:start
 Docker:
 
 ```bash
-docker build -t dreamdex-bot .
-docker run --rm -e PRIVATE_KEY=0x... -e STRATEGY=starter -e DRY_RUN=true dreamdex-bot
+docker build -t somnibot .
+docker run --rm -e PRIVATE_KEY=0x... -e STRATEGY=starter -e DRY_RUN=true somnibot
 ```
 
 ---
 
-## dreamBot Builder handoff (separate repo)
+## somniBot Builder handoff (separate repo)
 
 **Deploy UX (implemented):**
 
@@ -129,7 +129,7 @@ docker run --rm -e PRIVATE_KEY=0x... -e STRATEGY=starter -e DRY_RUN=true dreamde
 3. **Copy** the block; the **Deploy on Railway** button opens the template.
 4. User pastes the block into Railway **Variables → RAW Editor**, fills in their `PRIVATE_KEY`, and deploys.
 
-Template defaults (`.env.railway`) cover the “I skipped the builder” path. Builder-generated env overrides those when pasted. **Never** put `PRIVATE_KEY` in DreamDEX URLs or store it server-side.
+Template defaults (`.env.railway`) cover the “I skipped the builder” path. Builder-generated env overrides those when pasted. **Never** put `PRIVATE_KEY` in SomniaX URLs or store it server-side.
 
 ---
 

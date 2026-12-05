@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Deep sweep of opponents: on-chain wallet balances (all tokens + native SOMI),
 total tx count, and open resting orders per pair. Reveals hidden inventory the
@@ -12,7 +12,7 @@ import os, sys
 sys.path.insert(0, "/app")
 from web3 import Web3
 from config import SOMNIA_RPC, MARKETS
-from trading.dreamdex import DreamDEX
+from trading.somniax import SomniaX
 
 w3 = Web3(Web3.HTTPProvider(SOMNIA_RPC, request_kwargs={"timeout": 20}))
 ERC20 = [{"name":"balanceOf","type":"function","stateMutability":"view",
@@ -53,7 +53,7 @@ for sym, m in MARKETS.items():
         px[sym.split(":")[0]] = 0
 px["USDso"] = 1.0
 
-dex = DreamDEX(private_key=os.environ.get("MAINNET_PRIVATE_KEY"),
+dex = SomniaX(private_key=os.environ.get("MAINNET_PRIVATE_KEY"),
                address="0xF4c825F3C2970153d78B407CF190861dd4E2b905")
 dex._ensure_auth()
 

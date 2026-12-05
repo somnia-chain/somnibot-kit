@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // The signal half of oracle-follow: where the underlying price comes from, how
@@ -15,7 +15,7 @@
 // signal is circular — you'd be chasing the book you're about to cross. Only
 // the price feed knows the first one.
 
-import type { EcContext } from "@dreamdex-bot-kit/ec-core";
+import type { EcContext } from "@somnibot-kit/ec-core";
 
 export type Asset = "BTC" | "ETH";
 

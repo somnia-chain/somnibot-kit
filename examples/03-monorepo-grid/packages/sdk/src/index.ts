@@ -3,12 +3,12 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 export * from './dex/types.js';
-export { DreamDexHttpClient } from './dex/http.js';
-export { DreamDexWsClient } from './dex/ws.js';
+export { SomniaXHttpClient } from './dex/http.js';
+export { SomniaXWsClient } from './dex/ws.js';
 export { ContractOrderExecutor } from './execution/contract.js';
 export { HttpOrderExecutor } from './execution/http.js';
 export { TransactionExecutor } from './execution/signer.js';

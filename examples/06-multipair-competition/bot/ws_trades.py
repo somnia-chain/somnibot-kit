@@ -2,9 +2,9 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
-"""WebSocket public trades feed for dreamDEX — rolling order-flow window.
+"""WebSocket public trades feed for SomniaX — rolling order-flow window.
 
 Subscribes to the `trades` channel and keeps a short rolling window of recent
 executed trades per symbol so strategies can measure aggressive buy/sell flow

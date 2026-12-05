@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 # backend/config.py
 import os
@@ -10,8 +10,8 @@ from dotenv import load_dotenv
 load_dotenv()  # loads backend/.env automatically
 
 # ── Network Mode ─────────────────────────────────────────
-# Set DREAMDEX_ENV=mainnet when competition starts. Default = testnet.
-ENV = os.environ.get("DREAMDEX_ENV", "testnet")
+# Set SOMNIAX_ENV=mainnet when competition starts. Default = testnet.
+ENV = os.environ.get("SOMNIAX_ENV", "testnet")
 
 # ── Wallet keys (kept separate to avoid mixing testnet/mainnet funds) ────
 # export TESTNET_PRIVATE_KEY=0x...   ← testnet deployer wallet
@@ -77,8 +77,8 @@ if ENV == "mainnet":
     # ── Mainnet (Somnia, chain ID 5031) ───────────────────
     CHAIN_ID      = 5031
     SOMNIA_RPC    = "https://api.infra.mainnet.somnia.network/"
-    DREAMDEX_HTTP = "https://api.dreamdex.io"
-    DREAMDEX_WS   = "wss://api.dreamdex.io/v0/ws/public"
+    SOMNIAX_HTTP = "https://api.dreamdex.io"
+    SOMNIAX_WS   = "wss://api.dreamdex.io/v0/ws/public"
 
     MY_ADDRESS  = "0xF4c825F3C2970153d78B407CF190861dd4E2b905"  # competition wallet
     PRIVATE_KEY = os.environ.get("MAINNET_PRIVATE_KEY", "")    # export MAINNET_PRIVATE_KEY=0x...
@@ -136,8 +136,8 @@ else:
     SOMNIA_RPC    = "https://api.infra.testnet.somnia.network"
     MY_ADDRESS    = "0xe21c64a04562D53EA6AfFeB1c1561e49397B42dd"  # testnet deployer wallet
     PRIVATE_KEY   = os.environ.get("TESTNET_PRIVATE_KEY", "")    # export TESTNET_PRIVATE_KEY=0x...
-    DREAMDEX_HTTP = "https://stg.api.dreamdex.io"
-    DREAMDEX_WS   = "wss://stg.api.dreamdex.io/v0/ws/public"
+    SOMNIAX_HTTP = "https://stg.api.dreamdex.io"
+    SOMNIAX_WS   = "wss://stg.api.dreamdex.io/v0/ws/public"
 
     # USDso on testnet (confirmed from sandbox scripts)
     USDSO_TESTNET = "0x9c32F3827A1a99f0cf9B213de8b53eC3d57bb171"

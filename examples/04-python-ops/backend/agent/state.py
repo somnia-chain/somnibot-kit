@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 # backend/agent/state.py
 """
@@ -46,7 +46,7 @@ class AgentState:
         return self._history
 
     def record_trade(self, log_entry: dict):
-        """Only called on vault-delta-proven successes (see dreamdex.place_order).
+        """Only called on vault-delta-proven successes (see somniax.place_order).
         Updates local accounting using the BEST available price estimate:
           1. actual fill price if the result includes it (future enhancement)
           2. limit_price the order was placed at

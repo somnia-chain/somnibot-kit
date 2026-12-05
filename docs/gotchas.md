@@ -5,7 +5,7 @@ competition bot. Most are guarded for you in
 [`packages/core/src/gotchas.ts`](../packages/core/src/gotchas.ts) and `execute.ts` — this page is
 so you understand *why*, and so the Python port and your own code get them right too.
 
-Protocol reference for each: [docs.dreamdex.io](https://docs.dreamdex.io).
+Protocol reference for each: [app.somniax.io/docs](https://app.somniax.io/docs).
 
 ---
 
@@ -122,7 +122,7 @@ Builder support is a planned addition to this kit.
 **Cause:** the `Chain ID` in the SIWE message must match the network you're signing txs for:
 **`5031` mainnet, `50312` testnet**. (A V1 bot that mismatched these "worked" via lax validation
 at the time — don't copy that.)
-**Fix:** derive it from your network. Core: `DreamDexRest` sets it from `NETWORK`.
+**Fix:** derive it from your network. Core: `SomniaXRest` sets it from `NETWORK`.
 
 ### 15. USDso is 18 decimals
 
@@ -159,7 +159,7 @@ grid rather than assuming it. `getBinaryBookParams(pool)` returns `tickSize`, `l
 `minQuantity` (`1e3` on testnet, `1e15` on mainnet), and the market row carries
 `precision.price = 3`. Once the scale is right the reverts turn honest:
 `ERC20InsufficientAllowance` on a buy, `InsufficientPermission` on a sell.
-([#26](https://github.com/somnia-chain/dreamdex-bot-kit/issues/26))
+([#26](https://github.com/somnia-chain/somnibot-kit/issues/26))
 
 ### 18. The spot `placeOrder` exists on a binary pool and can never succeed
 
@@ -173,7 +173,7 @@ signature comes from `spotPoolWriteAbi` or `perpPoolWriteAbi`.
 **Fix:** `placeBinaryOrder` only, with `kind` 0 `BUY_YES`, 1 `SELL_YES`, 2 `BUY_NO`, 3 `SELL_NO`,
 and the price always quoted on the YES side. There is no binary counterpart of
 `getAutoPullRequirement`, so size a buy against your balance yourself.
-([#27](https://github.com/somnia-chain/dreamdex-bot-kit/issues/27))
+([#27](https://github.com/somnia-chain/somnibot-kit/issues/27))
 
 ### 19. Redemption pulls through the module, not the pool
 
@@ -187,7 +187,7 @@ the call unless you pass `autoApprove: false`. You need the grant yourself only 
 module directly or turn auto-approve off, and then it is
 `outcomeToken.setOperator(binaryMarketsModule, true)`, once, at construction rather than at
 settlement. By the time it reverts the window has resolved and left the live market list.
-([#32](https://github.com/somnia-chain/dreamdex-bot-kit/issues/32))
+([#32](https://github.com/somnia-chain/somnibot-kit/issues/32))
 
 ### 20. `cancelOrder` reverts on a leg that already filled
 
@@ -203,7 +203,7 @@ that is gone, and still cancels the live ones. Or isolate each single cancel, as
 `tryCancel` does: `IncorrectSender` and `IncorrectOrder` mean the order is already gone, while any
 other failure, such as `CloseNotCaptured()` (#21) or `InsufficientGasForPayout` (#23), means it is
 still resting.
-([#33](https://github.com/somnia-chain/dreamdex-bot-kit/issues/33))
+([#33](https://github.com/somnia-chain/somnibot-kit/issues/33))
 
 ### 21. Closing orders are locked from expiry until the close is captured
 
@@ -220,8 +220,8 @@ never answers, `BinaryMarket.voidExpired()` opens at `expiry + settlementWindow`
 permissionless; called earlier it reverts `SettlementWindowOpen()`. It sits on the **market**,
 not among the module's keeper entries. `settlementWindow()` reads `300` on live markets today, so
 read it rather than assuming.
-([#40](https://github.com/somnia-chain/dreamdex-bot-kit/issues/40),
-[#39](https://github.com/somnia-chain/dreamdex-bot-kit/issues/39))
+([#40](https://github.com/somnia-chain/somnibot-kit/issues/40),
+[#39](https://github.com/somnia-chain/somnibot-kit/issues/39))
 
 ### 22. BinaryPools are beacon proxies, so the running code can change under you
 
@@ -238,7 +238,7 @@ corrected the constant.
 beacon's `Upgraded` event rather than pinning behaviour to a pool address or a constant. The
 beacon is upgradeable, so the code behind a live position can change with no address change, and
 an error table generated against an older implementation decodes less than the chain emits.
-([#41](https://github.com/somnia-chain/dreamdex-bot-kit/issues/41))
+([#41](https://github.com/somnia-chain/somnibot-kit/issues/41))
 
 ### 23. A cancel from a contract needs 1.5M gas left for the payout
 
@@ -250,4 +250,4 @@ can still fall back to crediting the pool vault.
 **Fix:** forward generously. Measured on one cancel sent straight to the pool: a 1,650,000 gas
 limit reverts and 1,700,000 passes. A contract adds its own overhead on top, and in a batch each
 payout needs the reserve at the moment it runs.
-([#38](https://github.com/somnia-chain/dreamdex-bot-kit/issues/38))
+([#38](https://github.com/somnia-chain/somnibot-kit/issues/38))

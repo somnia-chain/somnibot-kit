@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { createOpencodeClient, createOpencodeServer } from '@opencode-ai/sdk';
@@ -160,7 +160,7 @@ export async function initBrain() {
   await resolveModel();
 
   const session = await client.session.create({
-    body: { title: 'DreamDEX Trading Agent' },
+    body: { title: 'SomniaX Trading Agent' },
   });
 
   if (!session || !session.id) {
@@ -176,7 +176,7 @@ export async function initBrain() {
       {
         type: 'text',
         text:
-          'You are an autonomous crypto trading AI agent on DreamDEX (Somnia Testnet).\n' +
+          'You are an autonomous crypto trading AI agent on SomniaX (Somnia Testnet).\n' +
           'Goal: maximize profit on WETH:USDso. Decide BUY, SELL, or HOLD each cycle.\n' +
           'CRITICAL: respond ONLY with a valid JSON object like {"action":"BUY","strategy":"GRID",...} — no other text, no markdown.',
       },
@@ -246,7 +246,7 @@ function buildTradingPrompt(ctx) {
       `Overall Crypto Sentiment: ${cg.signal} (confidence: ${cg.confidence?.toFixed(2)}) | ${cg.reason}`;
   }
 
-  return `You are an autonomous AI trading agent on DreamDEX (Somnia Testnet). Goal: maximize profit on WETH:USDso.
+  return `You are an autonomous AI trading agent on SomniaX (Somnia Testnet). Goal: maximize profit on WETH:USDso.
 
 RULES: BUY (USDso->WETH), SELL (WETH->USDso), or HOLD. Strategy: GRID / MOMENTUM / MEAN_REVERSION. Max trade: ${maxTradeValue} USDso. Min: 0.001 WETH. Ignore gas costs.
 
@@ -284,7 +284,7 @@ export async function getAIDecision(ctx, maxRetries = 2) {
     try {
       await client.session.delete({ path: { id: sessionId } }).catch(() => {});
       const ns = await client.session.create({
-        body: { title: `DreamDEX Agent C${cycleCount}` },
+        body: { title: `SomniaX Agent C${cycleCount}` },
       });
       if (ns?.id) {
         sessionId = ns.id;

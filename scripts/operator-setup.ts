@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // One-time owner setup for session-key trading, run with your FUND key.
@@ -17,7 +17,7 @@
 // your bot with PRIVATE_KEY=<operator key> and OWNER_ADDRESS=<fund address>.
 import "dotenv/config";
 import { parseUnits } from "viem";
-import { createChainContext, Pool, MARKETS, setManualVaultMode, depositVault, grantOperator, isOperatorAuthorized, OPERATOR_SELECTOR } from "@dreamdex-bot-kit/core";
+import { createChainContext, Pool, MARKETS, setManualVaultMode, depositVault, grantOperator, isOperatorAuthorized, OPERATOR_SELECTOR } from "@somnibot-kit/core";
 
 async function main() {
   const operator = process.env.OPERATOR_ADDRESS as `0x${string}` | undefined;

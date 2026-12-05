@@ -3,7 +3,7 @@ import importlib.util
 import pathlib
 import unittest
 
-_spec = importlib.util.spec_from_file_location("prepared_tx_guard", pathlib.Path(__file__).resolve().parent.parent / "src" / "dreamdex_bot" / "core" / "prepared_tx_guard.py")
+_spec = importlib.util.spec_from_file_location("prepared_tx_guard", pathlib.Path(__file__).resolve().parent.parent / "src" / "somnibot" / "core" / "prepared_tx_guard.py")
 g = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(g)
 

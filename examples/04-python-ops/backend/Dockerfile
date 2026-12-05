@@ -1,4 +1,4 @@
-# DreamDEX contest agent
+# SomniaX contest agent
 # Built for Python 3.11 on linux/amd64. Keeps backend/ as the workdir;
 # bind .env from the host at runtime so secrets never bake into the image.
 FROM python:3.11-slim

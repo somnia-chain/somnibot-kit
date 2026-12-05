@@ -4,17 +4,17 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 /**
- * Backtest CLI for dreamdex-bot-kit strategies.
+ * Backtest CLI for somnibot-kit strategies.
  *
  *   npm run backtest -- review --symbol WETH:USDso --interval 5m --days 7
  *   npm run backtest -- run momentum --symbol WETH:USDso --interval 1m --days 3
  *   npm run backtest -- run grid --set stepBps=20 --set lotUsdso=10
  */
-import type { NetworkName } from "@dreamdex-bot-kit/core";
+import type { NetworkName } from "@somnibot-kit/core";
 import {
   backtest,
   reviewBots,
@@ -24,7 +24,7 @@ import {
   type BotFactory,
   type CandleInterval,
   type ReviewBotSpec,
-} from "@dreamdex-bot-kit/backtest";
+} from "@somnibot-kit/backtest";
 
 export const BOT_IDS = [
   "momentum",

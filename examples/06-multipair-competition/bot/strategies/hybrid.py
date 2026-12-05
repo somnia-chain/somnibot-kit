@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Hybrid maker (PostOnly) + IOC rebalance — profit-first for competition."""
 import asyncio
@@ -12,13 +12,13 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Dict, Optional, Tuple
 
 if TYPE_CHECKING:
-    from executor import LiveDreamDexBot
+    from executor import LiveSomniaXBot
 
 logger = logging.getLogger(__name__)
 
 
 class HybridStrategy:
-    def __init__(self, bot: "LiveDreamDexBot"):
+    def __init__(self, bot: "LiveSomniaXBot"):
         self.bot = bot
         cfg = bot.cfg
         self.maker_mode = str(cfg.get("maker_mode", "touch"))

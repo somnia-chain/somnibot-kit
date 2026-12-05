@@ -1,7 +1,7 @@
 # Perps
 
-The `perp-*` strategies trade DreamDEX perpetual futures. They run on the **Hideki
-testnet** (chain 50383), where the [DreamDEX testnet app](https://app.testnet.dreamdex.io)
+The `perp-*` strategies trade SomniaX perpetual futures. They run on the **Hideki
+testnet** (chain 50383), where the [SomniaX testnet app](https://app.testnet.somniax.io)
 and Perps Arena live. Mainnet has no perp markets, so `NETWORK=mainnet` is refused at
 startup.
 
@@ -15,7 +15,7 @@ startup.
 Run `npm run perp:doctor` first. It lists the markets, their live marks and books, and
 says whether your key is ready to trade.
 
-## Trade your DreamDEX account with a trading key
+## Trade your SomniaX account with a trading key
 
 You do not hand the bot your account's key. You give the bot a key of its own and link
 it to your account in the app. The bot can then place, cancel and reduce orders for

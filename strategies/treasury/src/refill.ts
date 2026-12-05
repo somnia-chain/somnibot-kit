@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Optional USDC.e → USDso refill via a single slippage-bounded IOC sell on
@@ -15,7 +15,7 @@ import {
   ORDER_TYPE,
   shiftBps,
   type ChainContext,
-} from "@dreamdex-bot-kit/core";
+} from "@somnibot-kit/core";
 import { readMode, type Config } from "./config.js";
 import { walletQuote } from "./strategy.js";
 

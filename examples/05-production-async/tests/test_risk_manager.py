@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Tests for the risk manager rules — each rule's evaluate() in isolation."""
 
@@ -11,13 +11,13 @@ from decimal import Decimal
 
 import pytest
 
-from dreamdex_bot.config import MarketSymbol
-from dreamdex_bot.core.risk_manager import (
+from somnibot.config import MarketSymbol
+from somnibot.core.risk_manager import (
     FailedTxStreakRule, InventoryDriftRule, MaxDrawdownRule,
     OpenOrdersCapRule, RealizedLossRule, RiskManager, WsStalenessRule,
 )
-from dreamdex_bot.interfaces.risk import AccountMetrics, RiskAction, Severity
-from dreamdex_bot.interfaces.strategy import MarketState, OwnInventory
+from somnibot.interfaces.risk import AccountMetrics, RiskAction, Severity
+from somnibot.interfaces.strategy import MarketState, OwnInventory
 
 
 def make_metrics(**overrides):

@@ -2,13 +2,13 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 # backend/trading/wallet.py
 """
 SomniaWallet — signs and broadcasts EVM transactions on Somnia.
 
-Two use paths (matching DreamDEX docs):
+Two use paths (matching SomniaX docs):
   A) HTTP-API path:  call /v0/markets/{symbol}/orders → get unsigned tx → sign → broadcast
   B) Direct-contract path: build tx ourselves, sign, broadcast
 
@@ -81,7 +81,7 @@ class SomniaWallet:
             pass
         return {"gasPrice": self.w3.eth.gas_price}
 
-    # ── Send a pre-built unsigned tx dict returned by DreamDEX API ────
+    # ── Send a pre-built unsigned tx dict returned by SomniaX API ────
     def send_unsigned_tx(self, tx: dict, allow=(SELECTORS["placeOrder"], SELECTORS["cancelOrder"])) -> str:
         """
         Sign and broadcast a tx dict like:

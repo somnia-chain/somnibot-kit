@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // EIP-7702 atomic round-trip: buy AND sell in a single transaction.
@@ -11,7 +11,7 @@
 // EIP-7702 lets an EOA adopt contract code. The delegation is NOT scoped to one
 // transaction: it stays on the account until it is replaced or cleared, and
 // while it is there the account answers calls from anyone. So we delegate the
-// wallet to the DreamDexVolumeBatch7702 implementation, call atomicRoundTrip on
+// wallet to the SomniaXVolumeBatch7702 implementation, call atomicRoundTrip on
 // our own address — inside one type-4 transaction the wallet IOC-buys, then
 // IOC-sells exactly what it bought (measured by balance delta) — and then clear
 // the delegation again, whether or not the round-trip succeeded.
@@ -25,7 +25,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { encodeFunctionData } from "viem";
-import { createChainContext, Pool, buildExpireNs, toRaw, alignToTick, alignToLot } from "@dreamdex-bot-kit/core";
+import { createChainContext, Pool, buildExpireNs, toRaw, alignToTick, alignToLot } from "@somnibot-kit/core";
 import { clearDelegation } from "./clear-delegation.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -56,7 +56,7 @@ function num(key: string, fallback: number): number {
 
 function compile(): { abi: unknown[]; bytecode: `0x${string}`; runtime: `0x${string}` } {
   const solc = require("solc");
-  const file = "DreamDexVolumeBatch7702.sol";
+  const file = "SomniaXVolumeBatch7702.sol";
   const source = readFileSync(path.resolve(__dirname, "../contracts", file), "utf8");
   const input = {
     language: "Solidity",
@@ -69,7 +69,7 @@ function compile(): { abi: unknown[]; bytecode: `0x${string}`; runtime: `0x${str
   const out = JSON.parse(solc.compile(JSON.stringify(input)));
   const errors = (out.errors ?? []).filter((e: { severity: string }) => e.severity === "error");
   if (errors.length) throw new Error("solc errors:\n" + errors.map((e: { formattedMessage: string }) => e.formattedMessage).join("\n"));
-  const c = out.contracts[file]["DreamDexVolumeBatch7702"];
+  const c = out.contracts[file]["SomniaXVolumeBatch7702"];
   return {
     abi: c.abi,
     bytecode: ("0x" + c.evm.bytecode.object) as `0x${string}`,

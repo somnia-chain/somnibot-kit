@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """
 profit_maker.py — NO-BLEED PostOnly maker for USDC.e:USDso on Wallet P.
@@ -29,7 +29,7 @@ HARD NO-BLEED INVARIANTS (enforced in code, not just intent):
      vault). It cannot reach Wallet H.
 
 Pair is hard-locked to USDC.e:USDso (ERC20 base — native SOMI maker SELL is
-impossible on dreamDEX; see project lessons).
+impossible on SomniaX; see project lessons).
 
 Usage:
   python3 profit_maker.py --smoke   # deposit check + one resting BUY then cancel
@@ -66,7 +66,7 @@ if not KEY or not ADDR:
 
 from web3 import Web3
 from config import MARKETS, SOMNIA_RPC
-from trading.dreamdex import DreamDEX
+from trading.somniax import SomniaX
 
 ADDR = Web3.to_checksum_address(ADDR)
 
@@ -245,7 +245,7 @@ def _wait(dex, w3, side, bal0, resting_px, tick):
 
 
 def run(dex, w3, smoke=False):
-    assert not MARKETS[PAIR].get("native"), "native SOMI maker SELL unsupported on dreamDEX"
+    assert not MARKETS[PAIR].get("native"), "native SOMI maker SELL unsupported on SomniaX"
     tick, lot, minq = _pool_params(w3)
     _log(f"start wallet={ADDR} leg=${LEG_USD} margin={MARGIN_TICKS}t requote={REQUOTE_S}s drift={DRIFT_TICKS}t")
 
@@ -372,7 +372,7 @@ def main():
                     help="cancel any open order on PAIR and exit (frees vault funds for hand-off)")
     args = ap.parse_args()
     if args.shutdown:
-        dex = DreamDEX(private_key=KEY, address=ADDR)
+        dex = SomniaX(private_key=KEY, address=ADDR)
         ok = _cancel(dex)
         _log(f"shutdown: open order cancelled={ok}")
         return
@@ -380,7 +380,7 @@ def main():
         _acquire_pid()
         signal.signal(signal.SIGTERM, lambda *_: (_release_pid(), sys.exit(0)))
     try:
-        dex = DreamDEX(private_key=KEY, address=ADDR)
+        dex = SomniaX(private_key=KEY, address=ADDR)
         w3 = dex.wallet.w3
         run(dex, w3, smoke=args.smoke)
     finally:

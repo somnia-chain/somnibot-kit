@@ -1,7 +1,7 @@
 {
-  "name": "@dreamdex-bot-kit/backtest",
+  "name": "@somnibot-kit/backtest",
   "version": "0.1.0",
-  "description": "Bar-by-bar backtest engine for DreamDEX bot-kit strategies.",
+  "description": "Bar-by-bar backtest engine for SomniaX bot-kit strategies.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -19,7 +19,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@dreamdex-bot-kit/core": "*",
+    "@somnibot-kit/core": "*",
     "@sinonjs/fake-timers": "^14.0.0"
   },
   "devDependencies": {

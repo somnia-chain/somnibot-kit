@@ -3,12 +3,12 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import type { MarketSnapshot, SignalResult } from "../types.js";
 
-export const SYSTEM_PROMPT = `You are a trading decision engine for a DreamDEX spot CLOB bot.
+export const SYSTEM_PROMPT = `You are a trading decision engine for a SomniaX spot CLOB bot.
 You receive classical strategy signals (momentum, mean-reversion, grid) plus a market snapshot.
 Respond with a single JSON object ONLY — no markdown, no commentary.
 Schema:

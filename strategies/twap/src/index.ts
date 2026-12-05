@@ -3,13 +3,13 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Runnable entry point for the TWAP executor. Fires one slice per interval until
 // the schedule is complete, then exits. Ctrl-C stops early and prints progress.
 
-import { createChainContext, Pool } from "@dreamdex-bot-kit/core";
+import { createChainContext, Pool } from "@somnibot-kit/core";
 import { config } from "./config.js";
 import { Twap } from "./strategy.js";
 

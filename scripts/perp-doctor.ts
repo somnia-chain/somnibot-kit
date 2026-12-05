@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Read-only perp preflight: network, wallet + gas, the live perp markets with
@@ -36,7 +36,7 @@ import {
   linkCoverage,
   pendingStops,
   type PerpMarket,
-} from "@dreamdex-bot-kit/perp-core";
+} from "@somnibot-kit/perp-core";
 
 const ERC20 = parseAbi(["function balanceOf(address) view returns (uint256)"]);
 

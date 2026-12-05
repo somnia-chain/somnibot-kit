@@ -3,10 +3,10 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// oracle-follow — a directional TAKER for DreamDEX event contracts. It forms a
+// oracle-follow — a directional TAKER for SomniaX event contracts. It forms a
 // view on where BTC/ETH is heading, then crosses the book only when the market
 // is offering the favoured leg cheaper than that view says it's worth.
 //
@@ -48,7 +48,7 @@ import {
   clampProbability,
   type EcContext,
   type UnifiedMarket,
-} from "@dreamdex-bot-kit/ec-core";
+} from "@somnibot-kit/ec-core";
 import {
   SpotHistory,
   estimateUp,

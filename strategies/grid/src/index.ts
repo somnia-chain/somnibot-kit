@@ -3,14 +3,14 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Runnable entry point for the grid bot. Interval-driven: reads top of book each
 // tick and acts on triggers. Grid logic is stateful (FIFO lots), so we run one
 // tick at a time and never overlap.
 
-import { createChainContext, Pool } from "@dreamdex-bot-kit/core";
+import { createChainContext, Pool } from "@somnibot-kit/core";
 import { config } from "./config.js";
 import { Grid } from "./strategy.js";
 

@@ -3,13 +3,13 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Runnable entry point for the mean-reversion bot. Interval-driven; flattens any
 // open position on shutdown.
 
-import { createChainContext, Pool } from "@dreamdex-bot-kit/core";
+import { createChainContext, Pool } from "@somnibot-kit/core";
 import { config } from "./config.js";
 import { MeanReversion } from "./strategy.js";
 

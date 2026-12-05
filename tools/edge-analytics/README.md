@@ -2,7 +2,7 @@
 
 **Does your maker actually have an edge?** This tool answers that from your own
 fills. It measures the three numbers that decide whether market-making on
-DreamDEX makes money — and it's the one piece of instrumentation the rest of the
+SomniaX makes money — and it's the one piece of instrumentation the rest of the
 kit doesn't ship:
 
 1. **Captured spread** — how far inside the mid you get filled (what you earn).
@@ -31,7 +31,7 @@ The sample is a deliberately *losing* maker, so you can see what the failure mod
 looks like:
 
 ```
-── DreamDEX edge report ─────────────────────────────────────────
+── SomniaX edge report ─────────────────────────────────────────
 fills: 4  (with mid coverage: 4)
 captured spread:  median 5.01 bps   mean 5.01 bps
 

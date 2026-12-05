@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Aggregation + verdict. Turns per-fill markouts and action counts into the
@@ -170,7 +170,7 @@ function makeVerdict(
 /** Pretty-print a report to a string (used by the CLI). */
 export function formatReport(r: EdgeReport, midProxyNote = false): string {
   const L: string[] = [];
-  L.push("── DreamDEX edge report ─────────────────────────────────────────");
+  L.push("── SomniaX edge report ─────────────────────────────────────────");
   L.push(`fills: ${r.fills}  (with mid coverage: ${r.fillsWithMid})`);
   L.push(
     `captured spread:  median ${r.medianCapturedBps.toFixed(2)} bps   mean ${r.meanCapturedBps.toFixed(2)} bps`,

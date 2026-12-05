@@ -3,14 +3,14 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { ORDER_TYPE } from "@dreamdex-bot-kit/core";
+import { ORDER_TYPE } from "@somnibot-kit/core";
 import type { PlaceArgs } from "./pool-like.js";
 import type { Candle } from "../candles/types.js";
 import { parseCandleNums } from "../candles/types.js";
-import type { TopOfBook } from "@dreamdex-bot-kit/core";
+import type { TopOfBook } from "@somnibot-kit/core";
 
 export interface RestingOrder {
   orderId: bigint;

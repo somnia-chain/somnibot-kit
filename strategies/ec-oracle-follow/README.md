@@ -226,7 +226,7 @@ Repo-root `.env` (EC bots read it via `loadEnv`; there's no per-bot example file
 The bot stops taking before the venue can lock a market between your book
 snapshot and the order send — a late IOC can revert and still come back as
 `filled = 0` without throwing ([gotcha
-#2](https://docs.dreamdex.io/developers/event-contracts/gotchas#id-2.-a-reverted-write-does-not-throw)).
+#2](https://app.somniax.io/docs/developers/event-contracts/gotchas#2-know-how-a-revert-reaches-you)).
 
 That threshold **scales with the window**: 40% of the series interval, floored
 at 30s and capped at 300s. So a 1h window stops 5 minutes out, a 5-minute window

@@ -177,7 +177,7 @@ async function headroomGate() {
     : ok("headroom-gate", `${placers.length} placers`);
 }
 
-/** The published contracts table: docs.dreamdex.io/developers/event-contracts/contracts-and-addresses */
+/** The published contracts table: app.somniax.io/docs/developers/event-contracts/contracts-and-addresses */
 const PUBLISHED_ADDRESSES = {
   binaryModule: "0x3ecC694Cef705358864a646142ac17A90E29e388",
   marketsCore: "0x2802504314685D89bF6C992CA5a8e7cC78bc0294",

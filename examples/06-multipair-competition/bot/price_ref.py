@@ -2,14 +2,14 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """External global price reference (Binance public API) for BTC/ETH.
 
 Used by the momentum strategy to:
-  1. Glitch filter   — reject DreamDEX WBTC/WETH mids that deviate from global price.
+  1. Glitch filter   — reject SomniaX WBTC/WETH mids that deviate from global price.
   2. Momentum signal — global short-term price momentum as a directional trigger.
-  3. Lag arbitrage   — buy DreamDEX when it lags a global up-move.
+  3. Lag arbitrage   — buy SomniaX when it lags a global up-move.
 
 CoinGlass (liquidations / OI) can be layered on later via `liquidation_signal()`
 once an API key is provided; the hook returns None until configured.
@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 BINANCE_PRICE_URL = "https://api.binance.com/api/v3/ticker/price?symbol={sym}"
 
-# DreamDEX base code -> Binance spot symbol
+# SomniaX base code -> Binance spot symbol
 DEFAULT_MAP = {
     "WBTC": "BTCUSDT", "BTC": "BTCUSDT",
     "WETH": "ETHUSDT", "ETH": "ETHUSDT",
@@ -41,7 +41,7 @@ class BinancePriceRef:
         history_sec: float = 600.0,
         coinglass_api_key: Optional[str] = None,
     ):
-        # maps DreamDEX symbol (e.g. "WBTC:USDso") -> binance symbol ("BTCUSDT")
+        # maps SomniaX symbol (e.g. "WBTC:USDso") -> binance symbol ("BTCUSDT")
         self.dex_to_binance = dex_to_binance
         self.refresh_sec = refresh_sec
         self.history_sec = history_sec
@@ -134,7 +134,7 @@ class BinancePriceRef:
         return int((last - past_price) * 10_000 // past_price)
 
     def deviation_pct(self, dex_symbol: str, dex_mid_usd: float) -> Optional[float]:
-        """How far the DreamDEX mid is from global price, in percent."""
+        """How far the SomniaX mid is from global price, in percent."""
         gp = self._prices.get(dex_symbol)
         if gp is None or gp <= 0 or dex_mid_usd <= 0:
             return None
@@ -152,7 +152,7 @@ class BinancePriceRef:
 
 
 def build_map(momentum_pairs, markets_registry, overrides: Optional[Dict[str, str]] = None) -> Dict[str, str]:
-    """Map each momentum DreamDEX symbol to a Binance symbol via base code."""
+    """Map each momentum SomniaX symbol to a Binance symbol via base code."""
     overrides = overrides or {}
     mapping: Dict[str, str] = {}
     for sym in momentum_pairs:

@@ -1,9 +1,9 @@
 # Getting Started
 
 This walks you from an empty wallet to a running bot. It assumes you can read TypeScript or
-Python but know nothing about DreamDEX yet. The protocol itself is documented at
-**[docs.dreamdex.io](https://docs.dreamdex.io)** — start with its
-[Quick Start](https://docs.dreamdex.io) if you want the raw curl/CLI walkthrough.
+Python but know nothing about SomniaX yet. The protocol itself is documented at
+**[app.somniax.io/docs](https://app.somniax.io/docs)** — start with its
+[Quick Start](https://app.somniax.io/docs) if you want the raw curl/CLI walkthrough.
 
 ## 1. Prerequisites
 
@@ -16,7 +16,7 @@ Python but know nothing about DreamDEX yet. The protocol itself is documented at
 ## 2. Install
 
 ```bash
-git clone <this repo> && cd dreamdex-bot-kit
+git clone <this repo> && cd somnibot-kit
 npm install        # installs the workspace: core + all TS strategies
 ```
 
@@ -34,7 +34,7 @@ each strategy's `.env.example`.
 
 ## 4. Fund the bot
 
-DreamDEX has two funding models (details in [architecture.md](architecture.md)):
+SomniaX has two funding models (details in [architecture.md](architecture.md)):
 
 - **Wallet funding (default).** `placeOrder` pulls the input straight from your wallet at
   execution time (auto-pull). You just need the tokens in your wallet, plus a one-time ERC-20

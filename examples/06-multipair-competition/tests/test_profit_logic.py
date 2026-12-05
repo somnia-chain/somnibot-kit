@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Tests for profit-first maker pricing and inventory skew."""
 import sys
@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "bot"))
 
-from executor import LiveDreamDexBot  # noqa: E402
+from executor import LiveSomniaXBot  # noqa: E402
 
 
 class StubBot(SimpleNamespace):
@@ -20,16 +20,16 @@ class StubBot(SimpleNamespace):
     address = "0x0000000000000000000000000000000000000001"
 
     def _align_price(self, price_raw, is_bid):
-        return LiveDreamDexBot._align_price(self, price_raw, is_bid)
+        return LiveSomniaXBot._align_price(self, price_raw, is_bid)
 
     def _mid_price_raw(self, best_bid, best_ask):
-        return LiveDreamDexBot._mid_price_raw(self, best_bid, best_ask)
+        return LiveSomniaXBot._mid_price_raw(self, best_bid, best_ask)
 
     def _maker_price_touch(self, is_bid, best_bid, best_ask, improve_ticks=0):
-        return LiveDreamDexBot._maker_price_touch(self, is_bid, best_bid, best_ask, improve_ticks)
+        return LiveSomniaXBot._maker_price_touch(self, is_bid, best_bid, best_ask, improve_ticks)
 
     def _inventory_quote_sides(self, best_bid, best_ask, target_ratio, skew_bps):
-        return LiveDreamDexBot._inventory_quote_sides(
+        return LiveSomniaXBot._inventory_quote_sides(
             self, best_bid, best_ask, target_ratio, skew_bps
         )
 

@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { SELECTORS, requireOfficialPool, sendPreparedTx } from './utils/prepared-tx-guard.js';
@@ -425,7 +425,7 @@ async function executeScalp() {
 }
 
 async function runBot() {
-  log('banner', 'startup', '=== DreamDex Auto Scalp Bot ===');
+  log('banner', 'startup', '=== SomniaX Auto Scalp Bot ===');
   log('banner', 'startup', `Pair: ${PAIR} | Buy: ${BUY_USDSO_VALUE} USDso | Trend: ${TREND_POLLS}x polls (bid+ask) | TP/SL: dynamic (×volatility) | Sell buffer: dynamic`);
 
   // 1. Fetch market metadata

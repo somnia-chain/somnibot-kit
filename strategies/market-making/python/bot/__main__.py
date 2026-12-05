@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Runnable entry point:  python -m bot"""
 from __future__ import annotations
@@ -11,7 +11,7 @@ import signal
 import time
 from datetime import datetime, timezone
 
-from dreamdex_core import create_chain_context, Pool
+from somnibot_core import create_chain_context, Pool
 
 from .config import Config
 from .strategy import MarketMaker

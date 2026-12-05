@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Two-sided PostOnly market maker with inventory skew (Python).
 
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import time
 
-from dreamdex_core import Pool, OrderType, shift_bps, spread_bps
+from somnibot_core import Pool, OrderType, shift_bps, spread_bps
 
 from .config import Config
 

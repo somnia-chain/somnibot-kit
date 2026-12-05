@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import "dotenv/config";
@@ -36,7 +36,7 @@ async function logConfig(): Promise<void> {
   const network = getActiveNetwork();
   logger.info(
     { network: network.name, chainId: network.chainId, rpc: network.rpc },
-    "DreamTend booting…",
+    "SomniTend booting…",
   );
 
   const usdso = getToken(network.name, "USDso");

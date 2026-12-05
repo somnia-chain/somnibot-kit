@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DreamDEX competition environment.
+# SomniaX competition environment.
 # Usage:  source ./env.sh
 #
 # SECURITY: This file should hold NOTHING secret. Put your private key in
@@ -10,7 +10,7 @@
 # --- toolchain on PATH (Go-installed CLI lives in ~/go/bin) ---
 export PATH="/opt/homebrew/bin:$HOME/go/bin:$PATH"
 
-# --- DreamDEX endpoints (mainnet defaults; override only if told to) ---
+# --- SomniaX endpoints (mainnet defaults; override only if told to) ---
 export DREAMDEX_API_URL="https://api.dreamdex.io"
 export DREAMDEX_RPC_URL="https://api.infra.mainnet.somnia.network"
 export DREAMDEX_JSON="1"   # force JSON output for scripting
