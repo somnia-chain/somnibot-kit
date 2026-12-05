@@ -85,6 +85,24 @@ export function exitReached(args: {
   return undefined;
 }
 
+/**
+ * Whether one leg of the bot's own bracket still holds its level.
+ *
+ * A leg holds while it is pending, and also before it has ever been seen
+ * pending: the indexer can lag a fresh bracket, and a leg not yet listed is
+ * not a cancelled one. Once seen and then gone, cancelled by hand or fired,
+ * it holds nothing and the bot watches that level itself. `seen` carries the
+ * sightings from one call to the next.
+ */
+export function legHeld(id: string | undefined, pending: ReadonlySet<string>, seen: Set<string>): boolean {
+  if (id === undefined) return false;
+  if (pending.has(id)) {
+    seen.add(id);
+    return true;
+  }
+  return !seen.has(id);
+}
+
 export interface BracketResult {
   sent: boolean;
   takeProfitId?: bigint;

@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { bracketLevels, exitReached } from "../src/stops.js";
+import { bracketLevels, exitReached, legHeld } from "../src/stops.js";
 
 const human = (raw: bigint) => Number(raw) / 1e18;
 const raw = (n: number) => BigInt(Math.round(n * 1e18));
@@ -46,5 +46,21 @@ describe("exitReached", () => {
     expect(exitReached({ mark: raw(102.1), position: "long", ...long })).toBe("take-profit");
     expect(exitReached({ mark: raw(98.9), position: "long", ...long })).toBe("stop-loss");
     expect(exitReached({ mark: raw(100), position: "long", ...long })).toBeUndefined();
+  });
+});
+
+describe("legHeld", () => {
+  it("counts a fresh leg the indexer has not listed yet as holding", () => {
+    expect(legHeld("7", new Set(), new Set())).toBe(true);
+  });
+
+  it("stops holding once a leg that was seen is gone, so the bot takes over that level", () => {
+    const seen = new Set<string>();
+    expect(legHeld("7", new Set(["7", "8"]), seen)).toBe(true);
+    expect(legHeld("7", new Set(["8"]), seen)).toBe(false);
+  });
+
+  it("holds nothing without an id", () => {
+    expect(legHeld(undefined, new Set(["7"]), new Set())).toBe(false);
   });
 });

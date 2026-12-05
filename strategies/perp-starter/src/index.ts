@@ -34,6 +34,7 @@ import {
   ensureLeverage,
   envNum,
   exitReached,
+  legHeld,
   loadEnv,
   liveMark,
   markOf,
@@ -340,8 +341,11 @@ async function main(): Promise<void> {
   );
   const ownPending = async (m: typeof market) =>
     ownIds.size === 0 ? [] : (await pendingStops(ctx.exchange, m, me)).filter((s) => ownIds.has(BigInt(s.orderIdRaw).toString()));
-  // Without a bracket of its own on the registry, the bot watches its levels.
-  const guarding = !bracket.sent;
+  // The bot watches every level its own bracket does not hold: all of them
+  // without a bracket, and a leg that was cancelled by hand once it is gone.
+  const legIds = { takeProfit: bracket.takeProfitId?.toString(), stopLoss: bracket.stopLossId?.toString() };
+  const seen = new Set<string>();
+  let guarding = !bracket.sent;
 
   // Watch until the position closes or the operator stops the bot.
   let exited = false;
@@ -364,15 +368,30 @@ async function main(): Promise<void> {
         }
         break;
       }
+      const pending = bracket.sent
+        ? new Set((await pendingStops(ctx.exchange, fresh, me)).map((s) => BigInt(s.orderIdRaw).toString()))
+        : new Set<string>();
+      const held = {
+        "take-profit": bracket.sent && legHeld(legIds.takeProfit, pending, seen),
+        "stop-loss": bracket.sent && legHeld(legIds.stopLoss, pending, seen),
+      };
+      guarding = !held["take-profit"] || !held["stop-loss"];
       const live = await liveMark(ctx.exchange, fresh);
+      const cover =
+        held["take-profit"] && held["stop-loss"]
+          ? "bracket armed"
+          : held["take-profit"] || held["stop-loss"]
+            ? `${held["take-profit"] ? "take-profit armed, stop-loss" : "stop-loss armed, take-profit"} watched`
+            : "exits watched";
       console.log(
         `${position.side} ${position.contracts} ${fresh.info.baseSymbol} | uPnL ${position.unrealizedPnl?.toFixed(4) ?? "?"} | ` +
-          `${guarding ? "exits watched" : "bracket armed"} | mark ${live?.toFixed(2) ?? "un-priceable"}`,
+          `${cover} | mark ${live?.toFixed(2) ?? "un-priceable"}`,
       );
 
-      // Close the whole position the first cycle the live mark reaches either
-      // level. An un-priceable mark acts on nothing.
-      const hit = guarding && live !== undefined ? exitReached({ mark: raw(live), position: side, takeProfit, stopLoss }) : undefined;
+      // Close the whole position the first cycle the live mark reaches a level
+      // no armed leg holds. An un-priceable mark acts on nothing.
+      const reached = live !== undefined ? exitReached({ mark: raw(live), position: side, takeProfit, stopLoss }) : undefined;
+      const hit = reached && !held[reached] ? reached : undefined;
       if (hit) {
         await closePosition(ctx, fresh, me, { label: hit });
         exited = true;

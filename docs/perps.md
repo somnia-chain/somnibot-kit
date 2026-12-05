@@ -85,9 +85,17 @@ What a trading key cannot do, and how the strategies handle it:
 Leave `OWNER_ADDRESS` blank to trade the key's own perps account instead. That key then
 needs USDso in its own MarginBank and gas of its own. In that mode perp-starter arms its
 take-profit and stop-loss as real stop orders, each locking a small deposit in the gas
-coin until it fires or is cancelled, and cancels them when it stops. The exception is a
-market without a stop registry (see below): there it watches the exits itself, and they
-only act while the bot runs.
+coin until it fires or is cancelled, and cancels them when it stops.
+
+- If arming fails, it logs `could not arm the bracket` and watches the exits itself
+  instead, which then only act while it runs. Check the log, or `npm run perp:doctor`,
+  for the stops it armed.
+- If a leg of its bracket is cancelled by hand, it watches that level itself from the
+  next check.
+- Stops armed before it started are the account's: it does not cancel them, not even
+  when it stops, and each keeps its deposit locked until it fires or is cancelled.
+- On a market without a stop registry (see below) it watches the exits itself, and they
+  only act while the bot runs.
 
 ## On mainnet
 
