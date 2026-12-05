@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Tests for NonceManager: concurrent allocation, backpressure, stuck-tx detection."""
 
@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from dreamdex_bot.core.signer import NonceManager
+from somnibot.core.signer import NonceManager
 
 
 @pytest.fixture

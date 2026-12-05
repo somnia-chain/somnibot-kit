@@ -1,8 +1,8 @@
 services:
   agent:
     build: .
-    image: dreamdex-agent:latest
-    container_name: dreamdex-agent
+    image: somniax-agent:latest
+    container_name: somniax-agent
     restart: unless-stopped
     # Use host network namespace — the bridged port-publishing path was being
     # blocked by something host-level (ufw/iptables/Docker quirk on this Ubuntu

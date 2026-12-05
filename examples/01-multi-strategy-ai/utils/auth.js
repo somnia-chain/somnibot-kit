@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { CONFIG } from '../config.js';
@@ -24,7 +24,7 @@ export async function getAuthHeaders(walletClient, account) {
   const cached = getCachedAuthHeaders();
   if (cached) return cached;
 
-  log('info', 'auth', 'Authenticating with DreamDEX via SIWE...');
+  log('info', 'auth', 'Authenticating with SomniaX via SIWE...');
 
   const nonceRes = await httpRequest('GET', '/v0/auth/nonce');
   if (nonceRes.status !== 200 || !nonceRes.body.nonce) {
@@ -39,7 +39,7 @@ export async function getAuthHeaders(walletClient, account) {
   const message =
     `${domain} wants you to sign in with your Ethereum account:\n` +
     `${checksummed}\n\n` +
-    `Sign in to dreamDEX\n\n` +
+    `Sign in to SomniaX\n\n` +
     `URI: ${CONFIG.API_URL}\n` +
     `Version: 1\n` +
     `Chain ID: ${CONFIG.CHAIN_ID}\n` +

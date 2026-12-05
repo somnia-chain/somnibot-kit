@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Grid trading with FIFO lots and maker/taker switching.
@@ -23,7 +23,7 @@
 // "stuck lot" timeout that cuts a position that can't reach its sell trigger and
 // re-anchors, so the grid doesn't freeze holding inventory in a trend.
 
-import { Pool, ORDER_TYPE, shiftBps, spreadBps, createStatusLogger } from "@dreamdex-bot-kit/core";
+import { Pool, ORDER_TYPE, shiftBps, spreadBps, createStatusLogger } from "@somnibot-kit/core";
 import type { Config } from "./config.js";
 
 interface Lot {

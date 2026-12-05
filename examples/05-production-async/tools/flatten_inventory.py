@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """
 Generic one-shot IOC-sell to flatten stranded base inventory into USDso.
@@ -17,7 +17,7 @@ Usage:
     python -m tools.flatten_inventory --market WBTC:USDso --currency WBTC --quantity 0.0003
     python -m tools.flatten_inventory --market USDC.e:USDso --currency USDC.e --dry-run
 
-Token addresses + decimals are read from `dreamdex_bot.config.MARKETS`.
+Token addresses + decimals are read from `somnibot.config.MARKETS`.
 """
 from __future__ import annotations
 
@@ -33,10 +33,10 @@ from decimal import Decimal, ROUND_DOWN
 import certifi
 import httpx
 
-from dreamdex_bot.config import MARKETS, MarketSymbol, Settings
-from dreamdex_bot.core.prepared_tx_guard import SELECTORS
-from dreamdex_bot.core.rest_client import RestClient
-from dreamdex_bot.core.signer import Signer
+from somnibot.config import MARKETS, MarketSymbol, Settings
+from somnibot.core.prepared_tx_guard import SELECTORS
+from somnibot.core.rest_client import RestClient
+from somnibot.core.signer import Signer
 
 
 def _floor_lot(value: Decimal, lot: Decimal) -> Decimal:

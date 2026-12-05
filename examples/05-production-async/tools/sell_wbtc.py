@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """
 One-shot WBTC → USDso flush for Phase 2 survival-mode transition.
@@ -30,10 +30,10 @@ from decimal import Decimal, ROUND_DOWN
 
 import httpx
 
-from dreamdex_bot.config import MarketSymbol, Settings
-from dreamdex_bot.core.prepared_tx_guard import SELECTORS
-from dreamdex_bot.core.rest_client import RestClient
-from dreamdex_bot.core.signer import Signer
+from somnibot.config import MarketSymbol, Settings
+from somnibot.core.prepared_tx_guard import SELECTORS
+from somnibot.core.rest_client import RestClient
+from somnibot.core.signer import Signer
 
 
 WBTC_TOKEN = "0xC5098b3cA516784323872F17235fa074E167D3D2"

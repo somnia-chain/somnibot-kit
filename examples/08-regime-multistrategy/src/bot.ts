@@ -3,14 +3,14 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { config as loadEnv } from "dotenv";
 import { fileURLToPath } from "node:url";
 loadEnv({ path: fileURLToPath(new URL("../.env", import.meta.url)) }); // .env from the bot's folder, not cwd
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { ExchangeClient, DreamDexClient, MockClient, Fill, OrderBook, Balances } from "./exchange.js";
+import { ExchangeClient, SomniaXClient, MockClient, Fill, OrderBook, Balances } from "./exchange.js";
 import { Strategy, StratCtx, DesiredOrder, CapitalGrowthMaker, VolumeBooster, PickOff, GridMaker } from "./strategy.js";
 import { RiskManager } from "./risk.js";
 import { RegimeManager } from "./regime.js";
@@ -63,7 +63,7 @@ type Config = {
 
 const cfg: Config = JSON.parse(readFileSync(new URL("../config.json", import.meta.url), "utf8"));
 const DRY = process.env.DRY_RUN === "1";
-const READONLY = process.env.READ_ONLY === "1"; // live dreamDEX, but WITHOUT orders (only reads prices/balances)
+const READONLY = process.env.READ_ONLY === "1"; // live SomniaX, but WITHOUT orders (only reads prices/balances)
 const log = (s: string) => console.log(`[${new Date().toISOString()}] ${s}`);
 
 // 24/7 SURVIVABILITY: a network glitch (dropped API/RPC connection) must NOT kill the process.
@@ -74,12 +74,12 @@ process.on("uncaughtException", (e: any) => log(`uncaughtException (survived, co
 
 const client: ExchangeClient = DRY
   ? new MockClient(cfg.pairs, cfg.capitalUSDso)
-  : new DreamDexClient({
-      restUrl: process.env.DREAMDEX_REST_URL ?? "",
-      wsUrl: process.env.DREAMDEX_WS_URL ?? "",
-      rpc: process.env.DREAMDEX_CHAIN_RPC ?? "",
-      privateKey: process.env.DREAMDEX_PRIVATE_KEY2 || process.env.DREAMDEX_PRIVATE_KEY || "",
-      orderbookContract: process.env.DREAMDEX_ORDERBOOK_CONTRACT,
+  : new SomniaXClient({
+      restUrl: process.env.SOMNIAX_REST_URL ?? "",
+      wsUrl: process.env.SOMNIAX_WS_URL ?? "",
+      rpc: process.env.SOMNIAX_CHAIN_RPC ?? "",
+      privateKey: process.env.SOMNIAX_PRIVATE_KEY2 || process.env.SOMNIAX_PRIVATE_KEY || "",
+      orderbookContract: process.env.SOMNIAX_ORDERBOOK_CONTRACT,
       tokens: cfg.tokens,
       vaultDepositUSDso: cfg.vaultDepositUSDso,
       gasReserveSOMI: cfg.gasReserveSOMI,
@@ -119,11 +119,11 @@ const stopFile = fileURLToPath(new URL("../STOPPED", import.meta.url)); // shutd
 const equityBuf: number[] = [];                // window of equity reads for the MEDIAN (kills ±1-clip glitches BOTH ways)
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
-// EXTERNAL price FEED (Binance) for the pickoff arbitrage: the dreamDEX book vs the real market.
+// EXTERNAL price FEED (Binance) for the pickoff arbitrage: the SomniaX book vs the real market.
 const BINANCE: Record<string, string> = { "WETH/USDso": "ETHUSDT", "WBTC/USDso": "BTCUSDT", "SOMI/USDso": "SOMIUSDT" };
 const fairPrice: Record<string, number> = {};
 const fairTs: Record<string, number> = {};             // when the fair was updated (for the freshness check)
-const basisEMA: Record<string, number> = {};           // slow EMA of the basis (dreamDEX mid − Binance) for centering the quotes
+const basisEMA: Record<string, number> = {};           // slow EMA of the basis (SomniaX mid − Binance) for centering the quotes
 const FAIR_FRESH_MS = 20000;                            // fair is fresh if < 20s (otherwise the profit-guard/pickoff won't use it)
 async function refreshFair() {
   if (DRY) return;   // in the mock we don't need an external feed (prices are fake)
@@ -325,12 +325,12 @@ async function tick() {
     const spec = client.getSpec?.(sym);
     const binFair = fairPrice[sym];
     const fresh = (Date.now() - (fairTs[sym] ?? 0)) < FAIR_FRESH_MS && binFair > 0;
-    // CENTER for the maker = Binance + a SLOW EMA of the basis (dreamDEX's structural offset from Binance).
-    // So the center moves WITH Binance instantly (anti-stale-pickoff) but holds the correct dreamDEX level.
+    // CENTER for the maker = Binance + a SLOW EMA of the basis (SomniaX's structural offset from Binance).
+    // So the center moves WITH Binance instantly (anti-stale-pickoff) but holds the correct SomniaX level.
     let centerFair: number | undefined;
     if (fresh) {
       const basis = ob.mid - binFair;
-      basisEMA[sym] = basisEMA[sym] === undefined ? basis : basisEMA[sym] * 0.8 + basis * 0.2;  // converges faster to the dreamDEX mid → both sides at the touch (catch both sides of the flow)
+      basisEMA[sym] = basisEMA[sym] === undefined ? basis : basisEMA[sym] * 0.8 + basis * 0.2;  // converges faster to the SomniaX mid → both sides at the touch (catch both sides of the flow)
       centerFair = binFair + basisEMA[sym];
     }
     const fairFresh = fresh && centerFair !== undefined;
@@ -426,7 +426,7 @@ async function shutdown(timer: ReturnType<typeof setInterval>) {
 }
 
 async function main() {
-  log(`dreamDEX volume bot start (DRY=${DRY}${READONLY ? ", READ-ONLY" : ""}) | pairs: ${cfg.pairs.join(", ")} | modules: ${strategies.map(s => s.name).join("+")}`);
+  log(`SomniaX volume bot start (DRY=${DRY}${READONLY ? ", READ-ONLY" : ""}) | pairs: ${cfg.pairs.join(", ")} | modules: ${strategies.map(s => s.name).join("+")}`);
   if (!DRY && existsSync(stopFile)) { stopped = true; stats.halted = true; log("🛑 Found a STOPPED file → SHUTDOWN mode: trading does NOT start (delete the STOPPED file + restart to resume)."); }
   await client.connect();
   // At start, move stuck vaults into the wallet (vault = negative PnL). Keep the vault for maker pairs.

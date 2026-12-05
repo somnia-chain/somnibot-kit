@@ -1,4 +1,4 @@
-# CI for dreamdex-bot-kit.
+# CI for somnibot-kit.
 #
 # Two jobs:
 #   - docker-build:      builds the Railway worker image (Dockerfile) so PRs that
@@ -47,7 +47,7 @@ jobs:
           file: ./Dockerfile
           push: false
           load: false
-          tags: dreamdex-bot-worker:ci
+          tags: somnibot-worker:ci
           # GitHub Actions layer cache to keep rebuilds fast.
           cache-from: type=gha
           cache-to: type=gha,mode=max

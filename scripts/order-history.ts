@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Market-wide order + fill history for a time window, straight from the
@@ -49,7 +49,7 @@ const RPC_URL =
     ? "https://api.infra.testnet.somnia.network"
     : "https://api.infra.mainnet.somnia.network";
 
-// --- event topics (from the dreamDEX docs, Events page) -------------------
+// --- event topics (from the SomniaX docs, Events page) -------------------
 const TOPICS = {
   OrderPlaced: "0xd90f62f61ee2f606b132cfdfd883ddd079228b6fd6bffd9d7cf848daf824639d",
   OrderFilled: "0xc87f4223e9e7c4e4f39f9b34fc9d64d78cdb95d9035b3748cbde59521261a399",

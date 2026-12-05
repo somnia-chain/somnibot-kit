@@ -1,8 +1,8 @@
 # Backtesting strategies
 
-Replay any kit strategy against historical DreamDEX OHLCV candles before risking capital.
+Replay any kit strategy against historical SomniaX OHLCV candles before risking capital.
 
-The engine lives in [`packages/backtest`](../packages/backtest) (`@dreamdex-bot-kit/backtest`).
+The engine lives in [`packages/backtest`](../packages/backtest) (`@somnibot-kit/backtest`).
 Each strategy owns a small typed adapter at `strategies/<name>/src/backtest.ts` so constructor
 and config changes break the build instead of failing at runtime.
 
@@ -85,7 +85,7 @@ Adapters force `dryRun: false` so orders hit the simulator (live dry-run only lo
 
 ## Writing an adapter for a custom strategy
 
-1. Add a dependency on `@dreamdex-bot-kit/backtest` in the strategy `package.json`.
+1. Add a dependency on `@somnibot-kit/backtest` in the strategy `package.json`.
 2. Export `createBacktestBot` from `src/backtest.ts`:
 
 ```ts
@@ -93,8 +93,8 @@ import {
   applyConfigOverrides,
   asPool,
   type BotFactory,
-} from "@dreamdex-bot-kit/backtest";
-import type { Pool } from "@dreamdex-bot-kit/core";
+} from "@somnibot-kit/backtest";
+import type { Pool } from "@somnibot-kit/core";
 import { MyStrategy } from "./strategy.js";
 import { config, type Config } from "./config.js";
 
@@ -123,7 +123,7 @@ Anything that needs `openOrderIds()`, vault balances, or real WebSocket book upd
 ## Programmatic API
 
 ```ts
-import { backtest, reviewBots } from "@dreamdex-bot-kit/backtest";
+import { backtest, reviewBots } from "@somnibot-kit/backtest";
 import { createBacktestBot } from "../strategies/momentum/src/backtest.js";
 
 const result = await backtest({

@@ -1,12 +1,12 @@
 # Treasury
 
-Idle-yield **maker** bot for DreamDEX. Parks deployable quote capital (USDso) as
-two-sided **PostOnly** quotes so resting maker / [proximity yield](https://docs.dreamdex.io/trading/common/yield-algorithm)
+Idle-yield **maker** bot for SomniaX. Parks deployable quote capital (USDso) as
+two-sided **PostOnly** quotes so resting maker / [proximity yield](https://app.somniax.io/docs/trading/common/yield-algorithm)
 can accrue on-chain.
 
 This is the **execution bot** for the Reserve “idle yield sweep” narrative — not the
 Reserve Next.js demo, squad simulation, or mock RWA ledger. Spot trading context:
-[docs.dreamdex.io spot](https://docs.dreamdex.io/trading/readme-1/spot).
+[Spot Trading docs](https://app.somniax.io/docs/trading/spot).
 
 ## The idea
 
@@ -76,8 +76,8 @@ pool accounting, Event Contracts SDK, or LLM narration.
 
 ## How it maps to the core
 
-Everything DreamDEX-specific lives in [`@dreamdex-bot-kit/core`](../../packages/core):
-`Pool.place` / `Pool.cancel` (modern `placeOrder` path), `DreamDexWs`, `ORDER_TYPE.PostOnly`
+Everything SomniaX-specific lives in [`@somnibot-kit/core`](../../packages/core):
+`Pool.place` / `Pool.cancel` (modern `placeOrder` path), `SomniaXWs`, `ORDER_TYPE.PostOnly`
 for quotes and `ImmediateOrCancel` for optional refill. This package is quoting + capital
 rules only.
 

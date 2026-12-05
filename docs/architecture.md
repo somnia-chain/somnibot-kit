@@ -1,8 +1,8 @@
 # Architecture: how an order gets placed
 
-There is more than one way to submit an order to DreamDEX. The competition bots used all of them.
+There is more than one way to submit an order to SomniaX. The competition bots used all of them.
 This page explains the choices so you can pick deliberately. Full protocol reference:
-[docs.dreamdex.io → Developers](https://docs.dreamdex.io).
+[app.somniax.io/docs → Developers](https://app.somniax.io/docs).
 
 ## Three ways to place an order
 
@@ -14,7 +14,7 @@ This page explains the choices so you can pick deliberately. Full protocol refer
 
 `packages/core` uses the **direct-contract** path with the modern ABI, because it's the most
 transparent for teaching and the lowest latency for high-frequency strategies. If you'd rather
-have the server build the transaction, the `DreamDexRest.prepareOrder()` helper in
+have the server build the transaction, the `SomniaXRest.prepareOrder()` helper in
 [`packages/core/src/rest.ts`](../packages/core/src/rest.ts) returns the unsigned tx for you to
 sign.
 
@@ -35,7 +35,7 @@ function placeOrder(
 ```
 
 Order types (`orderType`): `0` GTC / `1` Fill-or-Kill / `2` IOC / `3` PostOnly. Takers use IOC or
-FOK; makers use PostOnly (or GTC). See the [Order Types](https://docs.dreamdex.io) docs.
+FOK; makers use PostOnly (or GTC). See the [Order Types](https://app.somniax.io/docs) docs.
 
 ## Funding: wallet (auto-pull) vs vault
 
@@ -53,12 +53,12 @@ back to it — no separate deposit/withdraw step.
   `setManualVaultMode(true)` and use `deposit`/`withdraw`. Optional; the strategies here don't
   need it.
 
-Details: [docs.dreamdex.io → Functions → Auto-pull and auto-deliver](https://docs.dreamdex.io).
+Details: [app.somniax.io/docs → Functions → Auto-pull and auto-deliver](https://app.somniax.io/docs).
 
 ## Reading state: REST vs WebSocket vs chain
 
 - **WebSocket** (`wss://.../v0/ws/public`) for live order book and trade updates — subscribe once,
-  react to pushes. `packages/core`'s `DreamDexWs` handles heartbeat + reconnect.
+  react to pushes. `packages/core`'s `SomniaXWs` handles heartbeat + reconnect.
 - **REST** for one-off snapshots and preparing transactions.
 - **On-chain reads** (`getBookLevels`, `getWithdrawableBalance`, `getOwnOpenOrders`) when you want
   the canonical state with no intermediary. The strategies read the book on-chain for correctness.
@@ -69,7 +69,7 @@ Details: [docs.dreamdex.io → Functions → Auto-pull and auto-deliver](https:/
 ## How this repo is layered
 
 ```
-packages/core        the DreamDEX plumbing — import it, don't reinvent it
+packages/core        the SomniaX plumbing — import it, don't reinvent it
   config/            networks, market addresses, the native SOMI sentinel
   gotchas.ts         pre-flight guards (the things that silently reject)
   quant.ts           tick/lot/decimal math in integer space
@@ -81,4 +81,4 @@ packages/core        the DreamDEX plumbing — import it, don't reinvent it
 strategies/*         thin: just the signal + sizing logic on top of core
 ```
 
-Strategies stay small because everything DreamDEX-specific is in the core.
+Strategies stay small because everything SomniaX-specific is in the core.

@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // perp-guard: not a trader. It watches margin health and reduces a position
@@ -42,7 +42,7 @@ import {
   sleep,
   linkCoverage,
   type PerpMarket,
-} from "@dreamdex-bot-kit/perp-core";
+} from "@somnibot-kit/perp-core";
 
 // Read .env BEFORE the constants below are evaluated. ES modules evaluate
 // top-level bindings at import time, which is earlier than any call inside
@@ -110,7 +110,7 @@ async function main(): Promise<void> {
       if (linked.length === 0) {
         console.log(
           `This bot key (${ctx.tradingKey.operator}) cannot trade for ${ctx.tradingKey.owner} on any perp market. ` +
-            "In the DreamDEX app open the wallet, choose Link a bot, tick Perps and paste this key's address.",
+            "In the SomniaX app open the wallet, choose Link a bot, tick Perps and paste this key's address.",
         );
         if (live) process.exit(1);
       } else if (missing.length > 0) {

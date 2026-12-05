@@ -3,10 +3,10 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """
-DreamDEX production market-making bot  —  Alpha Trading Competition.
+SomniaX production market-making bot  —  Alpha Trading Competition.
 
 Goal: generate the MOST trading volume per dollar of capital, on the cheapest
 venue, as a MAKER (so other bots pay the spread to us instead of the reverse).
@@ -28,7 +28,7 @@ reconciles orders to avoid wasting gas re-placing quotes that are still good,
 and opportunistically TAKES any order that is priced through the peg (free
 profit + volume).
 
-Maker orders on DreamDEX must be vault-funded (wallet funding is IOC/FOK only),
+Maker orders on SomniaX must be vault-funded (wallet funding is IOC/FOK only),
 so run `setup_vault.sh` first. Everything executes through the official
 `dreamdex` Go CLI (SIWE auth + local signing + broadcast).
 
@@ -101,7 +101,7 @@ class Stats:
 # --------------------------------------------------------------------------- #
 # CLI plumbing
 # --------------------------------------------------------------------------- #
-DREAMDEX = None
+DEX_CLI = None
 
 
 def resolve_cli() -> str:
@@ -113,7 +113,7 @@ def resolve_cli() -> str:
 
 def run(args, *, timeout=120, retries=1):
     """Run a dreamdex subcommand with --json; retry transient network errors."""
-    cmd = [DREAMDEX, *args]
+    cmd = [DEX_CLI, *args]
     if "--json" not in cmd:
         cmd.append("--json")
     last = (1, "", "not run")
@@ -376,7 +376,7 @@ def cycle(cfg: Config, st: Stats):
 
 # --------------------------------------------------------------------------- #
 def main():
-    ap = argparse.ArgumentParser(description="DreamDEX production MM bot (USDC.e:USDso)")
+    ap = argparse.ArgumentParser(description="SomniaX production MM bot (USDC.e:USDso)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--interval", type=float, default=1.0)
@@ -403,8 +403,8 @@ def main():
                   logging.FileHandler(a.logfile)],
     )
 
-    global DREAMDEX
-    DREAMDEX = resolve_cli()
+    global DEX_CLI
+    DEX_CLI = resolve_cli()
     cfg = Config(
         dry_run=a.dry_run, once=a.once, interval=a.interval,
         order_size=rqty(Decimal(a.size)), edge_ticks=a.edge_ticks,
@@ -414,7 +414,7 @@ def main():
     )
     st = Stats()
 
-    log.info("=== DreamDEX MM bot [%s] %s ===",
+    log.info("=== SomniaX MM bot [%s] %s ===",
              "DRY-RUN" if cfg.dry_run else "LIVE", SYMBOL)
     log.info("size=%s funding=%s interval=%ss max_base=%s peg_aggressive=%s churn=%s(band=%d) take=%s",
              cfg.order_size, cfg.funding, cfg.interval, cfg.max_base,

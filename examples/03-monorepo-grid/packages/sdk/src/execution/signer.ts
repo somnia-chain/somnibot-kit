@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { Contract, JsonRpcProvider, MaxUint256, Wallet, parseUnits } from 'ethers';
@@ -63,7 +63,7 @@ export class TransactionExecutor {
     const connectedChainId = Number(network.chainId);
     if (connectedChainId !== this.expectedChainId) {
       throw new Error(
-        `RPC chain mismatch: connected RPC is chain ${connectedChainId}, but DREAMDEX_CHAIN_ID is ${this.expectedChainId}. Update DREAMDEX_RPC_URL or DREAMDEX_CHAIN_ID so they point to the same network.`,
+        `RPC chain mismatch: connected RPC is chain ${connectedChainId}, but SOMNIAX_CHAIN_ID is ${this.expectedChainId}. Update SOMNIAX_RPC_URL or SOMNIAX_CHAIN_ID so they point to the same network.`,
       );
     }
   }
@@ -145,7 +145,7 @@ export class TransactionExecutor {
     const txChainId = Number(payload.chainId);
     if (txChainId !== this.expectedChainId) {
       throw new Error(
-        `Prepared transaction chain mismatch: API returned chain ${txChainId}, but the bot is configured for chain ${this.expectedChainId}. Check DREAMDEX_BASE_URL, DREAMDEX_CHAIN_ID, and DREAMDEX_RPC_URL.`,
+        `Prepared transaction chain mismatch: API returned chain ${txChainId}, but the bot is configured for chain ${this.expectedChainId}. Check SOMNIAX_BASE_URL, SOMNIAX_CHAIN_ID, and SOMNIAX_RPC_URL.`,
       );
     }
 

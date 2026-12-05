@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """
 Main entry point. Wires settings → signer → REST → WS → strategies → risk → engine.
@@ -18,7 +18,7 @@ risk caps). When --config is provided, YAML values take precedence over env
 defaults for strategy/risk params; wallet/network/URLs always come from env.
 
 For probes (separate from the main bot loop):
-    python -m dreamdex_bot.probes.run --probe rate_limit_burst
+    python -m somnibot.probes.run --probe rate_limit_burst
 """
 
 from __future__ import annotations
@@ -34,15 +34,15 @@ from typing import Any
 
 import yaml
 
-from dreamdex_bot.config import MarketSymbol, load_settings
-from dreamdex_bot.core.engine import Engine
-from dreamdex_bot.core.rest_client import RestClient
-from dreamdex_bot.core.risk_manager import RiskManager
-from dreamdex_bot.core.signer import Signer
-from dreamdex_bot.core.ws_client import WsClient
-from dreamdex_bot.strategies.volume_mill import VolumeMill
-from dreamdex_bot.strategies.yield_maker import YieldMaker
-from dreamdex_bot.utils.logger import EvidenceLog, configure, get_logger
+from somnibot.config import MarketSymbol, load_settings
+from somnibot.core.engine import Engine
+from somnibot.core.rest_client import RestClient
+from somnibot.core.risk_manager import RiskManager
+from somnibot.core.signer import Signer
+from somnibot.core.ws_client import WsClient
+from somnibot.strategies.volume_mill import VolumeMill
+from somnibot.strategies.yield_maker import YieldMaker
+from somnibot.utils.logger import EvidenceLog, configure, get_logger
 
 
 DEFAULT_CONFIG = {
@@ -305,7 +305,7 @@ async def main(config_path: str | None) -> None:
 
 
 def cli() -> None:
-    parser = argparse.ArgumentParser(description="DreamDEX trading + QA bot")
+    parser = argparse.ArgumentParser(description="SomniaX trading + QA bot")
     parser.add_argument("--config", help="Path to YAML config file (optional)")
     args = parser.parse_args()
     try:

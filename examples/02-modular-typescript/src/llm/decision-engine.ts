@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { logger } from "../utils/logger.js";
@@ -35,7 +35,7 @@ export interface StrategyDecision {
   rationale: string;
 }
 
-const SYSTEM_PROMPT = `You are the meta-decision layer for an automated market-making bot trading on DreamDEX (Somnia blockchain alpha competition). Your job: pick exactly ONE action per call, based on the inputs.
+const SYSTEM_PROMPT = `You are the meta-decision layer for an automated market-making bot trading on SomniaX (Somnia blockchain alpha competition). Your job: pick exactly ONE action per call, based on the inputs.
 
 Goal priority:
 1. Maximize trading volume (primary KPI)

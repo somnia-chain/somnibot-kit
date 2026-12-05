@@ -3,12 +3,12 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { describe, expect, it } from "vitest";
 import { FillEngine, type QueueFillContext } from "../src/sim/fill-engine.js";
-import { ORDER_TYPE } from "@dreamdex-bot-kit/core";
+import { ORDER_TYPE } from "@somnibot-kit/core";
 import type { Candle } from "../src/candles/types.js";
 
 const candle = (

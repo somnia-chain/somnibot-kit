@@ -1,6 +1,6 @@
 services:
   - type: worker
-    name: dreamdex-volume-worker
+    name: somniax-volume-worker
     runtime: python
     plan: starter
     numInstances: 1

@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ from decimal import Decimal, ROUND_CEILING
 
 import httpx
 
-from dreamdex_bot.config import MarketSymbol, Settings
-from dreamdex_bot.core.prepared_tx_guard import SELECTORS
-from dreamdex_bot.core.rest_client import RestClient
-from dreamdex_bot.core.signer import Signer
+from somnibot.config import MarketSymbol, Settings
+from somnibot.core.prepared_tx_guard import SELECTORS
+from somnibot.core.rest_client import RestClient
+from somnibot.core.signer import Signer
 
 
 def _ceil_tick(value: Decimal, tick: Decimal = Decimal("0.0001")) -> Decimal:

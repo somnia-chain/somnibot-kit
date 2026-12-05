@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Scan multiple USDso pairs and rank maker opportunities."""
 from dataclasses import dataclass
@@ -10,7 +10,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, List, Optional, Tuple
 
 if TYPE_CHECKING:
-    from executor import LiveDreamDexBot, Market
+    from executor import LiveSomniaXBot, Market
 
 
 @dataclass
@@ -45,7 +45,7 @@ class MarketOpportunity:
 
 
 class MarketScanner:
-    def __init__(self, bot: "LiveDreamDexBot"):
+    def __init__(self, bot: "LiveSomniaXBot"):
         self.bot = bot
         cfg = bot.cfg
         self.min_profitable_spread_bps = int(cfg.get("min_profitable_spread_bps", 20))

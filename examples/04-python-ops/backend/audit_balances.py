@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 # backend/audit_balances.py
 """
@@ -21,7 +21,7 @@ Use:
   cd backend && python audit_balances.py --start 50          # per-wallet start cap
 
 Inside Docker:
-  docker exec dreamdex-agent python /app/audit_balances.py
+  docker exec somniax-agent python /app/audit_balances.py
 """
 import argparse
 import os
@@ -148,7 +148,7 @@ def audit(w3, name, addr, prices):
 
 
 def main():
-    p = argparse.ArgumentParser(description="DreamDEX comprehensive balance auditor")
+    p = argparse.ArgumentParser(description="SomniaX comprehensive balance auditor")
     p.add_argument("wallets", nargs="*",
                    help="0x addresses to audit. Default: A + B.")
     p.add_argument("--start", type=float, default=50.0,

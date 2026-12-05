@@ -1,7 +1,7 @@
 # Advanced: batching actions with EIP-7702
 
 > **This is a technique demo, not a trading strategy.** It shows *how* to use EIP-7702 to batch
-> several on-chain actions into a single transaction on DreamDEX — nothing here decides *what* to
+> several on-chain actions into a single transaction on SomniaX — nothing here decides *what* to
 > trade. Use the pattern to compose your own strategy's actions atomically; don't run it as a bot
 > on its own.
 
@@ -16,7 +16,7 @@ or place + place across pairs).
 delegation is **not** scoped to one transaction: it stays on the account until the account signs
 another authorization, and while it is there the account answers calls from anyone. So we:
 
-1. **Delegate** the wallet to the [`DreamDexVolumeBatch7702`](contracts/DreamDexVolumeBatch7702.sol)
+1. **Delegate** the wallet to the [`SomniaXVolumeBatch7702`](contracts/SomniaXVolumeBatch7702.sol)
    implementation (sign an authorization).
 2. **Call `atomicRoundTrip` on our own address** in a type-4 transaction. Because the EOA now runs
    the implementation's code, `address(this)` is the wallet itself — so, inside that one call, the

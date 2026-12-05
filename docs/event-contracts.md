@@ -4,11 +4,11 @@ Binary Up/Down markets on BTC and ETH price, trading on the same on-chain order
 book as spot but through a different SDK. The `ec-*` strategies are the event
 contract half of this kit.
 
-Protocol reference: [docs.dreamdex.io/developers/event-contracts](https://docs.dreamdex.io/developers/event-contracts).
+Protocol reference: [app.somniax.io/docs/developers/event-contracts](https://app.somniax.io/docs/developers/event-contracts).
 
 ## How they differ from the spot strategies
 
-They use their own core, `@dreamdex-bot-kit/ec-core`, built on
+They use their own core, `@somnibot-kit/ec-core`, built on
 [`@somnia-chain/markets-sdk`](https://www.npmjs.com/package/@somnia-chain/markets-sdk)
 rather than the spot contracts. Spot paths are untouched; the two sides share
 only the repo and the Railway entrypoint.
@@ -72,7 +72,7 @@ live markets span several venues, read the venueId off a live market row.
 ## Sharp edges
 
 These are the ones that cost real time. The
-[protocol gotchas page](https://docs.dreamdex.io/developers/event-contracts/gotchas)
+[protocol gotchas page](https://app.somniax.io/docs/developers/event-contracts/gotchas)
 covers each in more depth.
 
 1. **Gate on the on-chain market status, not the indexer.** The indexer lags by

@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Momentum (trend-following) taker.
@@ -18,7 +18,7 @@
 // and out quickly on a real move — so sizing and the TP/SL discipline matter
 // more here than in the passive strategies.
 
-import { Pool, ORDER_TYPE, shiftBps, createStatusLogger } from "@dreamdex-bot-kit/core";
+import { Pool, ORDER_TYPE, shiftBps, createStatusLogger } from "@somnibot-kit/core";
 import type { Config } from "./config.js";
 
 interface Position {

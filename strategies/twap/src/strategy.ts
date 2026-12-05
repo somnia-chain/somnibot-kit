@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // TWAP (Time-Weighted Average Price) execution.
@@ -15,7 +15,7 @@
 // you allow. This is the quant's basic building block for "get into size
 // quietly" — the same tool CEX desks use.
 
-import { Pool, ORDER_TYPE, shiftBps } from "@dreamdex-bot-kit/core";
+import { Pool, ORDER_TYPE, shiftBps } from "@somnibot-kit/core";
 import type { Config } from "./config.js";
 
 export class Twap {

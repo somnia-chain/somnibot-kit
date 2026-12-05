@@ -3,15 +3,15 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import {
   applyConfigOverrides,
   asPool,
   type BotFactory,
-} from "@dreamdex-bot-kit/backtest";
-import type { Pool } from "@dreamdex-bot-kit/core";
+} from "@somnibot-kit/backtest";
+import type { Pool } from "@somnibot-kit/core";
 import { MeanReversion } from "./strategy.js";
 import { config, type Config } from "./config.js";
 

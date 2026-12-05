@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { alignToStep, adjustPriceByBps } from '@trading/sdk';
@@ -275,10 +275,10 @@ export class GridStrategy implements TradingStrategy {
   getStartupNotes(): string[] {
     const stopNote = this.settings.maxSessionLossQuote > 0
       ? `Stop-loss halts trading if portfolio value drops more than ${this.settings.maxSessionLossQuote.toFixed(2)} quote from session start.`
-      : 'No session stop-loss configured (DREAMDEX_GRID_MAX_SESSION_LOSS_QUOTE=0).';
+      : 'No session stop-loss configured (SOMNIAX_GRID_MAX_SESSION_LOSS_QUOTE=0).';
     return [
       `Grid bot uses ${this.settings.tradeSizeQuote.toFixed(2)} quote clips with a ${this.settings.stepBps.toFixed(1)}bps step. Each sell closes the exact lot bought (FIFO).`,
-      `Orders are posted at the trigger price (maker style). Set DREAMDEX_ORDER_TYPE=postOnly for resting limit orders, or keep immediateOrCancel to fill only when the market is already there.`,
+      `Orders are posted at the trigger price (maker style). Set SOMNIAX_ORDER_TYPE=postOnly for resting limit orders, or keep immediateOrCancel to fill only when the market is already there.`,
       `Startup SOMI is reserved for gas; the grid bootstraps by buying with USDso and sells only tradable SOMI.`,
       `Grid buys are capped once tradable SOMI reaches about ${this.settings.maxLongQuote.toFixed(2)} quote of inventory.`,
       stopNote,

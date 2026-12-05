@@ -3,10 +3,10 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// Trading-key mode: a bot key that trades FOR a DreamDEX account.
+// Trading-key mode: a bot key that trades FOR a SomniaX account.
 //
 // The app's wallet widget links a bot key to one account (wallet → Link a bot →
 // Perps). That writes an operator grant to the OperatorPermissionsRegistry for
@@ -68,7 +68,7 @@ const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as const;
 
 /** A bot key acting for one account. */
 export interface TradingKey {
-  /** The DreamDEX account the orders belong to. */
+  /** The SomniaX account the orders belong to. */
   owner: `0x${string}`;
   /** The bot key's own address: the operator the account granted. */
   operator: `0x${string}`;
@@ -87,7 +87,7 @@ export function createTradingKey(opts: {
   if (account.address.toLowerCase() === opts.owner.toLowerCase()) {
     throw new Error(
       "OWNER_ADDRESS is this key's own address. Leave OWNER_ADDRESS blank to trade the key's own account, " +
-        "or set it to the DreamDEX account this bot key is linked to.",
+        "or set it to the SomniaX account this bot key is linked to.",
     );
   }
   const transport = http(opts.rpcUrl);
@@ -133,7 +133,7 @@ export function linkProblem(key: TradingKey, status: LinkStatus, market: string)
   ].filter(Boolean);
   return (
     `This bot key (${key.operator}) cannot ${missing.join("/")} orders for ${key.owner} on ${market}. ` +
-    "In the DreamDEX app open the wallet, choose Link a bot, tick Perps and paste this key's address. " +
+    "In the SomniaX app open the wallet, choose Link a bot, tick Perps and paste this key's address. " +
     "A market listed after you linked needs the same address added again, which covers the new ones. " +
     "Check that OWNER_ADDRESS is the account you linked it on, and that NETWORK matches the app's network."
   );

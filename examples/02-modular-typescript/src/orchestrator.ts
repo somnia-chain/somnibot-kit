@@ -3,13 +3,13 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { logger } from "./utils/logger.js";
 import { getChainContext } from "./utils/signer.js";
 import { getPoolHandle } from "./dex/contracts.js";
-import { DreamDexWsClient } from "./dex/websocket.js";
+import { SomniaXWsClient } from "./dex/websocket.js";
 import { MarketMakerStrategy } from "./strategies/market-maker.js";
 import { Day7LiquidatorStrategy } from "./strategies/day7-liquidator.js";
 import { MomentumStrategy } from "./strategies/momentum.js";
@@ -30,7 +30,7 @@ export interface OrchestratorOptions {
 
 export class Orchestrator {
   private strategies: Strategy[] = [];
-  private ws: DreamDexWsClient | undefined;
+  private ws: SomniaXWsClient | undefined;
   private shutdownRequested = false;
   private shutdownDone: (() => void) | undefined;
   private shutdownComplete: Promise<void> | undefined;
@@ -114,7 +114,7 @@ export class Orchestrator {
       return;
     }
 
-    this.ws = new DreamDexWsClient();
+    this.ws = new SomniaXWsClient();
     this.ws.onMessage((msg) => {
       for (const s of this.strategies) {
         s.onWsEvent(msg as Parameters<Strategy["onWsEvent"]>[0]).catch((err) =>

@@ -9,8 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dreamdex-bot-kit/core": "*",
-    "@dreamdex-bot-kit/backtest": "*",
+    "@somnibot-kit/core": "*",
+    "@somnibot-kit/backtest": "*",
     "dotenv": "^16.4.5"
   },
   "devDependencies": {

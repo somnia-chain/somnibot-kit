@@ -2,10 +2,10 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """
-Shared pytest fixtures for the dreamdex-bot test suite.
+Shared pytest fixtures for the somnibot test suite.
 
 These tests run offline — no network, no chain. We mock httpx and web3 via
 unittest.mock so the tests are deterministic and fast.
@@ -28,7 +28,7 @@ os.environ.setdefault("NETWORK", "testnet")
 @pytest.fixture
 def mock_settings():
     """Settings object with placeholder values that won't try to touch a real network."""
-    from dreamdex_bot.config import Settings, Network
+    from somnibot.config import Settings, Network
     s = Settings(
         network=Network.TESTNET,
         wallet_address="0x" + "1" * 40,

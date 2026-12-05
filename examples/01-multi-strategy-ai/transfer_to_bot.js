@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { createPublicClient, createWalletClient, http, parseUnits, formatEther, formatUnits } from 'viem';
@@ -16,7 +16,7 @@ dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)),
 
 const RPC_URL = process.env.RPC_URL || 'https://dream-rpc.somnia.network';
 const CHAIN_ID = parseInt(process.env.CHAIN_ID || '50312', 10);
-const OLD_PK = process.env.DREAMDEX_PRIVATE_KEY;
+const OLD_PK = process.env.SOMNIAX_PRIVATE_KEY;
 const BOT_ADDRESS = process.env.BOT_ADDRESS;
 
 const USDso_ADDRESS = '0x9c32F3827A1a99f0cf9B213de8b53eC3d57bb171';

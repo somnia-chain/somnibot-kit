@@ -99,9 +99,9 @@ one, the measurements above will simply confirm you don't have it:
 4. **Scale** — amortising per-tx gas across large notional.
 5. **Benign flow** — genuinely uninformed counterparties to trade against.
 
-## The sixth term on DreamDEX: presence yield
+## The sixth term on SomniaX: presence yield
 
-DreamDEX's [Collateral Yield Algorithm](https://docs.dreamdex.io/trading/common/yield-algorithm)
+SomniaX's [Collateral Yield Algorithm](https://app.somniax.io/docs/trading/common/yield-algorithm)
 pays makers for **resting open interest**, weighted by Gaussian proximity to mid
 (\(W = e^{-(P-P_{\mathrm{mid}})^2/(2\sigma^2)}\), score \(= q \times W \times\) seconds).
 That is a sixth structural edge — but **yield-band compliance ≠ profitability**.
@@ -136,4 +136,4 @@ payout ingest exists — do not treat it as USDso APR.
   Specialist Market with Heterogeneously Informed Traders.*
 - Avellaneda, M. & Stoikov, S. (2008), *High-frequency Trading in a Limit Order
   Book* — for the quoting side this measures.
-- DreamDEX, *Collateral Yield Algorithm* — presence-weighted maker rewards.
+- SomniaX, *Collateral Yield Algorithm* — presence-weighted maker rewards.

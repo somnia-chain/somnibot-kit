@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { SELECTORS, requireOfficialPool, sendPreparedTx } from './utils/prepared-tx-guard.js';
@@ -289,7 +289,7 @@ function buildScalpingPrompt(ctx) {
   const klines1mRaw = formatKlines(klines1m, 60);
   const klines30mRaw = formatKlines(klines30m, 60);
 
-  return `You are a high-frequency scalping AI on DreamDEX. Goal: execute many small profitable trades.
+  return `You are a high-frequency scalping AI on SomniaX. Goal: execute many small profitable trades.
 
 CORE STRATEGY — SHORT TERM (PREFERRED):
 - Target profit: $3-5 USD per trade (0.15-0.25%).
@@ -541,7 +541,7 @@ async function monitorPositions() {
 
 async function main() {
   console.log(`\n\x1b[35m${'='.repeat(60)}\x1b[0m`);
-  console.log(`\x1b[35m  DreamDEX AI Scalping Bot (Mainnet)\x1b[0m`);
+  console.log(`\x1b[35m  SomniaX AI Scalping Bot (Mainnet)\x1b[0m`);
   console.log(`\x1b[35m  Data: Binance ETHUSDT (1m + 30m)\x1b[0m`);
   console.log(`\x1b[35m  Interval: AI every 3 min | SL check every 5s\x1b[0m`);
   console.log(`\x1b[35m  Default TP: +${DEFAULT_TP_PERCENT}% | SL: -${DEFAULT_SL_PERCENT}%\x1b[0m`);

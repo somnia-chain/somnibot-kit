@@ -3,20 +3,20 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import {
   createChainContext,
   Pool,
-  DreamDexWs,
+  SomniaXWs,
   ORDER_TYPE,
   shiftBps,
   ERC20_ABI,
   fromRaw,
   type ChainContext,
   type WsMessage,
-} from "@dreamdex-bot-kit/core";
+} from "@somnibot-kit/core";
 import { config } from "./config.js";
 import { getDecision } from "./brain/index.js";
 import {
@@ -53,7 +53,7 @@ async function walletQuote(ctx: ChainContext, pool: Pool): Promise<number> {
 export class Orchestrator {
   private ctx!: ChainContext;
   private pool!: Pool;
-  private ws?: DreamDexWs;
+  private ws?: SomniaXWs;
   private strategies: Strategy[] = [];
   private mids: number[] = [];
   private position?: Position;
@@ -82,7 +82,7 @@ export class Orchestrator {
 
     await this.initStrategies(this.ctx.account.address);
 
-    this.ws = new DreamDexWs(this.ctx.net, (msg) => {
+    this.ws = new SomniaXWs(this.ctx.net, (msg) => {
       void this.onWs(msg);
     });
     this.ws.subscribeOrderbook([config.symbol]);

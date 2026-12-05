@@ -3,10 +3,10 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// DreamDEX REST client with built-in SIWE auth.
+// SomniaX REST client with built-in SIWE auth.
 //
 // Auth flow (EIP-4361 "Sign-In with Ethereum"): GET a nonce, sign a SIWE
 // message, POST it to /auth/login for a JWT. The JWT is cached and refreshed a
@@ -52,7 +52,7 @@ export interface PrepareOrderInput {
 
 const REFRESH_MARGIN_MS = 3 * 60_000; // refresh 3 min before expiry
 
-export class DreamDexRest {
+export class SomniaXRest {
   private token: string | null = null;
   private tokenExpiry = 0;
 
@@ -106,7 +106,7 @@ export class DreamDexRest {
     const message =
       `${domain} wants you to sign in with your Ethereum account:\n` +
       `${this.account.address}\n\n` +
-      `Sign in to dreamDEX\n\n` +
+      `Sign in to SomniaX\n\n` +
       `URI: ${uri}\n` +
       `Version: 1\n` +
       `Chain ID: ${this.net.chainId}\n` +
@@ -147,13 +147,13 @@ export class DreamDexRest {
     if (!res.ok) {
       // The stable machine-readable error is in `name`; `description` is for debugging only.
       const name = (parsed as { name?: string }).name ?? res.headers.get("Error-Name") ?? "http_error";
-      throw new DreamDexApiError(res.status, name, JSON.stringify(parsed));
+      throw new SomniaXApiError(res.status, name, JSON.stringify(parsed));
     }
     return parsed as T;
   }
 }
 
-export class DreamDexApiError extends Error {
+export class SomniaXApiError extends Error {
   /** The stable, machine-readable error name from the API (e.g. "invalid_amount"). */
   public readonly apiName: string;
   constructor(
@@ -161,8 +161,8 @@ export class DreamDexApiError extends Error {
     apiName: string,
     detail: string,
   ) {
-    super(`DreamDEX API ${status} ${apiName}: ${detail}`);
-    this.name = "DreamDexApiError";
+    super(`SomniaX API ${status} ${apiName}: ${detail}`);
+    this.name = "SomniaXApiError";
     this.apiName = apiName;
   }
 }

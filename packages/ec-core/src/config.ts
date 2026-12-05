@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Config for the kit. Addresses + chainId come from the bundled deployment map
@@ -111,8 +111,8 @@ export interface EcConfig {
   addresses: EcAddresses;
   /** Collateral decimals: 6 on testnet (tUSDC), 18 on mainnet (USDso). */
   decimals: number;
-  /** Scope reads/trades to the DreamDEX venue. Leave both unset = all binary
-   *  markets on the deployment (which today IS the DreamDEX venue). */
+  /** Scope reads/trades to the SomniaX venue. Leave both unset = all binary
+   *  markets on the deployment (which today IS the SomniaX venue). */
   venueId?: `0x${string}`;
   operatorId?: number;
   /** Signer for writes; undefined = read-only. */

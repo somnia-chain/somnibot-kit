@@ -1,7 +1,7 @@
 # Session keys (split-key trading)
 
 The single biggest risk of running a bot 24/7 is that the key it signs with lives on a server.
-If that box is compromised, a raw private key means drained funds. DreamDEX's **operator**
+If that box is compromised, a raw private key means drained funds. SomniaX's **operator**
 (split-key) model removes that: your bot runs with a **hot key that can place and cancel orders
 but can never move funds**.
 
@@ -49,7 +49,7 @@ Orders draw from — and settle to — the owner's vault.
 ## Using the helpers directly
 
 ```ts
-import { createChainContext, Pool, setManualVaultMode, depositVault, grantOperator } from "@dreamdex-bot-kit/core";
+import { createChainContext, Pool, setManualVaultMode, depositVault, grantOperator } from "@somnibot-kit/core";
 
 // owner (fund key) — one-time:
 const fund = createChainContext(FUND_KEY);

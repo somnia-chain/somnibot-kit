@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Tests for VolumeMill and YieldMaker signal generation."""
 
@@ -11,12 +11,12 @@ from decimal import Decimal
 
 import pytest
 
-from dreamdex_bot.config import MarketSymbol
-from dreamdex_bot.interfaces.strategy import (
+from somnibot.config import MarketSymbol
+from somnibot.interfaces.strategy import (
     FundingSource, MarketState, OrderType, OwnInventory, Side, SignalAction,
 )
-from dreamdex_bot.strategies.volume_mill import VolumeMill
-from dreamdex_bot.strategies.yield_maker import YieldMaker
+from somnibot.strategies.volume_mill import VolumeMill
+from somnibot.strategies.yield_maker import YieldMaker
 
 
 def make_market_state(market: MarketSymbol, bid: str, ask: str) -> MarketState:

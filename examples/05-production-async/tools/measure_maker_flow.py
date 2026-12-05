@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """
 Read-only maker fill-rate measurement for the yield_maker go/no-go decision.
@@ -47,8 +47,8 @@ from typing import Any
 
 import httpx
 
-from dreamdex_bot.config import Settings
-from dreamdex_bot.core.ws_client import WsClient
+from somnibot.config import Settings
+from somnibot.core.ws_client import WsClient
 
 
 def _decimal(value: Any) -> Decimal | None:

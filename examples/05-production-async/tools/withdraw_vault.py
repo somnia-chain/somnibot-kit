@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """
 Inverse of tools/deposit_vault.py — pull collateral out of a market's
@@ -21,13 +21,13 @@ import argparse
 import asyncio
 from decimal import Decimal
 
-from dreamdex_bot.config import MarketSymbol, Settings
-from dreamdex_bot.core.rest_client import RestClient
-from dreamdex_bot.core.signer import Signer
+from somnibot.config import MarketSymbol, Settings
+from somnibot.core.rest_client import RestClient
+from somnibot.core.signer import Signer
 
 
 async def main() -> None:
-    parser = argparse.ArgumentParser(description="Withdraw a token from the dreamDEX vault.")
+    parser = argparse.ArgumentParser(description="Withdraw a token from the SomniaX vault.")
     parser.add_argument("--market", default="USDC.e:USDso", help="Market the vault belongs to")
     parser.add_argument("--currency", required=True, help="Token symbol (e.g. USDso, USDC.e)")
     parser.add_argument("--amount", required=True, help="Amount in token units")

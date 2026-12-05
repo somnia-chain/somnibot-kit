@@ -3,10 +3,10 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// Check a transaction the dreamDEX HTTP API prepared before the bot signs it.
+// Check a transaction the SomniaX HTTP API prepared before the bot signs it.
 //
 // The API answers with `to`, `data` and `value` for the client to sign. Signing
 // them unchecked means signing whatever arrives, including a token transfer or a

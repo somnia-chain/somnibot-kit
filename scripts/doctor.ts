@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Read-only setup check: prints your wallet address, gas + token balances, and
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
 
-const { createChainContext, Pool, MARKETS, ERC20_ABI, NATIVE_SENTINEL, formatUnits } = await import("@dreamdex-bot-kit/core").then(async (m) => ({
+const { createChainContext, Pool, MARKETS, ERC20_ABI, NATIVE_SENTINEL, formatUnits } = await import("@somnibot-kit/core").then(async (m) => ({
   ...m,
   formatUnits: (await import("viem")).formatUnits,
 }));

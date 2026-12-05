@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // The starter harness. You should NOT need to edit this file — it wires up the
@@ -15,7 +15,7 @@
 // but it spends gas; ../market-making shows how to requote only when the price
 // actually moves. Keep DRY_RUN=true until you're happy with what it logs.
 
-import { createChainContext, Pool, ORDER_TYPE } from "@dreamdex-bot-kit/core";
+import { createChainContext, Pool, ORDER_TYPE } from "@somnibot-kit/core";
 import { config } from "./config.js";
 import { decide, type Snapshot } from "./strategy.js";
 

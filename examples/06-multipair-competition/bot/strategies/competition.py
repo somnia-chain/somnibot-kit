@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Competition mode: PnL-weighted volume, 24/7 multi-pair, activity guard."""
 import asyncio
@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Optional
 from market_scanner import MarketScanner
 
 if TYPE_CHECKING:
-    from executor import LiveDreamDexBot
+    from executor import LiveSomniaXBot
 
 from strategies.hybrid import HybridStrategy
 
@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 class CompetitionStrategy:
-    def __init__(self, bot: "LiveDreamDexBot"):
+    def __init__(self, bot: "LiveSomniaXBot"):
         self.bot = bot
         cfg = bot.cfg
         self.scanner = MarketScanner(bot)

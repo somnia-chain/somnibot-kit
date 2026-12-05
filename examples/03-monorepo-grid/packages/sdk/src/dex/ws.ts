@@ -3,13 +3,13 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import WebSocket from 'ws';
 import type { WebSocketOrderBookMessage } from './types.js';
 
-export class DreamDexWsClient {
+export class SomniaXWsClient {
   private ws?: WebSocket;
   private heartbeat?: NodeJS.Timeout;
   private intentionallyClosed = false;
@@ -74,7 +74,7 @@ export class DreamDexWsClient {
         if (this.intentionallyClosed) {
           return;
         }
-        console.warn(`DreamDEX WebSocket disconnected; reconnecting in ${this.reconnectDelay}ms`);
+        console.warn(`SomniaX WebSocket disconnected; reconnecting in ${this.reconnectDelay}ms`);
         setTimeout(() => {
           if (!this.intentionallyClosed) {
             this.reconnectDelay = Math.min(this.reconnectDelay * 2, 30_000);

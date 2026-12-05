@@ -3,10 +3,10 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { NETWORKS, type NetworkName } from "@dreamdex-bot-kit/core";
+import { NETWORKS, type NetworkName } from "@somnibot-kit/core";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 

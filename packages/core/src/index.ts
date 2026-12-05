@@ -3,13 +3,13 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// @dreamdex-bot-kit/core — shared DreamDEX client.
+// @somnibot-kit/core — shared SomniaX client.
 //
 // Typical usage from a strategy:
-//   import { createChainContext, DreamDexRest, Pool, DreamDexWs, ORDER_TYPE } from "@dreamdex-bot-kit/core";
+//   import { createChainContext, SomniaXRest, Pool, SomniaXWs, ORDER_TYPE } from "@somnibot-kit/core";
 //   const ctx = createChainContext();
 //   const pool = await Pool.load(ctx, "SOMI:USDso");
 //   const { bestBid, bestAsk } = await pool.topOfBook();

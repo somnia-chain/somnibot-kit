@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Runnable entry point: connect, quote, and keep quoting until Ctrl-C.
@@ -13,7 +13,7 @@
 //   load market → subscribe to the book over WS → requote on updates (with an
 //   interval fallback) → cancel everything cleanly on shutdown.
 
-import { createChainContext, Pool, DreamDexWs } from "@dreamdex-bot-kit/core";
+import { createChainContext, Pool, SomniaXWs } from "@somnibot-kit/core";
 import { config } from "./config.js";
 import { MarketMaker } from "./strategy.js";
 
@@ -33,7 +33,7 @@ async function main(): Promise<void> {
   const mm = new MarketMaker(pool, config, log);
 
   // WS-driven requoting, with a poll-interval fallback for quiet books.
-  const ws = new DreamDexWs(
+  const ws = new SomniaXWs(
     ctx.net,
     (msg) => {
       if (msg.channel === "orderbook") mm.onBook().catch((e) => log("onBook error", (e as Error).message));

@@ -1,8 +1,8 @@
 {
-  "name": "dreamdex-bot-kit",
+  "name": "somnibot-kit",
   "version": "0.1.0",
   "private": true,
-  "description": "Build automated trading bots on DreamDEX (Somnia CLOB).",
+  "description": "Build automated trading bots on SomniaX (Somnia CLOB).",
   "type": "module",
   "workspaces": [
     "packages/*",
@@ -17,9 +17,9 @@
     "quickstart": "node scripts/quickstart.mjs",
     "railway:start": "node scripts/railway-start.mjs",
     "backtest": "tsx scripts/backtest.ts",
-    "build": "npm run build -w @dreamdex-bot-kit/core && npm run build -w @dreamdex-bot-kit/backtest",
+    "build": "npm run build -w @somnibot-kit/core && npm run build -w @somnibot-kit/backtest",
     "typecheck": "npm run build && npm run typecheck --workspaces --if-present",
-    "test": "npm run test -w @dreamdex-bot-kit/backtest && npm run test -w @dreamdex-bot-kit/ec-core && npm run test -w @dreamdex-bot-kit/perp-core",
+    "test": "npm run test -w @somnibot-kit/backtest && npm run test -w @somnibot-kit/ec-core && npm run test -w @somnibot-kit/perp-core",
     "ec:doctor": "npx tsx scripts/ec-doctor.ts",
     "perp:doctor": "npx tsx scripts/perp-doctor.ts",
     "ec:test": "node scripts/ec-test/run-gate.mjs",

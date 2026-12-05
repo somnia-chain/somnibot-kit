@@ -1,4 +1,4 @@
-# DreamDEX bot worker — deploy via Railway template (see docs/railway.md).
+# SomniaX bot worker — deploy via Railway template (see docs/railway.md).
 FROM node:20-bookworm-slim
 
 WORKDIR /app

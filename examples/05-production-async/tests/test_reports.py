@@ -2,9 +2,9 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
-from dreamdex_bot.reports.generate import build_summary
+from somnibot.reports.generate import build_summary
 
 
 def test_build_summary_includes_core_sections():
@@ -40,7 +40,7 @@ def test_build_summary_includes_core_sections():
         },
     ])
 
-    assert "# DreamDEX Bot Session Report" in summary
+    assert "# SomniaX Bot Session Report" in summary
     assert "Network: testnet" in summary
     assert "Receipt-confirmed order txs (waited paths only): 0" in summary
     assert "Receipt-confirmed with logs / OrderPlaced evidence: 0" in summary

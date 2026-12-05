@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Momentum / order-flow strategy for thin-spread pairs (WETH, WBTC).
 
@@ -22,7 +22,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Dict, Optional
 
 if TYPE_CHECKING:
-    from executor import LiveDreamDexBot
+    from executor import LiveSomniaXBot
     from ws_trades import TradesFeed
     from price_ref import BinancePriceRef
 
@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 class MomentumStrategy:
     def __init__(
         self,
-        bot: "LiveDreamDexBot",
+        bot: "LiveSomniaXBot",
         trades_feed: Optional["TradesFeed"] = None,
         price_ref: Optional["BinancePriceRef"] = None,
     ):

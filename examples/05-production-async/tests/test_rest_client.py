@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Tests for RestClient: auth flow, 401 re-auth, 429 evidence capture, retries."""
 
@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
-from dreamdex_bot.core.rest_client import RateLimitedError, RestClient
+from somnibot.core.rest_client import RateLimitedError, RestClient
 
 
 @pytest.fixture
@@ -72,7 +72,7 @@ class TestAuthFlow:
         orders_response = []
 
         with patch.object(rest_client._client, "request", new=AsyncMock()) as mock_req, \
-             patch("dreamdex_bot.core.rest_client.SiweMessage") as mock_siwe:
+             patch("somnibot.core.rest_client.SiweMessage") as mock_siwe:
             # Mock SIWE message construction + signing prep
             mock_siwe_instance = MagicMock()
             mock_siwe_instance.prepare_message.return_value = "prepared-siwe-message"
@@ -100,7 +100,7 @@ class TestRetry401:
 
         success_body = [{"orderId": "1"}]
         with patch.object(rest_client._client, "request", new=AsyncMock()) as mock_req, \
-             patch("dreamdex_bot.core.rest_client.SiweMessage") as mock_siwe:
+             patch("somnibot.core.rest_client.SiweMessage") as mock_siwe:
             mock_siwe_instance = MagicMock()
             mock_siwe_instance.prepare_message.return_value = "siwe-msg"
             mock_siwe.from_message.return_value = mock_siwe_instance

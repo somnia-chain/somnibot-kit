@@ -1,4 +1,4 @@
-# Testnet configuration for dreamdex-bot.
+# Testnet configuration for somnibot.
 # Note: USDC.e:USDso is NOT deployed on testnet — volume mill uses SOMI:USDso here.
 # Override at runtime via env vars in .env.
 

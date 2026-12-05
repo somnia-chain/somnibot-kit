@@ -5,7 +5,7 @@
 # Runs entirely on the server (local docker, no Tailscale dependency) so it keeps
 # the burst alive even during an SSH/Tailscale outage.
 set -u
-DIR=/home/irony/dreamdex-agent
+DIR=/opt/somniax-agent
 LOG="$DIR/logs/gas_autokeep.log"
 H=0xF4c825F3C2970153d78B407CF190861dd4E2b905
 THRESH_SOMI=3.5      # top up when SOMI dips below this (burst stalls < 1.0)
@@ -16,7 +16,7 @@ mkdir -p "$DIR/logs"
 exec 9>"$DIR/.gas_autokeep.lock"
 flock -n 9 || exit 0
 
-SOMI=$(docker exec dreamdex-agent python3 -c "
+SOMI=$(docker exec somniax-agent python3 -c "
 from web3 import Web3
 from config import SOMNIA_RPC
 w3=Web3(Web3.HTTPProvider(SOMNIA_RPC,request_kwargs={'timeout':10}))

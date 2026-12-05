@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import 'dotenv/config';
@@ -29,25 +29,25 @@ const optional = (name: string, fallback: string): string => {
   return process.env[name] ?? fallback;
 };
 
-const envName = optional('DREAMDEX_ENV', 'mainnet');
-const strategy = optional('DREAMDEX_STRATEGY', 'threshold') as StrategyMode;
+const envName = optional('SOMNIAX_ENV', 'mainnet');
+const strategy = optional('SOMNIAX_STRATEGY', 'threshold') as StrategyMode;
 const baseUrl = optional(
-  'DREAMDEX_BASE_URL',
+  'SOMNIAX_BASE_URL',
   envName === 'staging'
     ? 'https://stg.api.dreamdex.io'
     : 'https://api.dreamdex.io',
 );
 const wsUrl = optional(
-  'DREAMDEX_WS_URL',
+  'SOMNIAX_WS_URL',
   envName === 'staging'
     ? 'wss://stg.api.dreamdex.io/v0/ws/public'
     : 'wss://api.dreamdex.io/v0/ws/public',
 );
 
-const privateKey = required('DREAMDEX_PRIVATE_KEY');
+const privateKey = required('SOMNIAX_PRIVATE_KEY');
 const wallet = new Wallet(privateKey);
 const chainId = Number(
-  optional('DREAMDEX_CHAIN_ID', envName === 'staging' ? '50312' : '5031'),
+  optional('SOMNIAX_CHAIN_ID', envName === 'staging' ? '50312' : '5031'),
 );
 
 export const config = {
@@ -55,77 +55,77 @@ export const config = {
   baseUrl,
   wsUrl,
   chainId,
-  rpcUrl: required('DREAMDEX_RPC_URL'),
+  rpcUrl: required('SOMNIAX_RPC_URL'),
   privateKey,
   walletAddress: wallet.address,
-  symbol: required('DREAMDEX_SYMBOL'),
+  symbol: required('SOMNIAX_SYMBOL'),
   strategy,
-  executionMode: optional('DREAMDEX_EXECUTION_MODE', 'http') as ExecutionMode,
-  orderAmount: required('DREAMDEX_ORDER_AMOUNT'),
-  allowedSide: optional('DREAMDEX_ALLOWED_SIDE', 'both') as AllowedSide,
+  executionMode: optional('SOMNIAX_EXECUTION_MODE', 'http') as ExecutionMode,
+  orderAmount: required('SOMNIAX_ORDER_AMOUNT'),
+  allowedSide: optional('SOMNIAX_ALLOWED_SIDE', 'both') as AllowedSide,
   buyBelowPrice: Number(
     strategy === 'threshold'
-      ? required('DREAMDEX_BUY_BELOW_PRICE')
-      : optional('DREAMDEX_BUY_BELOW_PRICE', '0'),
+      ? required('SOMNIAX_BUY_BELOW_PRICE')
+      : optional('SOMNIAX_BUY_BELOW_PRICE', '0'),
   ),
   sellAbovePrice: Number(
     strategy === 'threshold'
-      ? required('DREAMDEX_SELL_ABOVE_PRICE')
-      : optional('DREAMDEX_SELL_ABOVE_PRICE', '0'),
+      ? required('SOMNIAX_SELL_ABOVE_PRICE')
+      : optional('SOMNIAX_SELL_ABOVE_PRICE', '0'),
   ),
-  fundingSource: optional('DREAMDEX_FUNDING_SOURCE', 'wallet') as FundingSource,
-  orderType: optional('DREAMDEX_ORDER_TYPE', 'immediateOrCancel') as OrderType,
+  fundingSource: optional('SOMNIAX_FUNDING_SOURCE', 'wallet') as FundingSource,
+  orderType: optional('SOMNIAX_ORDER_TYPE', 'immediateOrCancel') as OrderType,
   selfMatchingOption: optional(
-    'DREAMDEX_SELF_MATCHING_OPTION',
+    'SOMNIAX_SELF_MATCHING_OPTION',
     'cancelTaker',
   ) as SelfMatchingOption,
-  siweDomain: optional('DREAMDEX_SIWE_DOMAIN', 'dreamdex.somnia.host'),
-  siweUri: optional('DREAMDEX_SIWE_URI', 'https://dreamdex.somnia.host'),
-  expireSeconds: Number(optional('DREAMDEX_EXPIRE_SECONDS', '0')),
-  cooldownMs: Number(optional('DREAMDEX_COOLDOWN_MS', '20000')),
-  dryRun: optional('DREAMDEX_DRY_RUN', 'true') === 'true',
+  siweDomain: optional('SOMNIAX_SIWE_DOMAIN', 'dreamdex.somnia.host'),
+  siweUri: optional('SOMNIAX_SIWE_URI', 'https://dreamdex.somnia.host'),
+  expireSeconds: Number(optional('SOMNIAX_EXPIRE_SECONDS', '0')),
+  cooldownMs: Number(optional('SOMNIAX_COOLDOWN_MS', '20000')),
+  dryRun: optional('SOMNIAX_DRY_RUN', 'true') === 'true',
   mmStartingQuoteBalanceQuote: Number(
-    optional('DREAMDEX_MM_STARTING_QUOTE_BALANCE_QUOTE', '50'),
+    optional('SOMNIAX_MM_STARTING_QUOTE_BALANCE_QUOTE', '50'),
   ),
   mmStartingBaseBalance: Number(
-    optional('DREAMDEX_MM_STARTING_BASE_BALANCE', '0'),
+    optional('SOMNIAX_MM_STARTING_BASE_BALANCE', '0'),
   ),
-  mmQuoteSizeQuote: Number(optional('DREAMDEX_MM_QUOTE_SIZE_QUOTE', '3')),
+  mmQuoteSizeQuote: Number(optional('SOMNIAX_MM_QUOTE_SIZE_QUOTE', '3')),
   mmTargetBaseInventoryQuote: Number(
-    optional('DREAMDEX_MM_TARGET_BASE_INVENTORY_QUOTE', '8'),
+    optional('SOMNIAX_MM_TARGET_BASE_INVENTORY_QUOTE', '8'),
   ),
   mmMaxBaseInventoryQuote: Number(
-    optional('DREAMDEX_MM_MAX_BASE_INVENTORY_QUOTE', '15'),
+    optional('SOMNIAX_MM_MAX_BASE_INVENTORY_QUOTE', '15'),
   ),
-  mmMinSpreadBps: Number(optional('DREAMDEX_MM_MIN_SPREAD_BPS', '5')),
+  mmMinSpreadBps: Number(optional('SOMNIAX_MM_MIN_SPREAD_BPS', '5')),
   mmTargetHalfSpreadBps: Number(
-    optional('DREAMDEX_MM_TARGET_HALF_SPREAD_BPS', '35'),
+    optional('SOMNIAX_MM_TARGET_HALF_SPREAD_BPS', '35'),
   ),
-  mmInventorySkewBps: Number(optional('DREAMDEX_MM_INVENTORY_SKEW_BPS', '20')),
+  mmInventorySkewBps: Number(optional('SOMNIAX_MM_INVENTORY_SKEW_BPS', '20')),
   mmMaxSessionLossQuote: Number(
-    optional('DREAMDEX_MM_MAX_SESSION_LOSS_QUOTE', '3'),
+    optional('SOMNIAX_MM_MAX_SESSION_LOSS_QUOTE', '3'),
   ),
   rebalanceTradeSizeQuote: Number(
-    optional('DREAMDEX_REBALANCE_TRADE_SIZE_QUOTE', '10'),
+    optional('SOMNIAX_REBALANCE_TRADE_SIZE_QUOTE', '10'),
   ),
   rebalanceTargetBaseQuote: Number(
-    optional('DREAMDEX_REBALANCE_TARGET_BASE_QUOTE', '6'),
+    optional('SOMNIAX_REBALANCE_TARGET_BASE_QUOTE', '6'),
   ),
   rebalanceTargetToleranceQuote: Number(
-    optional('DREAMDEX_REBALANCE_TARGET_TOLERANCE_QUOTE', '2'),
+    optional('SOMNIAX_REBALANCE_TARGET_TOLERANCE_QUOTE', '2'),
   ),
   rebalanceMaxSpreadBps: Number(
-    optional('DREAMDEX_REBALANCE_MAX_SPREAD_BPS', '15'),
+    optional('SOMNIAX_REBALANCE_MAX_SPREAD_BPS', '15'),
   ),
-  gridTradeSizeQuote: Number(optional('DREAMDEX_GRID_TRADE_SIZE_QUOTE', '20')),
-  gridStepBps: Number(optional('DREAMDEX_GRID_STEP_BPS', '8')),
-  gridMaxSpreadBps: Number(optional('DREAMDEX_GRID_MAX_SPREAD_BPS', '25')),
-  gridMaxLongQuote: Number(optional('DREAMDEX_GRID_MAX_LONG_QUOTE', '60')),
-  gridMaxSessionLossQuote: Number(optional('DREAMDEX_GRID_MAX_SESSION_LOSS_QUOTE', '5')),
-  gridStuckTimeoutMs: Number(optional('DREAMDEX_GRID_STUCK_TIMEOUT_MS', String(20 * 60_000))),
-  persistenceDir: optional('DREAMDEX_PERSISTENCE_DIR', './data'),
-  autoVault: optional('DREAMDEX_AUTO_VAULT', 'false') === 'true',
-  vaultGasReserve: optional('DREAMDEX_VAULT_GAS_RESERVE', '0.02'),
+  gridTradeSizeQuote: Number(optional('SOMNIAX_GRID_TRADE_SIZE_QUOTE', '20')),
+  gridStepBps: Number(optional('SOMNIAX_GRID_STEP_BPS', '8')),
+  gridMaxSpreadBps: Number(optional('SOMNIAX_GRID_MAX_SPREAD_BPS', '25')),
+  gridMaxLongQuote: Number(optional('SOMNIAX_GRID_MAX_LONG_QUOTE', '60')),
+  gridMaxSessionLossQuote: Number(optional('SOMNIAX_GRID_MAX_SESSION_LOSS_QUOTE', '5')),
+  gridStuckTimeoutMs: Number(optional('SOMNIAX_GRID_STUCK_TIMEOUT_MS', String(20 * 60_000))),
+  persistenceDir: optional('SOMNIAX_PERSISTENCE_DIR', './data'),
+  autoVault: optional('SOMNIAX_AUTO_VAULT', 'false') === 'true',
+  vaultGasReserve: optional('SOMNIAX_VAULT_GAS_RESERVE', '0.02'),
   metricsPort: Number(optional('METRICS_PORT', '0')),
 } as const;
 
@@ -154,7 +154,7 @@ if (
   Number.isNaN(config.metricsPort)
 ) {
   throw new Error(
-    'DreamDEX numeric env vars include invalid numbers. Check thresholds, chain id, expiry, and market-maker settings.',
+    'SomniaX numeric env vars include invalid numbers. Check thresholds, chain id, expiry, and market-maker settings.',
   );
 }
 
@@ -163,6 +163,6 @@ if (
   (Number.isNaN(config.buyBelowPrice) || Number.isNaN(config.sellAbovePrice))
 ) {
   throw new Error(
-    'Threshold strategy requires numeric DREAMDEX_BUY_BELOW_PRICE and DREAMDEX_SELL_ABOVE_PRICE values.',
+    'Threshold strategy requires numeric SOMNIAX_BUY_BELOW_PRICE and SOMNIAX_SELL_ABOVE_PRICE values.',
   );
 }

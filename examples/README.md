@@ -1,6 +1,6 @@
-# Examples — real bots from the first DreamDEX competition
+# Examples — real bots from the first SomniaX competition
 
-These are the actual trading bots teams ran in DreamDEX competitions and the Dev Traders Program, **curated to
+These are the actual trading bots teams ran in SomniaX competitions and the Dev Traders Program, **curated to
 their genuine trading-strategy code** and **anonymized**. Reports, findings docs, run logs,
 compiled binaries, dashboards, secrets, and personal identifiers have been stripped — and so has
 any pure volume-generation / wash-trade tooling. What's left is real trading logic you can learn

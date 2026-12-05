@@ -3,14 +3,14 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Modular ensemble bot.
 // Classical analyzers (momentum, mean-reversion, grid) advise each cycle; an
 // optional OpenAI-compatible LLM fuses them into BUY/SELL/HOLD. When FEATURES_AI
 // is false, a majority vote fuses signals instead. Execution goes through
-// @dreamdex-bot-kit/core Pool.place (IOC). Keep DRY_RUN=true until you're happy
+// @somnibot-kit/core Pool.place (IOC). Keep DRY_RUN=true until you're happy
 // with the logs.
 
 import { Orchestrator } from "./orchestrator.js";

@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Debug helper: list + cancel any open orders on a market (cleanup), and decode
@@ -13,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
 
-const core = await import("@dreamdex-bot-kit/core");
+const core = await import("@somnibot-kit/core");
 const { createChainContext, Pool, SPOT_POOL_ABI } = core;
 
 async function main() {

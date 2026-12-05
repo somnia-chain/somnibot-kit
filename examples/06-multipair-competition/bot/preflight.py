@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Read-only preflight: RPC, balances, order book, prepare-order simulation."""
 import argparse
@@ -16,11 +16,11 @@ from dotenv import load_dotenv
 _repo_root = Path(__file__).resolve().parent.parent
 load_dotenv(_repo_root / ".env")
 
-from executor import LiveDreamDexBot  # noqa: E402
+from executor import LiveSomniaXBot  # noqa: E402
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="DreamDEX Trade Bot preflight")
+    parser = argparse.ArgumentParser(description="SomniaX Trade Bot preflight")
     parser.add_argument("--config", default="bot/config.yml")
     args = parser.parse_args()
 
@@ -30,7 +30,7 @@ def main() -> int:
     with open(config_path, "r", encoding="utf-8") as handle:
         cfg = yaml.safe_load(handle)
 
-    bot = LiveDreamDexBot(cfg)
+    bot = LiveSomniaXBot(cfg)
     if bot.dry_run:
         print("DRY RUN mode — approvals and broadcasts are simulated only")
     bot._preflight_checks()

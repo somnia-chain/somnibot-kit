@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // One safe IOC order through the full lifecycle (estimate → sim → broadcast →
@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
 
-const { createChainContext, Pool, ORDER_TYPE } = await import("@dreamdex-bot-kit/core");
+const { createChainContext, Pool, ORDER_TYPE } = await import("@somnibot-kit/core");
 
 async function main() {
   const ctx = createChainContext();

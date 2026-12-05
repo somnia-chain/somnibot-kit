@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>dreamDEX Agent</title>
+    <title>SomniaX Agent</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -28,7 +28,7 @@
         }
     </script>
     <style>
-        /*  dreamDEX Agent — design system
+        /*  SomniaX Agent — design system
          *  All-dark trader/terminal aesthetic. Every utility class the HTML
          *  references is defined here so behaviour does not depend on the
          *  Tailwind CDN actually emitting custom-config classes (which it
@@ -181,7 +181,7 @@
     <!-- Sticky Header -->
     <header class="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur-sm px-4 py-3 flex justify-between items-center">
         <div class="flex items-center gap-3">
-            <h1 class="font-mono font-bold tracking-tight">dreamDEX Agent</h1>
+            <h1 class="font-mono font-bold tracking-tight">SomniaX Agent</h1>
             <span id="header-leaderboard" class="text-textMuted text-xs font-mono hidden sm:inline"></span>
         </div>
         <div class="flex items-center gap-4">
@@ -387,7 +387,7 @@
                     <div class="grid grid-cols-12 text-sm font-mono border-b border-border">
                         <div class="col-span-4 py-1.5 px-3"><span class="text-warning">USDso pool vaults</span></div>
                         <div class="col-span-2 py-1.5 px-3 text-right" id="liq-vault">$--.--</div>
-                        <div class="col-span-6 py-1.5 px-3 text-textMuted text-xs">Held inside dreamDEX pools. Not lost — just trapped. The agent auto-drains this back to wallet after every successful sell. You can also drain manually below.</div>
+                        <div class="col-span-6 py-1.5 px-3 text-textMuted text-xs">Held inside SomniaX pools. Not lost — just trapped. The agent auto-drains this back to wallet after every successful sell. You can also drain manually below.</div>
                     </div>
                     <div class="grid grid-cols-12 text-sm font-mono border-b border-border">
                         <div class="col-span-4 py-1.5 px-3"><span class="text-textMain">Native SOMI</span></div>
@@ -541,11 +541,11 @@
                 <p class="text-sm mb-2" style="color: var(--c-muted)">Run these commands manually on the deployment server to force halt and wipe state.</p>
                 <pre class="p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap mb-4 border" style="background: var(--c-bg); border-color: var(--c-border); color: var(--c-text)">
 ssh user@&lt;SERVER_HOST&gt;
-cd ~/dreamdex-agent
+cd ~/somniax-agent
 docker compose down
-docker rmi dreamdex-agent:latest
+docker rmi somniax-agent:latest
 shred -u .env
-cd ~ && rm -rf ~/dreamdex-agent</pre>
+cd ~ && rm -rf ~/somniax-agent</pre>
                 <div class="flex justify-end">
                     <button id="btn-close-wipe" class="btn-base btn-danger">Close</button>
                 </div>
@@ -566,8 +566,8 @@ cd ~ && rm -rf ~/dreamdex-agent</pre>
         const state = {
             // First run reads from localStorage; the lock-icon modal lets you paste
             // your real FLASK_API_KEY (saved to localStorage so it persists).
-            apiKey: localStorage.getItem('DREAMDEX_API_KEY') || '<FLASK_API_KEY>',
-            logs: JSON.parse(localStorage.getItem('DREAMDEX_LOGS') || '[]'),
+            apiKey: localStorage.getItem('SOMNIAX_API_KEY') || '<FLASK_API_KEY>',
+            logs: JSON.parse(localStorage.getItem('SOMNIAX_LOGS') || '[]'),
             priceHistory: {}, // { "pair": [2100, 2101, ...] } max 24
             
             // Latest fetch payloads
@@ -740,7 +740,7 @@ cd ~ && rm -rf ~/dreamdex-agent</pre>
             const entry = { time, msg, isError };
             state.logs.unshift(entry);
             if (state.logs.length > 50) state.logs.pop();
-            localStorage.setItem('DREAMDEX_LOGS', JSON.stringify(state.logs));
+            localStorage.setItem('SOMNIAX_LOGS', JSON.stringify(state.logs));
             renderLogs();
         };
         const renderLogs = () => {
@@ -1508,7 +1508,7 @@ cd ~ && rm -rf ~/dreamdex-agent</pre>
             const key = el.inputApiKey.value.trim();
             if (key) {
                 state.apiKey = key;
-                localStorage.setItem('DREAMDEX_API_KEY', key);
+                localStorage.setItem('SOMNIAX_API_KEY', key);
                 hideApiKeyModal();
             }
         });

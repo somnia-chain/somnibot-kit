@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { ethers } from "ethers";
@@ -31,7 +31,7 @@ export function assertExpireNs(expireNs: bigint): void {
   if (expireNs <= 0n) {
     throw new GotchaError(
       "EXPIRE_NS_ZERO",
-      `expireTimestampNs must be > 0 (got ${expireNs}). DreamDEX rejects 0 — set to now + 1h in ns.`,
+      `expireTimestampNs must be > 0 (got ${expireNs}). SomniaX rejects 0 — set to now + 1h in ns.`,
     );
   }
   const nowNs = BigInt(Date.now()) * NS_PER_MS;
@@ -47,7 +47,7 @@ export function assertPriceRawNonZero(priceRaw: bigint): void {
   if (priceRaw <= 0n) {
     throw new GotchaError(
       "PRICE_RAW_ZERO",
-      `priceRaw must be > 0 (got ${priceRaw}). priceRaw=0 is LITERAL on DreamDEX — order won't cross.`,
+      `priceRaw must be > 0 (got ${priceRaw}). priceRaw=0 is LITERAL on SomniaX — order won't cross.`,
     );
   }
 }

@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 # backend/main.py
 import os, sys, threading
@@ -38,12 +38,12 @@ def main():
         # clearer error message before any subsystem boots.
         raise RuntimeError("FLASK_API_KEY env var is REQUIRED on mainnet — set it before launch.")
 
-    from config import SOMNIA_RPC, DREAMDEX_HTTP, MY_ADDRESS, FLASK_PORT
+    from config import SOMNIA_RPC, SOMNIAX_HTTP, MY_ADDRESS, FLASK_PORT
     print("="*55)
-    print(f"  DreamDEX Trading Bot — {ENV.upper()} mode")
+    print(f"  SomniaX Trading Bot — {ENV.upper()} mode")
     print(f"  Wallet:  {MY_ADDRESS}")
     print(f"  RPC:     {SOMNIA_RPC}")
-    print(f"  DEX API: {DREAMDEX_HTTP}")
+    print(f"  DEX API: {SOMNIAX_HTTP}")
     print(f"  Flask:   http://0.0.0.0:{FLASK_PORT}")
     print("="*55)
 
@@ -59,15 +59,15 @@ def main():
     manual    = ManualTrader()
 
     # R9: parallel-agent orchestrator setup.
-    # ONE DreamDEX (and therefore one SomniaWallet + one nonce lock) is shared
+    # ONE SomniaX (and therefore one SomniaWallet + one nonce lock) is shared
     # between both agents. The main agent runs the LLM loop (decide_pair, single
     # OpenAI call per tick) and forwards the second decision to the micro agent.
     # The micro agent is `brainless`: no autonomous loop, only executes what
     # the orchestrator hands it. Hard-pinned to PROFIT mode.
-    from trading.dreamdex import DreamDEX
+    from trading.somniax import SomniaX
     from config import (MICRO_AGENT_MIN_TRADE, MICRO_AGENT_MAX_TRADE,
                         MICRO_AGENT_LOOP_SECS)
-    shared_dex = DreamDEX()
+    shared_dex = SomniaX()
     micro_agent = TradingAgent(
         portfolio=portfolio, lb=lb, dex=shared_dex,
         name="micro",

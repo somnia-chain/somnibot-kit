@@ -3,9 +3,9 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
-"""TRUE capital per trader from on-chain dreamDEX (NOT leaderboard): native SOMI +
+"""TRUE capital per trader from on-chain SomniaX (NOT leaderboard): native SOMI +
 wallet USDso/WETH + VAULT USDso/WETH (getWithdrawableBalance). Read-only."""
 import sys
 sys.path.insert(0, "/app")

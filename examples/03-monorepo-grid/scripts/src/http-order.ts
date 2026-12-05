@@ -3,12 +3,12 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { Contract, Wallet, formatUnits, parseUnits } from 'ethers';
 import { config } from './config.js';
-import { DreamDexHttpClient } from '@trading/sdk';
+import { SomniaXHttpClient } from '@trading/sdk';
 import type { MarketInfo, PrepareOrderRequest, Side } from '@trading/sdk';
 import { HttpOrderExecutor } from '@trading/sdk';
 import { TransactionExecutor } from '@trading/sdk';
@@ -33,21 +33,21 @@ function getSideFromArgs(): Side {
 }
 
 function getRequestedSymbol(): string {
-  return process.env.DREAMDEX_TEST_SYMBOL ?? config.symbol;
+  return process.env.SOMNIAX_TEST_SYMBOL ?? config.symbol;
 }
 
 function getRequestedAmount(): string {
-  return process.env.DREAMDEX_TEST_AMOUNT ?? config.orderAmount;
+  return process.env.SOMNIAX_TEST_AMOUNT ?? config.orderAmount;
 }
 
 function shouldAutoWithdraw(): boolean {
-  return (process.env.DREAMDEX_TEST_AUTO_WITHDRAW ?? 'true') === 'true';
+  return (process.env.SOMNIAX_TEST_AUTO_WITHDRAW ?? 'true') === 'true';
 }
 
 function getSlippageBps(): number {
-  const slippageBps = Number(process.env.DREAMDEX_TEST_SLIPPAGE_BPS ?? '25');
+  const slippageBps = Number(process.env.SOMNIAX_TEST_SLIPPAGE_BPS ?? '25');
   if (Number.isNaN(slippageBps) || slippageBps < 0) {
-    throw new Error('DREAMDEX_TEST_SLIPPAGE_BPS must be a non-negative number');
+    throw new Error('SOMNIAX_TEST_SLIPPAGE_BPS must be a non-negative number');
   }
 
   return slippageBps;
@@ -59,7 +59,7 @@ function resolvePrice(
   bestBid?: string,
   bestAsk?: string,
 ): string {
-  const override = process.env.DREAMDEX_TEST_PRICE;
+  const override = process.env.SOMNIAX_TEST_PRICE;
   if (override) {
     return alignToStep(override, market.tickSize);
   }
@@ -110,7 +110,7 @@ async function main(): Promise<void> {
   const symbol = getRequestedSymbol();
   const amount = getRequestedAmount();
   const wallet = new Wallet(config.privateKey);
-  const http = new DreamDexHttpClient(
+  const http = new SomniaXHttpClient(
     config.baseUrl,
     wallet,
     config.chainId,
@@ -146,7 +146,7 @@ async function main(): Promise<void> {
   console.log(`[http-test] Amount=${request.amount}`);
   console.log(`[http-test] Price=${request.price}`);
   console.log(
-    `[http-test] SlippageBps=${getSlippageBps()} (used only when DREAMDEX_TEST_PRICE is unset)`,
+    `[http-test] SlippageBps=${getSlippageBps()} (used only when SOMNIAX_TEST_PRICE is unset)`,
   );
   console.log(`[http-test] AutoWithdraw=${shouldAutoWithdraw()}`);
   if (bestBid || bestAsk) {
@@ -197,7 +197,7 @@ async function main(): Promise<void> {
 
   if (config.dryRun) {
     console.log(
-      '[dry-run] Skipping HTTP order execution. Set DREAMDEX_DRY_RUN=false to send.',
+      '[dry-run] Skipping HTTP order execution. Set SOMNIAX_DRY_RUN=false to send.',
     );
     return;
   }

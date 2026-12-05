@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 import argparse
 import asyncio
@@ -20,7 +20,7 @@ _repo_root = Path(__file__).resolve().parent.parent
 load_dotenv(_repo_root / ".env")
 load_dotenv()
 
-from executor import LiveDreamDexBot
+from executor import LiveSomniaXBot
 
 # Configure logging
 logging.basicConfig(
@@ -40,14 +40,14 @@ def load_config(path: str):
 
 
 async def main():
-    parser = argparse.ArgumentParser(description="DreamDEX Trade Bot")
+    parser = argparse.ArgumentParser(description="SomniaX Trade Bot")
     parser.add_argument("--config", default="bot/config.yml", help="Path to YAML config")
     args = parser.parse_args()
 
     config_path = Path(args.config)
     cfg = load_config(str(config_path))
 
-    bot = LiveDreamDexBot(cfg)
+    bot = LiveSomniaXBot(cfg)
 
     # Handle graceful shutdown
     def signal_handler(sig, frame):

@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """Cancel ALL open orders on the given pairs (default WETH+WBTC) for the wallet
 in PROFIT_PRIVATE_KEY/PROFIT_ADDRESS (falls back to MAINNET key / H address).
@@ -11,13 +11,13 @@ Needed because --shutdown only cancels one order; restarts can leave several
 resting, which self-match and silently block taker sells (CancelMaker)."""
 import os, sys
 sys.path.insert(0, "/app")
-from trading.dreamdex import DreamDEX
+from trading.somniax import SomniaX
 
 KEY = os.environ.get("PROFIT_PRIVATE_KEY") or os.environ.get("MAINNET_PRIVATE_KEY")
 ADDR = os.environ.get("PROFIT_ADDRESS", "0xF4c825F3C2970153d78B407CF190861dd4E2b905")
 pairs = sys.argv[1:] or ["WETH:USDso", "WBTC:USDso"]
 
-dex = DreamDEX(private_key=KEY, address=ADDR)
+dex = SomniaX(private_key=KEY, address=ADDR)
 for pair in pairs:
     for _ in range(30):
         try:

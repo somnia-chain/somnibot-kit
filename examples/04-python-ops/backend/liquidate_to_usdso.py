@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """
 Sell all ERC20 base-token wallet balances back to USDso.
@@ -12,11 +12,11 @@ Safe to run dry-first: set DRY_RUN=1 to only print what would happen.
 
 Usage (inside Docker or with venv):
   cd backend
-  DREAMDEX_ENV=mainnet DRY_RUN=1 python liquidate_to_usdso.py   # dry run
-  DREAMDEX_ENV=mainnet python liquidate_to_usdso.py              # live
+  SOMNIAX_ENV=mainnet DRY_RUN=1 python liquidate_to_usdso.py   # dry run
+  SOMNIAX_ENV=mainnet python liquidate_to_usdso.py              # live
 
 Or inside the container:
-  docker exec -e DREAMDEX_ENV=mainnet dreamdex-agent python /app/liquidate_to_usdso.py
+  docker exec -e SOMNIAX_ENV=mainnet somniax-agent python /app/liquidate_to_usdso.py
 """
 import os, sys, time
 # Support both Docker (/app) and local (backend/) execution

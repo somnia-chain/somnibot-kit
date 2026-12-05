@@ -13,7 +13,7 @@ adaptive risk regimes**.
   earn/maker module. Hysteresis stops it flip-flopping at the boundary. Ships with an
   assertion-based test — `npm test` (`src/regime.test.ts`).
 - **`src/strategy.ts`** — modules that only *propose* orders, merged by the orchestrator:
-  - **PickOff** — a mini-**arbitrage**: compares the DreamDEX book against an external fair value
+  - **PickOff** — a mini-**arbitrage**: compares the SomniaX book against an external fair value
     (a Binance feed) and takes the mispricing. Genuine alpha.
   - **HarvestMaker** (growth) — post-only maker quotes at the touch.
   - **GridMaker** — a post-only ladder.

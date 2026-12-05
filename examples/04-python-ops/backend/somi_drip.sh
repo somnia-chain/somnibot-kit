@@ -8,5 +8,5 @@
 AMT=$(awk 'BEGIN{srand(); printf "%.2f", 1.05 + rand()*0.45}')
 TS=$(date -u +%FT%TZ)
 echo "[$TS] drip sell $AMT SOMI (KEEP_SOMI=2.5)" >> /tmp/somi_drip.log
-docker exec -e KEEP_SOMI=2.5 dreamdex-agent python3 /app/sell_somi.py "$AMT" >> /tmp/somi_drip.log 2>&1
+docker exec -e KEEP_SOMI=2.5 somniax-agent python3 /app/sell_somi.py "$AMT" >> /tmp/somi_drip.log 2>&1
 echo "[$TS] ---" >> /tmp/somi_drip.log

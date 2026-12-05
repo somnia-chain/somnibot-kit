@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import dotenv from 'dotenv';
@@ -15,8 +15,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 export const CONFIG = {
-  PRIVATE_KEY: process.env.DREAMDEX_PRIVATE_KEY || '',
-  WALLET_ADDRESS: (process.env.DREAMDEX_WALLET_ADDRESS || '').toLowerCase(),
+  PRIVATE_KEY: process.env.SOMNIAX_PRIVATE_KEY || '',
+  WALLET_ADDRESS: (process.env.SOMNIAX_WALLET_ADDRESS || '').toLowerCase(),
   RPC_URL: process.env.RPC_URL || 'https://dream-rpc.somnia.network',
   API_URL: process.env.API_URL || 'https://stg.api.dreamdex.io',
   CHAIN_ID: parseInt(process.env.CHAIN_ID || '50312', 10),

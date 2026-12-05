@@ -2,7 +2,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 import os
 import time
@@ -24,8 +24,8 @@ load_dotenv(Path(__file__).parent / ".env")
 RPC_URL = os.getenv("MAINNET_RPC_URL", "https://api.infra.mainnet.somnia.network")
 API_URL = os.getenv("MAINNET_API_URL", "https://api.dreamdex.io")
 CHAIN_ID = int(os.getenv("MAINNET_CHAIN_ID", "5031"))
-PRIVATE_KEY = os.getenv("MAINNET_BOT_PK", os.getenv("DREAMDEX_PRIVATE_KEY", ""))
-WALLET_ADDRESS = os.getenv("MAINNET_WALLET_ADDRESS", os.getenv("DREAMDEX_WALLET_ADDRESS", "")).lower()
+PRIVATE_KEY = os.getenv("MAINNET_BOT_PK", os.getenv("SOMNIAX_PRIVATE_KEY", ""))
+WALLET_ADDRESS = os.getenv("MAINNET_WALLET_ADDRESS", os.getenv("SOMNIAX_WALLET_ADDRESS", "")).lower()
 
 PAIR = "WETH:USDso"
 BUY_USDSO = 30
@@ -113,7 +113,7 @@ def authenticate():
     message = (
         f"{domain} wants you to sign in with your Ethereum account:\n"
         f"{address}\n\n"
-        f"Sign in to dreamDEX\n\n"
+        f"Sign in to SomniaX\n\n"
         f"URI: {API_URL}\n"
         f"Version: 1\n"
         f"Chain ID: {CHAIN_ID}\n"

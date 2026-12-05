@@ -3,7 +3,7 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 # backend/auto_withdraw.py
 """
@@ -12,15 +12,15 @@ balance above a small threshold. Designed to run on cron every few hours
 so the burst never stalls from inventory accumulating in vault under the
 custom native-SOMI sentinel (0x28f34De…).
 
-Why this exists: dreamDEX BUY fills can deliver base token to the
+Why this exists: SomniaX BUY fills can deliver base token to the
 pool vault instead of the EOA wallet. With the non-standard native
 sentinel (0x28f34De…1694c00), our standard balance checks miss this
 inventory and the burst can deadlock on the SELL side once wallet SOMI
 runs out. Periodic vault sweep keeps wallet hot.
 
 Cron usage (host):
-  0 */2 * * * docker exec dreamdex-agent python3 /app/auto_withdraw.py \\
-              >> /home/irony/dreamdex-agent/logs/auto_withdraw.log 2>&1
+  0 */2 * * * docker exec somniax-agent python3 /app/auto_withdraw.py \\
+              >> /opt/somniax-agent/logs/auto_withdraw.log 2>&1
 """
 import os
 import sys

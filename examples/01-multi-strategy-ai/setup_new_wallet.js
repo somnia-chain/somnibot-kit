@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
@@ -17,7 +17,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 const CONFIG = {
-  PRIVATE_KEY: process.env.DREAMDEX_PRIVATE_KEY || '',
+  PRIVATE_KEY: process.env.SOMNIAX_PRIVATE_KEY || '',
   RPC_URL: process.env.RPC_URL || 'https://dream-rpc.somnia.network',
   CHAIN_ID: parseInt(process.env.CHAIN_ID || '50312', 10),
   POOL_ADDRESS: '0xD180195da5459C7a0DEA188ed61216ec43682b50', // known from logs
@@ -79,7 +79,7 @@ async function main() {
   console.log('New wallet:', newAccount.address);
   console.log('');
 
-  // 4. Get token addresses from DreamDex API
+  // 4. Get token addresses from SomniaX API
   const apiUrl = process.env.API_URL || 'https://stg.api.dreamdex.io';
   const marketsRes = await fetch(`${apiUrl}/v0/markets`);
   const marketsData = await marketsRes.json();

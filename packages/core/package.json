@@ -1,7 +1,7 @@
 {
-  "name": "@dreamdex-bot-kit/core",
+  "name": "@somnibot-kit/core",
   "version": "0.1.0",
-  "description": "Shared DreamDEX client: auth, REST, WebSocket, order execution, gotcha guards, nonce manager.",
+  "description": "Shared SomniaX client: auth, REST, WebSocket, order execution, gotcha guards, nonce manager.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -27,7 +27,7 @@ Always develop and test on **testnet first**, then switch the network for mainne
 - The chain's native/gas token is **SOMI** — it pays for gas, exactly like ETH on
   Ethereum. Keep a SOMI balance in any account that sends transactions.
 - SOMI has **no ERC-20 contract**. When a protocol needs to reference "native" as
-  a token address, it uses a sentinel, **not** `address(0)`. On DreamDEX that
+  a token address, it uses a sentinel, **not** `address(0)`. On SomniaX that
   sentinel is `0x28f34DeFd2b4CB48d9eE6d89f2Be4Bc601694c00`. Read a native balance
   with the standard RPC `eth_getBalance`, not an ERC-20 `balanceOf`.
 - Operations that deliver native SOMI to a recipient can need a **higher gas
@@ -38,7 +38,7 @@ Always develop and test on **testnet first**, then switch the network for mainne
 ## Tokens & decimals
 
 Never hard-code token decimals — read them from the contract/API. On Somnia,
-notably **USDso (the DreamDEX quote stablecoin) is 18 decimals**, not the
+notably **USDso (the SomniaX quote stablecoin) is 18 decimals**, not the
 6-decimal USDC convention. Assuming 6 will misprice everything by 10^12.
 
 ## Signing / SIWE
@@ -55,6 +55,6 @@ Because it's EVM-equivalent, standard workflows apply:
 - **Contracts:** deploy with Foundry or Hardhat targeting the Somnia RPC.
 - **Reads/events:** `eth_call`, logs, and topic filters behave as on Ethereum.
 
-For trading on **DreamDEX** (Somnia's on-chain CLOB) specifically, use the
-companion **`dreamdex-bot`** skill in this repo — it covers the exchange contract
-surface, the DreamDEX-specific gotchas, and the bot toolkit.
+For trading on **SomniaX** (Somnia's on-chain CLOB) specifically, use the
+companion **`somnibot`** skill in this repo — it covers the exchange contract
+surface, the SomniaX-specific gotchas, and the bot toolkit.

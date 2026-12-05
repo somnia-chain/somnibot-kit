@@ -3,19 +3,19 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// Runnable entry: connect, quote inside the DreamDEX Gaussian yield band until Ctrl-C.
+// Runnable entry: connect, quote inside the SomniaX Gaussian yield band until Ctrl-C.
 // WS-driven requotes with a poll-interval fallback; kill switch on stale feed / gas / toxicity.
 
 import {
   createChainContext,
   Pool,
-  DreamDexWs,
+  SomniaXWs,
   describeYieldBand,
   fromRaw,
-} from "@dreamdex-bot-kit/core";
+} from "@somnibot-kit/core";
 import { config, resolveSigmaRaw } from "./config.js";
 import { YieldOptimizer } from "./strategy.js";
 
@@ -38,14 +38,14 @@ async function main(): Promise<void> {
       `σ_raw=${sigmaRaw} band_radius≈${radiusHuman} (human price units)`,
   );
 
-  let wsRef: DreamDexWs | undefined;
+  let wsRef: SomniaXWs | undefined;
   const bot = new YieldOptimizer(ctx, pool, config, log, {
     sigmaRaw,
     lastWsAt: () => wsRef?.lastMessageAt ?? 0,
     networkName: ctx.net.name,
   });
 
-  const ws = new DreamDexWs(
+  const ws = new SomniaXWs(
     ctx.net,
     (msg) => {
       if (msg.channel === "orderbook") {

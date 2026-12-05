@@ -2,16 +2,16 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 # backend/trading/manual.py
-from trading.dreamdex import DreamDEX
+from trading.somniax import SomniaX
 from monitor import db as agent_db
 from config import MARKETS
 
 class ManualTrader:
     def __init__(self):
-        self.dex = DreamDEX()
+        self.dex = SomniaX()
 
     def execute(self, pair: str, side: str, amount_usdso: float, prices: dict = None, skip_sim: bool = False) -> dict:
         print(f"[ManualTrader] Triggered manual trade: {side} {pair} for ${amount_usdso}")

@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Remediation entry point: clear a 7702 delegation left on the wallet in
@@ -12,7 +12,7 @@
 //   npm run clear -w batch-7702
 
 import "dotenv/config";
-import { createChainContext } from "@dreamdex-bot-kit/core";
+import { createChainContext } from "@somnibot-kit/core";
 import { clearDelegation } from "./clear-delegation.js";
 
 async function main(): Promise<void> {

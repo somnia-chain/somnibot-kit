@@ -3,7 +3,7 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 // Margin: the preflight every perp strategy runs before its first order, and
@@ -103,7 +103,7 @@ export async function preflight(
   const required = opts.requiredUsdso ?? 0;
   const requiredRaw = BigInt(Math.max(0, Math.round(required * 10 ** decimals)));
 
-  const topUp = "In the DreamDEX app, open Perps ⇆ Spot and move USDso from Spot wallet to Perps account";
+  const topUp = "In the SomniaX app, open Perps ⇆ Spot and move USDso from Spot wallet to Perps account";
 
   if (snapshot.equity === 0n && snapshot.unlocked === 0n) {
     if (opts.linkedAccount) {

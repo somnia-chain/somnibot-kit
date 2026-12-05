@@ -3,10 +3,10 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import type { Pool } from "@dreamdex-bot-kit/core";
+import type { Pool } from "@somnibot-kit/core";
 import type { Config } from "../config.js";
 import type { MarketSnapshot, SignalResult, StrategyTag } from "../types.js";
 

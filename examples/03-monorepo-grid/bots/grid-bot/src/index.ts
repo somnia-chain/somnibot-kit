@@ -3,14 +3,14 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
 import { Wallet, formatUnits } from 'ethers';
 import { config } from './config.js';
 import { MetricsServer } from './metrics-server.js';
-import { DreamDexHttpClient } from '@trading/sdk';
-import { DreamDexWsClient } from '@trading/sdk';
+import { SomniaXHttpClient } from '@trading/sdk';
+import { SomniaXWsClient } from '@trading/sdk';
 import { ContractOrderExecutor } from '@trading/sdk';
 import { HttpOrderExecutor } from '@trading/sdk';
 import { TransactionExecutor } from '@trading/sdk';
@@ -47,13 +47,13 @@ function printStartupWarnings(): void {
   if (config.strategy === 'marketMaker') {
     if (config.allowedSide !== 'both') {
       console.warn(
-        `[warn] Market-maker mode works best with DREAMDEX_ALLOWED_SIDE=both. Current value ${config.allowedSide} will reduce two-sided quoting.`,
+        `[warn] Market-maker mode works best with SOMNIAX_ALLOWED_SIDE=both. Current value ${config.allowedSide} will reduce two-sided quoting.`,
       );
     }
 
     if (config.executionMode !== 'contract') {
       console.warn(
-        `[warn] Market-maker mode is currently most reliable with DREAMDEX_EXECUTION_MODE=contract. HTTP mode can still work, but fills are less predictable on Shannon.`,
+        `[warn] Market-maker mode is currently most reliable with SOMNIAX_EXECUTION_MODE=contract. HTTP mode can still work, but fills are less predictable on Shannon.`,
       );
     }
 
@@ -65,19 +65,19 @@ function printStartupWarnings(): void {
 
   if (config.allowedSide === 'sell' && config.buyBelowPrice > 0) {
     console.warn(
-      `[warn] SELL-only mode is enabled, so DREAMDEX_BUY_BELOW_PRICE=${config.buyBelowPrice} will be ignored.`,
+      `[warn] SELL-only mode is enabled, so SOMNIAX_BUY_BELOW_PRICE=${config.buyBelowPrice} will be ignored.`,
     );
   }
 
   if (config.allowedSide === 'buy' && config.sellAbovePrice > 0) {
     console.warn(
-      `[warn] BUY-only mode is enabled, so DREAMDEX_SELL_ABOVE_PRICE=${config.sellAbovePrice} will be ignored.`,
+      `[warn] BUY-only mode is enabled, so SOMNIAX_SELL_ABOVE_PRICE=${config.sellAbovePrice} will be ignored.`,
     );
   }
 
   if (config.allowedSide !== 'sell' && config.buyBelowPrice > 100) {
     console.warn(
-      `[warn] BUY threshold ${config.buyBelowPrice} is very high for current DreamDEX spot markets and may trigger near-constant buys.`,
+      `[warn] BUY threshold ${config.buyBelowPrice} is very high for current SomniaX spot markets and may trigger near-constant buys.`,
     );
   }
 
@@ -102,14 +102,14 @@ function printStartupWarnings(): void {
     config.orderType !== 'fillOrKill'
   ) {
     throw new Error(
-      'Contract wallet mode only supports DREAMDEX_ORDER_TYPE=immediateOrCancel or fillOrKill.',
+      'Contract wallet mode only supports SOMNIAX_ORDER_TYPE=immediateOrCancel or fillOrKill.',
     );
   }
 }
 
 async function main(): Promise<void> {
   const wallet = new Wallet(config.privateKey);
-  const http = new DreamDexHttpClient(
+  const http = new SomniaXHttpClient(
     config.baseUrl,
     wallet,
     config.chainId,
@@ -121,7 +121,7 @@ async function main(): Promise<void> {
     config.privateKey,
     config.chainId,
   );
-  const ws = new DreamDexWsClient(config.wsUrl);
+  const ws = new SomniaXWsClient(config.wsUrl);
   const strategy: TradingStrategy =
     config.strategy === 'marketMaker'
       ? new MarketMakerStrategy({
@@ -388,7 +388,7 @@ async function main(): Promise<void> {
           effectiveOrderType === 'postOnly')
       ) {
         console.warn(
-          `[warn] Skipping ${effectiveOrderType} order — resting orders require DREAMDEX_FUNDING_SOURCE=vault`,
+          `[warn] Skipping ${effectiveOrderType} order — resting orders require SOMNIAX_FUNDING_SOURCE=vault`,
         );
         return;
       }
@@ -469,7 +469,7 @@ async function main(): Promise<void> {
 }
 
 async function resolveExecution(
-  http: DreamDexHttpClient,
+  http: SomniaXHttpClient,
   symbol: string,
   side: StrategyExecution['side'],
   requestedPrice: string,

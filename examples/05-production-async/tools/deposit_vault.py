@@ -2,12 +2,12 @@
 # Copyright DreamDEX S.A.
 #
 # Use of this source code is governed by an MIT-style license that can be
-# found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+# found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
 """
 One-shot vault deposit for the yield-maker test.
 
-The dreamDEX collateral-yield mechanism only rewards open interest from
+The SomniaX collateral-yield mechanism only rewards open interest from
 POST_ONLY / GTC orders, which require vault funding. This script deposits
 USDso from the wallet into the protocol vault so yield_maker can post
 resting maker orders.
@@ -27,14 +27,14 @@ import argparse
 import asyncio
 from decimal import Decimal
 
-from dreamdex_bot.config import MarketSymbol, Settings
-from dreamdex_bot.core.prepared_tx_guard import SELECTORS
-from dreamdex_bot.core.rest_client import RestClient
-from dreamdex_bot.core.signer import Signer
+from somnibot.config import MarketSymbol, Settings
+from somnibot.core.prepared_tx_guard import SELECTORS
+from somnibot.core.rest_client import RestClient
+from somnibot.core.signer import Signer
 
 
 async def main() -> None:
-    parser = argparse.ArgumentParser(description="Deposit a token into the dreamDEX vault.")
+    parser = argparse.ArgumentParser(description="Deposit a token into the SomniaX vault.")
     parser.add_argument("--market", default="USDC.e:USDso", help="Market the vault belongs to")
     parser.add_argument("--currency", required=True, help="Token symbol to deposit (e.g. USDso, USDC.e)")
     parser.add_argument("--amount", required=True, help="Amount in token units (e.g. 15 for 15 USDso)")

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Detached launcher for the DreamDEX bot.
+# Detached launcher for the SomniaX bot.
 # Uses a Python double-fork + setsid so the bot runs in its own session and
 # survives the parent shell exiting (macOS has no `setsid` binary).
 set -euo pipefail

@@ -3,10 +3,10 @@
  * Copyright DreamDEX S.A.
  *
  * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://github.com/somnia-chain/dreamdex-bot-kit/blob/main/LICENSE
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { loadEnv, WEIGHT_AT_ONE_SIGMA } from "@dreamdex-bot-kit/core";
+import { loadEnv, WEIGHT_AT_ONE_SIGMA } from "@somnibot-kit/core";
 loadEnv();
 
 function num(key: string, fallback: number): number {
