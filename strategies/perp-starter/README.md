@@ -7,8 +7,8 @@ stop-loss as a **linked pair**, and watches until a leg fires.
 npm start -w perp-starter        # DRY_RUN=true by default
 ```
 
-Env: `PRIVATE_KEY`, `OWNER_ADDRESS` (optional, see below), `NETWORK` (`hideki` by
-default), `PERP_SYMBOL` (`BTC-PERP`), `PERP_SIDE` (`long`/`short`),
+Env: `PRIVATE_KEY`, `OWNER_ADDRESS` (optional, see below), `NETWORK` (`testnet` by
+default, `mainnet` with `MAINNET_CONFIRM=yes` for live orders), `PERP_SYMBOL` (`BTC-PERP`), `PERP_SIDE` (`long`/`short`),
 `PERP_LEVERAGE`, `PERP_NOTIONAL_USDSO`, `PERP_TAKE_PROFIT_PCT`,
 `PERP_STOP_LOSS_PCT`, `PERP_TICK_MS`, `DRY_RUN`.
 

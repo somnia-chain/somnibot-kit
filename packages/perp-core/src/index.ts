@@ -36,6 +36,10 @@ export {
   makeChain,
   envNum,
   envBool,
+  gasSymbol,
+  resolvePerpNetwork,
+  assertMainnetConfirmed,
+  MAINNET_CONFIRM_VALUE,
   type PerpConfig,
   type Network,
 } from "./config.js";
@@ -80,6 +84,7 @@ export {
   cancelStops,
   pendingStops,
   somiPerStop,
+  hasStopRegistry,
   isRealStopFailure,
   TRIGGER_GTE,
   TRIGGER_LTE,

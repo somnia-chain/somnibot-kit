@@ -9,12 +9,23 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { defineChain } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { loadConfig } from "../src/config.js";
+import { gasSymbol, loadConfig } from "../src/config.js";
+import { hasStopRegistry } from "../src/stops.js";
 import { createTradingKey, linkProblem, type TradingKey } from "../src/operator.js";
 import { sizeOrder } from "../src/orders.js";
 import type { PerpMarket } from "../src/markets.js";
 
-const ENV_KEYS = ["NETWORK", "OWNER_ADDRESS", "PRIVATE_KEY", "CHAIN_ID", "RPC_URL", "WS_RPC_URL", "INDEXER_URL"];
+const ENV_KEYS = [
+  "NETWORK",
+  "OWNER_ADDRESS",
+  "PRIVATE_KEY",
+  "CHAIN_ID",
+  "RPC_URL",
+  "WS_RPC_URL",
+  "INDEXER_URL",
+  "DRY_RUN",
+  "MAINNET_CONFIRM",
+];
 let saved: Record<string, string | undefined> = {};
 
 beforeEach(() => {
@@ -36,27 +47,73 @@ const chain = defineChain({
 });
 
 describe("network", () => {
-  it("defaults to the Hideki testnet, where Perps Arena runs", () => {
+  it("defaults to the Somnia Tokyo testnet, where Perps Arena runs", () => {
     const cfg = loadConfig();
-    expect(cfg.network).toBe("hideki");
+    expect(cfg.network).toBe("testnet");
     expect(cfg.chainId).toBe(50383);
     expect(cfg.rpcUrl).toBe("https://api.hideki2.infra.testnet.somnia.network");
     expect(cfg.indexerUrl).toBe("https://hideki-dev.smk.somnia.host/v1/graphql");
     expect(cfg.operatorRegistry).toBe("0x6B2FbfeD328FF5F20C0BE7D3C3437613aFFE8D3a");
   });
 
-  it("still reaches Shannon with NETWORK=testnet", () => {
-    process.env.NETWORK = "testnet";
-    const cfg = loadConfig();
-    expect(cfg.chainId).toBe(50312);
-    expect(cfg.operatorRegistry).toBe("0x15C7e8CE38F021c5b45d098AaD788f63090bF20A");
+  it("still reads the testnet's old name, so an existing .env keeps working", () => {
+    process.env.NETWORK = "hideki";
+    expect(loadConfig().network).toBe("testnet");
   });
 
-  it("refuses mainnet and anything that is not a perp network", () => {
+  it("puts mainnet on Somnia Tokyo, with the registry the contract docs list", () => {
     process.env.NETWORK = "mainnet";
-    expect(() => loadConfig()).toThrow(/no perp markets on Somnia mainnet/);
-    process.env.NETWORK = "tokyo";
+    const cfg = loadConfig();
+    expect(cfg.chainId).toBe(50321);
+    expect(cfg.rpcUrl).toBe("https://api.tokyo.infra.mainnet.somnia.network");
+    expect(cfg.wsRpcUrl).toBe("wss://api.tokyo.infra.mainnet.somnia.network/ws");
+    expect(cfg.indexerUrl).toBe("https://tokyo-prd.smk.somnia.host/v1/graphql");
+    expect(cfg.operatorRegistry.toLowerCase()).toBe("0xec0066de3781bac11e97490dd0e61acba9fb3fd6");
+    expect(gasSymbol(cfg)).toBe("SOMI");
+  });
+
+  it("refuses anything that is not a perp network", () => {
+    process.env.NETWORK = "shannon";
     expect(() => loadConfig()).toThrow(/not a perp network/);
+  });
+});
+
+describe("mainnet confirmation", () => {
+  it("runs a mainnet dry run without it", () => {
+    process.env.NETWORK = "mainnet";
+    expect(loadConfig().dryRun).toBe(true);
+  });
+
+  it("refuses live mainnet orders without MAINNET_CONFIRM=yes", () => {
+    process.env.NETWORK = "mainnet";
+    process.env.DRY_RUN = "false";
+    expect(() => loadConfig()).toThrow(/MAINNET_CONFIRM=yes/);
+    process.env.MAINNET_CONFIRM = "true";
+    expect(() => loadConfig()).toThrow(/MAINNET_CONFIRM=yes/);
+  });
+
+  it("allows live mainnet orders with it", () => {
+    process.env.NETWORK = "mainnet";
+    process.env.DRY_RUN = "false";
+    process.env.MAINNET_CONFIRM = "yes";
+    expect(loadConfig().dryRun).toBe(false);
+  });
+
+  it("never asks on the testnet", () => {
+    process.env.DRY_RUN = "false";
+    expect(loadConfig().dryRun).toBe(false);
+  });
+});
+
+describe("hasStopRegistry", () => {
+  const withRegistry = (stopRegistry: string) => ({ info: { stopRegistry } }) as unknown as PerpMarket;
+
+  it("is false on a market listed without one", () => {
+    expect(hasStopRegistry(withRegistry("0x0000000000000000000000000000000000000000"))).toBe(false);
+  });
+
+  it("is true on a market that has one", () => {
+    expect(hasStopRegistry(withRegistry("0x9538c6a87328a5388dc5d4a83efac242d0454884"))).toBe(true);
   });
 });
 
