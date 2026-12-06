@@ -9,8 +9,19 @@
 // The single entry point every perp strategy uses. Builds one `SomniaMarkets`
 // from .env, and hands back the exchange plus the resolved config.
 
-import { SomniaMarkets, SOMNIA_TESTNET_ADDRESSES } from "@somnia-chain/markets-sdk";
-import { loadConfig, loadEnv, makeChain, type PerpConfig } from "./config.js";
+import { SomniaMarkets, SOMNIA_TESTNET_ADDRESSES, SOMNIA_TOKYO_ADDRESSES } from "@somnia-chain/markets-sdk";
+import { loadConfig, loadEnv, makeChain, type Network, type PerpConfig } from "./config.js";
+
+/**
+ * The SDK address set per network. The bundled testnet set serves the Somnia
+ * Tokyo testnet: the singletons the SDK looks up sit at the same deterministic
+ * addresses there, and the perp pool, MarginBank and stop registry come off each
+ * market row rather than from it. Mainnet is the SDK's Somnia Tokyo set.
+ */
+const SDK_ADDRESSES: Record<Network, typeof SOMNIA_TOKYO_ADDRESSES> = {
+  testnet: SOMNIA_TESTNET_ADDRESSES,
+  mainnet: SOMNIA_TOKYO_ADDRESSES,
+};
 import type { PerpMarket } from "./markets.js";
 import { createTradingKey, linkProblem, linkStatus, type TradingKey } from "./operator.js";
 
@@ -33,10 +44,6 @@ export interface PerpContext {
  * `wsRpcUrl` is not optional even for a read-only bot: chain access itself is
  * websocket-backed, so `loadMarkets()` throws `NotConfiguredError` without it
  * rather than falling back to HTTP.
- *
- * The bundled testnet address set serves Hideki too: the singletons the SDK
- * looks up sit at the same deterministic addresses there, and the perp pool,
- * MarginBank and stop registry come off each market row rather than from it.
  */
 export function createExchange(opts: { withSigner?: boolean } = {}): PerpContext {
   loadEnv();
@@ -53,7 +60,7 @@ export function createExchange(opts: { withSigner?: boolean } = {}): PerpContext
     indexerUrl: config.indexerUrl,
     chain,
     wsRpcUrl: config.wsRpcUrl,
-    addresses: SOMNIA_TESTNET_ADDRESSES,
+    addresses: SDK_ADDRESSES[config.network],
   };
 
   if (config.owner) {

@@ -37,6 +37,65 @@ export interface BracketArgs {
   skipOperatorApproval?: boolean;
 }
 
+/**
+ * Whether a market takes stop orders. A market listed without a stop registry
+ * carries the zero address there (on mainnet today LIT-PERP and the RWA
+ * markets, such as XAU-PERP and NVDA-PERP), and every stop call against it
+ * would revert.
+ */
+export function hasStopRegistry(market: PerpMarket): boolean {
+  return BigInt(market.info.stopRegistry || 0) !== 0n;
+}
+
+/**
+ * A position's take-profit and stop-loss trigger prices, raw 1e18, each from
+ * its own percentage of `basePrice`.
+ *
+ * A long takes profit above and stops out below; a short is the mirror. Base
+ * them on the position's entry price, so a restarted bot resumes the plan the
+ * position was opened with rather than drawing new levels at today's mark.
+ */
+export function bracketLevels(args: {
+  basePrice: number;
+  position: Side;
+  takeProfitPct: number;
+  stopLossPct: number;
+}): { takeProfit: bigint; stopLoss: bigint } {
+  const at = (pct: number) => BigInt(Math.round(args.basePrice * (1 + pct / 100) * 1e18));
+  return args.position === "long"
+    ? { takeProfit: at(args.takeProfitPct), stopLoss: at(-args.stopLossPct) }
+    : { takeProfit: at(-args.takeProfitPct), stopLoss: at(args.stopLossPct) };
+}
+
+/** Which level a mark (raw 1e18) has reached, if either. */
+export function exitReached(args: {
+  mark: bigint;
+  position: Side;
+  takeProfit: bigint;
+  stopLoss: bigint;
+}): "take-profit" | "stop-loss" | undefined {
+  const { mark, position, takeProfit, stopLoss } = args;
+  if (position === "long") {
+    if (mark >= takeProfit) return "take-profit";
+    if (mark <= stopLoss) return "stop-loss";
+  } else {
+    if (mark <= takeProfit) return "take-profit";
+    if (mark >= stopLoss) return "stop-loss";
+  }
+  return undefined;
+}
+
+/**
+ * Whether one of the bot's own stops is still live, read from its registry
+ * rather than the indexer: a stop armed a moment ago counts at once, and one
+ * cancelled by hand stops counting at once. The registry returns no order for
+ * an id that is no longer live.
+ */
+export async function stopLive(exchange: SomniaMarkets, market: PerpMarket, orderId: bigint | undefined): Promise<boolean> {
+  if (orderId === undefined) return false;
+  return (await exchange.client.getPerpStopOrder({ registry: market.info.stopRegistry, orderId })) !== null;
+}
+
 export interface BracketResult {
   sent: boolean;
   takeProfitId?: bigint;
@@ -58,6 +117,12 @@ export interface BracketResult {
  */
 export async function armBracket(args: BracketArgs): Promise<BracketResult> {
   const { ctx, market, position } = args;
+  if (!hasStopRegistry(market)) {
+    throw new Error(
+      `${market.display} has no stop registry, so take-profit and stop-loss orders cannot be placed on it. ` +
+        "Pick another market, or run without a bracket.",
+    );
+  }
   const closingIsBid = position === "short";
   const tp = alignPrice(args.takeProfit, market.info);
   const sl = alignPrice(args.stopLoss, market.info);

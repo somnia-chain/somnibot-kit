@@ -16,7 +16,7 @@
 import { ORDER_TYPE, type SomniaMarkets } from "@somnia-chain/markets-sdk";
 import { formatUnits } from "viem";
 import { assertTxOk } from "./exchange.js";
-import { alignPrice, alignQuantity, type PerpMarket } from "./markets.js";
+import { alignPrice, alignQuantity, toRaw, type PerpMarket } from "./markets.js";
 import { cancelFor, placeFor, type TradingKey } from "./operator.js";
 
 /** What an order write needs: the exchange, DRY_RUN, and the trading key when there is one. */
@@ -235,8 +235,32 @@ export async function closePosition(
   ctx: WriteCtx,
   market: PerpMarket,
   account: `0x${string}`,
-  opts: { fraction?: number; label?: string } = {},
+  opts: { fraction?: number; label?: string; expectSide?: Side } = {},
 ): Promise<PlaceResult> {
+  // Read the book first and size the close last. An ordinary perp order has no
+  // reduce-only flag (only stop orders carry that intent), so a close sized
+  // before a slow read could outlive a manual close and open the other way.
+  // The position and the size are read again right before the send.
+  const before = await positionIn(ctx.exchange, market);
+  if (!before) return { sent: false, filled: 0n };
+  // A caller that decided to close a long does not close a short that took
+  // its place since.
+  if (opts.expectSide && before.side !== opts.expectSide) {
+    console.log(`close skipped: the position is ${before.side}, not the ${opts.expectSide} this close was decided for`);
+    return { sent: false, filled: 0n };
+  }
+
+  // Reducing a long means selling, and the reverse. Reducing orders are accepted
+  // even while a market is un-priceable, which is what makes the exit reachable
+  // during an oracle outage.
+  const side: Side = before.side === "long" ? "short" : "long";
+  const book = await ctx.exchange.fetchOrderBook(market.symbol, 1);
+  const touch = side === "long" ? book.asks[0]?.[0] : book.bids[0]?.[0];
+  if (touch === undefined) {
+    console.log("close skipped: no counterparty resting on the book");
+    return { sent: false, filled: 0n };
+  }
+
   const preview = await ctx.exchange.client.previewPerpClosePnl({
     pool: market.info.poolAddress,
     marginBank: market.info.marginBank,
@@ -273,25 +297,27 @@ export async function closePosition(
     return { sent: false, filled: 0n };
   }
 
+  // The last read before the send: a position closed or flipped since the book
+  // read is left alone rather than met with an order sized for the old one.
+  // This narrows the race, it does not close it: a manual close that lands
+  // after this read and before the order can still let the order open the
+  // other way. Do not trade the account by hand while a bot is closing it.
   const position = await positionIn(ctx.exchange, market);
-  if (!position) return { sent: false, filled: 0n };
-
-  // Reducing a long means selling, and the reverse. Reducing orders are accepted
-  // even while a market is un-priceable, which is what makes the exit reachable
-  // during an oracle outage.
-  const side: Side = position.side === "long" ? "short" : "long";
-  const book = await ctx.exchange.fetchOrderBook(market.symbol, 1);
-  const touch = side === "long" ? book.asks[0]?.[0] : book.bids[0]?.[0];
-  if (touch === undefined) {
-    console.log("close skipped: no counterparty resting on the book");
+  if (!position || position.side !== before.side) {
+    console.log("close skipped: the position changed while the close was being sized");
     return { sent: false, filled: 0n };
   }
+  // Never more than what is open now, aligned down to the lot grid, so a
+  // position that shrank since the preview is closed and not reversed.
+  const open = alignQuantity(toRaw(position.contracts, market.info.baseDecimals), market.info);
+  const quantity = wanted < open ? wanted : open;
+  if (quantity <= 0n) return { sent: false, filled: 0n };
   return placePerp({
     ctx,
     market,
     side,
     price: BigInt(Math.round(touch * 1e18)),
-    quantity: wanted,
+    quantity,
     orderType: ORDER_TYPE.MARKET,
     label: opts.label ?? "close",
   });
