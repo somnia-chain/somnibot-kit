@@ -4,18 +4,22 @@
 # Use of this source code is governed by an MIT-style license that can be
 # found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
 
-"""Network + market configuration. Mirrors packages/core/src/config in the TS core.
+"""Network + market configuration for the Python mirror of the TS core.
 
-The chain ID must agree in two places: the id you SIGN txs with, and the
-`Chain ID` in the SIWE login message. See docs/gotchas.md.
+SomniaX trades on Somnia Tokyo: `mainnet` is the Somnia Tokyo chain (50321)
+and `testnet` the Somnia Tokyo testnet (50383). The TS core reads its market
+list from the markets SDK; Python has no SDK, so the spot markets are listed
+here, as read from the Tokyo indexers on 2026-12-07. A market listed later is
+missing until this table is updated; `npx tsx scripts/doctor.ts` shows the live list.
+
+The chain ID you SIGN with must match the network you talk to. See
+docs/gotchas.md.
 """
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass
 
-# GOTCHA: the native SOMI sentinel. Native SOMI has no ERC-20 contract; its
-# vault-balance side is keyed by this sentinel, NOT address(0).
 NATIVE_SENTINEL = "0x28f34DeFd2b4CB48d9eE6d89f2Be4Bc601694c00"
 
 
@@ -25,35 +29,35 @@ class Network:
     chain_id: int
     native_symbol: str
     rpc_url: str
-    rest_api: str  # includes /v0
-    ws_url: str
 
 
 NETWORKS: dict[str, Network] = {
     "mainnet": Network(
         name="mainnet",
-        chain_id=5031,
+        chain_id=50321,
         native_symbol="SOMI",
-        rpc_url=os.environ.get("RPC_URL", "https://api.infra.mainnet.somnia.network"),
-        rest_api=os.environ.get("REST_API_URL", "https://api.dreamdex.io/v0"),
-        ws_url=os.environ.get("WS_URL", "wss://api.dreamdex.io/v0/ws/public"),
+        rpc_url=os.environ.get("RPC_URL", "https://api.tokyo.infra.mainnet.somnia.network"),
     ),
     "testnet": Network(
         name="testnet",
-        chain_id=50312,
+        chain_id=50383,
         native_symbol="STT",
-        rpc_url=os.environ.get("RPC_URL", "https://dream-rpc.somnia.network"),
-        rest_api=os.environ.get("REST_API_URL", "https://stg.api.dreamdex.io/v0"),
-        ws_url=os.environ.get("WS_URL", "wss://stg.api.dreamdex.io/v0/ws/public"),
+        rpc_url=os.environ.get("RPC_URL", "https://api.hideki2.infra.testnet.somnia.network"),
     ),
 }
 
+# Old NETWORK values that still name a network.
+_ALIASES = {"hideki": "testnet", "tokyo": "mainnet"}
+
 
 def get_network() -> Network:
-    raw = os.environ.get("NETWORK", "testnet").lower()
-    if raw not in NETWORKS:
-        raise ValueError(f'Invalid NETWORK="{raw}". Use "mainnet" or "testnet".')
-    return NETWORKS[raw]
+    raw = (os.environ.get("NETWORK") or "testnet").strip().lower()
+    name = _ALIASES.get(raw, raw)
+    if name not in NETWORKS:
+        raise ValueError(
+            f'Invalid NETWORK="{raw}". Use "testnet" (Somnia Tokyo testnet) or "mainnet" (Somnia Tokyo).'
+        )
+    return NETWORKS[name]
 
 
 @dataclass(frozen=True)
@@ -65,18 +69,22 @@ class MarketMeta:
     base_is_native: bool
 
 
-# Convenience table. The canonical source is GET /v0/markets and getPoolParams();
-# query them at runtime rather than trusting this list.
 MARKETS: dict[str, dict[str, MarketMeta]] = {
     "mainnet": {
-        "SOMI:USDso": MarketMeta("SOMI:USDso", "0x035De7403eac6872787779CCA7CCF1b4CDb61379", 18, 18, True),
-        "USDC.e:USDso": MarketMeta("USDC.e:USDso", "0x47fD2f18426f67106DBaC82F6d21D446c5F2120b", 6, 18, False),
-        "WBTC:USDso": MarketMeta("WBTC:USDso", "0x25bfF6B7B5E2243424F38E75de7ab03C0522a5EA", 8, 18, False),
-        "WETH:USDso": MarketMeta("WETH:USDso", "0xa936da11B57b50A344e1293AAaE5232885ea2bDE", 18, 18, False),
+        "SOMI:USDso": MarketMeta("SOMI:USDso", "0xE2bEE2309Eec9C67754c306b5e070a158c99773A", 18, 18, True),
+        "USDC.e:USDso": MarketMeta("USDC.e:USDso", "0x7fF6542BAf5afD01AeAB8d5eED0F1598EBc33677", 6, 18, False),
+        "USDT:USDso": MarketMeta("USDT:USDso", "0x84E2e5D6D55Bd327BC9835441621d657C29826b4", 6, 18, False),
+        "WBTC:USDso": MarketMeta("WBTC:USDso", "0xdbe4760c5BB086aE15D2Bf8cC9B0CaF3A22f7902", 8, 18, False),
+        "WETH:USDso": MarketMeta("WETH:USDso", "0xC517171260D7968ae9e8fEc54F71372A7bFb65c6", 18, 18, False),
     },
     "testnet": {
-        "SOMI:USDso": MarketMeta("SOMI:USDso", "0x259fD6559214dd5aD3752322426eA9F9fABEFff4", 18, 18, True),
-        "WBTC:USDso": MarketMeta("WBTC:USDso", "0x3605f28aA7C50e7441211e77Cb0762d49539326C", 8, 18, False),
-        "WETH:USDso": MarketMeta("WETH:USDso", "0xD180195da5459C7a0DEA188ed61216ec43682b50", 18, 18, False),
+        "STT:USDso": MarketMeta("STT:USDso", "0xbE6c45bF96E1B4e5Ec4655BdaE0F23C0410DB35d", 18, 18, True),
+        "WBTC:USDso": MarketMeta("WBTC:USDso", "0xD61bb202984E4c02DD6dbF51489A7ec6144e7AA0", 8, 18, False),
+        "WETH:USDso": MarketMeta("WETH:USDso", "0xFd87D984Bcdd276C3C411C2590acB6a7fF8aB4fF", 18, 18, False),
     },
 }
+
+
+def default_spot_symbol(net: Network | None = None) -> str:
+    """The network's native-coin market: SOMI:USDso on mainnet, STT:USDso on the testnet."""
+    return f"{(net or get_network()).native_symbol}:USDso"

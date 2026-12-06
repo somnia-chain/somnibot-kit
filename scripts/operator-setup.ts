@@ -17,7 +17,7 @@
 // your bot with PRIVATE_KEY=<operator key> and OWNER_ADDRESS=<fund address>.
 import "dotenv/config";
 import { parseUnits } from "viem";
-import { createChainContext, Pool, MARKETS, setManualVaultMode, depositVault, grantOperator, isOperatorAuthorized, OPERATOR_SELECTOR } from "@somnibot-kit/core";
+import { createChainContext, closeMarkets, requireSpotMarket, Pool, setManualVaultMode, depositVault, grantOperator, isOperatorAuthorized, OPERATOR_SELECTOR } from "@somnibot-kit/core";
 
 async function main() {
   const operator = process.env.OPERATOR_ADDRESS as `0x${string}` | undefined;
@@ -25,8 +25,7 @@ async function main() {
 
   const fund = createChainContext(process.env.PRIVATE_KEY); // fund/owner key
   const symbol = process.env.OP_SYMBOL ?? "USDC.e:USDso";
-  const meta = MARKETS[fund.net.name][symbol];
-  if (!meta) throw new Error(`Unknown market "${symbol}" on ${fund.net.name}.`);
+  const meta = await requireSpotMarket(fund.markets, symbol);
   const p = await Pool.load(fund, symbol);
   const owner = fund.account.address;
   console.log(`owner(fund)=${owner} operator=${operator} pool=${symbol} (${fund.net.name})`);
@@ -43,6 +42,7 @@ async function main() {
   console.log("→ grantOperator (placeOrderFor + cancelOrderFor):", await grantOperator(fund, meta.pool, operator));
   const authed = await isOperatorAuthorized(fund.publicClient, meta.pool, owner, operator, OPERATOR_SELECTOR.placeOrderFor as `0x${string}`);
   console.log(`\n✓ operator authorized: ${authed}`);
+  await closeMarkets(fund.markets);
   console.log(`Now run your bot with:  PRIVATE_KEY=<operator key>  OWNER_ADDRESS=${owner}`);
   console.log(`Revoke later with grantOperator(..., false) or setOperatorApprovalForPool(..., false).`);
 }

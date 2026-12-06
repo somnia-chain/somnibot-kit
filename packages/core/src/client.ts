@@ -6,10 +6,15 @@
  * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// Chain clients. One place to build the viem public (read) and wallet (sign)
-// clients for the active network from a private key. Don't construct clients
-// elsewhere — pass this ChainContext around.
+// Chain clients. One place to build the markets SDK and the viem clients for
+// the active network from a private key. Don't construct clients elsewhere:
+// pass this ChainContext around.
+//
+// The SDK does market discovery, books, candles and own-account orders. The
+// viem clients do what the SDK does not: the `…For` writes of split-key
+// trading (operator.ts), ERC-20 and vault reads.
 
+import { SomniaMarkets } from "@somnia-chain/markets-sdk";
 import {
   createPublicClient,
   createWalletClient,
@@ -27,6 +32,12 @@ export interface ChainContext {
   publicClient: PublicClient;
   walletClient: WalletClient;
   /**
+   * The markets SDK on this network. With an owner set it is read-only for the
+   * owner's account (reads land on the account, writes go through the `…For`
+   * path); otherwise it signs with `account`.
+   */
+  markets: SomniaMarkets;
+  /**
    * Split-key / session-key mode. When set (via OWNER_ADDRESS), `account` is the
    * OPERATOR key and orders are placed on behalf of this owner via placeOrderFor.
    * The operator can never move funds. See docs/session-keys.md.
@@ -39,14 +50,46 @@ export function createChainContext(privateKey?: string): ChainContext {
   const key = privateKey ?? process.env.PRIVATE_KEY;
   if (!key) throw new Error("Set PRIVATE_KEY (env) or pass one to createChainContext().");
 
-  const account = privateKeyToAccount(key.startsWith("0x") ? (key as `0x${string}`) : (`0x${key}` as `0x${string}`));
+  const pk = key.startsWith("0x") ? (key as `0x${string}`) : (`0x${key}` as `0x${string}`);
+  const account = privateKeyToAccount(pk);
   const chain = toViemChain(net);
 
   const publicClient = createPublicClient({ chain, transport: http(net.rpcUrl) });
   const walletClient = createWalletClient({ account, chain, transport: http(net.rpcUrl) });
 
-  const ownerRaw = process.env.OWNER_ADDRESS;
+  const ownerRaw = process.env.OWNER_ADDRESS?.trim();
   const owner = ownerRaw ? (ownerRaw as `0x${string}`) : undefined;
 
-  return { net, account, publicClient, walletClient, owner };
+  const base = { chain, indexerUrl: net.indexerUrl, wsRpcUrl: net.wsRpcUrl, addresses: net.addresses };
+  const markets = owner ? new SomniaMarkets({ ...base, account: owner }) : new SomniaMarkets({ ...base, privateKey: pk });
+
+  return { net, account, publicClient, walletClient, markets, owner };
+}
+
+/**
+ * A read-only markets SDK on the active network, for scripts that need no key
+ * (market lists, books, candles).
+ */
+export function createReadOnlyMarkets(net: NetworkConfig = getNetwork()): SomniaMarkets {
+  return new SomniaMarkets({
+    chain: toViemChain(net),
+    indexerUrl: net.indexerUrl,
+    wsRpcUrl: net.wsRpcUrl,
+    addresses: net.addresses,
+  });
+}
+
+/**
+ * Close the SDK's chain socket so a script can exit. Strategies that end with
+ * process.exit need not call it; a one-shot script that returns does.
+ */
+export async function closeMarkets(markets: SomniaMarkets, timeoutMs = 3_000): Promise<void> {
+  try {
+    await Promise.race([
+      Promise.resolve((markets as { close?: () => unknown }).close?.()),
+      new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+    ]);
+  } catch {
+    // A close that fails is not worth failing a run over.
+  }
 }

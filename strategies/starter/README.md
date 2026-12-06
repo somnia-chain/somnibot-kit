@@ -40,7 +40,7 @@ for you.
 
 | Var | Default | Meaning |
 | --- | --- | --- |
-| `SYMBOL` | `SOMI:USDso` | market to trade |
+| `SYMBOL` | `STT:USDso` on the testnet, `SOMI:USDso` on mainnet | market to trade |
 | `STARTER_SPREAD_BPS` | `10` | total quoted spread (split around mid) |
 | `STARTER_SIZE_USDSO` | `20` | order size per side, in USDso notional |
 | `STARTER_TICK_MS` | `5000` | how often it re-evaluates |

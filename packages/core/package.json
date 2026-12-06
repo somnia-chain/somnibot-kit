@@ -1,26 +1,29 @@
 {
   "name": "@somnibot-kit/core",
   "version": "0.1.0",
-  "description": "Shared SomniaX client: auth, REST, WebSocket, order execution, gotcha guards, nonce manager.",
+  "description": "Shared SomniaX client: markets SDK wiring, order execution, gotcha guards, nonce manager.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": "./dist/index.js"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@somnia-chain/markets-sdk": "^0.34.0",
     "dotenv": "^16.4.5",
-    "viem": "^2.21.0",
-    "ws": "^8.18.0"
+    "viem": "^2.21.0"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
-    "@types/ws": "^8.5.10",
-    "typescript": "^5.5.0"
+    "typescript": "^5.5.0",
+    "vitest": "^2.1.6"
   }
 }

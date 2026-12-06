@@ -8,15 +8,15 @@ This page explains the choices so you can pick deliberately. Full protocol refer
 
 | Path | You call… | Signs/broadcasts | Good for |
 | --- | --- | --- | --- |
-| **Direct contract** | `placeOrder(...)` on the SpotPool, via viem/ethers/web3 | You | Lowest latency, full control. What `packages/core` uses. |
-| **HTTP-prepare** | `POST /v0/markets/{sym}/orders` → get an *unsigned* tx → sign & broadcast | You | Server builds current calldata for you (naturally survives contract upgrades). |
+| **Direct contract** | `placeOrder(...)` on the SpotPool, via viem/ethers/web3 | You | Lowest latency, full control. What `packages/core` uses for session-key (`placeOrderFor`) orders. |
+| **Markets SDK** | `trader.placeSpotOrder(...)` from [`@somnia-chain/markets-sdk`](https://www.npmjs.com/package/@somnia-chain/markets-sdk) | The SDK, with your key | The SDK builds current calldata for you, so it follows contract upgrades with an SDK update. |
 | **Official CLI** | shell out to the `dreamdex` Go CLI | The CLI | Quickest to prototype; ABI-break-proof. |
 
-`packages/core` uses the **direct-contract** path with the modern ABI, because it's the most
-transparent for teaching and the lowest latency for high-frequency strategies. If you'd rather
-have the server build the transaction, the `SomniaXRest.prepareOrder()` helper in
-[`packages/core/src/rest.ts`](../packages/core/src/rest.ts) returns the unsigned tx for you to
-sign.
+`packages/core` uses both. A bot that trades its own wallet places and cancels through the
+markets SDK (`Pool.place` calls `trader.placeSpotOrder`, after the kit's own pre-flight checks).
+A session-key bot trading on behalf of an owner uses the **direct-contract** path, because the
+SDK has no spot `placeOrderFor` yet; `execute.ts` builds that call with the modern ABI below.
+Market lists, order books and candles come from the SDK in both cases.
 
 ## The contract entry point (post-June-2026 upgrade)
 
@@ -70,14 +70,15 @@ Details: [app.somniax.io/docs → Functions → Auto-pull and auto-deliver](http
 
 ```
 packages/core        the SomniaX plumbing — import it, don't reinvent it
-  config/            networks, market addresses, the native SOMI sentinel
+  config/            networks (Somnia Tokyo mainnet and testnet), the native-coin sentinel
   gotchas.ts         pre-flight guards (the things that silently reject)
   quant.ts           tick/lot/decimal math in integer space
   contract.ts        modern ABI + event topics + read helpers
   execute.ts         the safe placeOrder lifecycle (guard→fund→sim→send→verify)
   pool.ts            ergonomic Pool handle used by the strategies
   nonce.ts           local nonce manager for high-throughput signing
-  rest.ts / ws.ts    HTTP (SIWE + prepare) and WebSocket clients
+  markets.ts         the network's spot markets, from the markets SDK
+  feed.ts            push feed of book and trade updates (SDK watchOrderBook / watchTrades)
 strategies/*         thin: just the signal + sizing logic on top of core
 ```
 

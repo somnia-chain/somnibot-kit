@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
 
-const { createChainContext, Pool, ORDER_TYPE } = await import("@somnibot-kit/core");
+const { createChainContext, closeMarkets, Pool, ORDER_TYPE } = await import("@somnibot-kit/core");
 
 async function main() {
   const ctx = createChainContext();
@@ -39,5 +39,6 @@ async function main() {
   console.log(`  gasUsed=${res.gasUsed}`);
   const baseAfter = await pool.walletBase();
   console.log(`  walletBase ${baseBefore} → ${baseAfter} (Δ ${(baseAfter - baseBefore).toFixed(6)})`);
+  await closeMarkets(ctx.markets);
 }
 main().catch((e) => { console.error(String(e).slice(0, 300)); process.exit(1); });

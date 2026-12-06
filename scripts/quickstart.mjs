@@ -84,10 +84,12 @@ async function main() {
     console.log(`Unknown strategy "${strategy}", using "starter".`);
     strategy = "starter";
   }
-  const netRaw = flags.network ?? (await ask("Network (testnet / mainnet)", "testnet"));
+  const netRaw = flags.network ?? (await ask("Network (testnet = Somnia Tokyo testnet / mainnet = Somnia Tokyo)", "testnet"));
   const net = String(netRaw).toLowerCase() === "mainnet" ? "mainnet" : "testnet";
   const { symbolVar, defaultSymbol } = STRATEGIES[strategy];
-  const symbol = flags.symbol ?? (await ask("Market symbol", defaultSymbol));
+  // The native-coin market is SOMI:USDso on mainnet and STT:USDso on the testnet.
+  const networkDefault = defaultSymbol === "SOMI:USDso" && net === "testnet" ? "STT:USDso" : defaultSymbol;
+  const symbol = flags.symbol ?? (await ask("Market symbol", networkDefault));
   rl?.close();
 
   // Throwaway key: lets dry-run derive an address and read the chain. NEVER fund it.

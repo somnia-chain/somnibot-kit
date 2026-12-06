@@ -6,7 +6,7 @@
  * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { loadEnv } from "@somnibot-kit/core";
+import { loadEnv, defaultSpotSymbol } from "@somnibot-kit/core";
 loadEnv();
 
 function num(key: string, fallback: number): number {
@@ -27,7 +27,7 @@ function bool(key: string, fallback: boolean): boolean {
 
 export const config = {
   /** Which market to trade. SOMI:USDso exists on both mainnet and testnet. */
-  symbol: str("SYMBOL", "SOMI:USDso"),
+  symbol: str("SYMBOL", defaultSpotSymbol()),
   /** Total quoted spread in bps (split half above / half below mid). */
   spreadBps: num("STARTER_SPREAD_BPS", 10),
   /** Order size per side, in quote (USDso) notional. */

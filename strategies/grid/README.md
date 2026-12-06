@@ -46,7 +46,7 @@ shows the current mid, the anchor, and both triggers, so you can tell "waiting" 
 
 | Env | Meaning |
 | --- | --- |
-| `GRID_SYMBOL` | Market (default `SOMI:USDso`). |
+| `GRID_SYMBOL` | Market (default the network's native market: `STT:USDso` on the testnet, `SOMI:USDso` on mainnet). |
 | `GRID_STEP_BPS` | Grid step / gross margin per round trip. |
 | `GRID_LOT_USDSO` | Size of each lot, in USDso. |
 | `GRID_MAX_INVENTORY_USDSO` | Stop opening new longs past this inventory. |

@@ -7,9 +7,11 @@
  */
 
 // Read-only setup check: prints your wallet address, gas + token balances, and
-// top of book for every market on the active network. Sends no transactions.
+// top of book for every spot market on the active network (listed by the
+// markets SDK). Sends no transactions.
 //
-//   NETWORK=testnet npx tsx scripts/doctor.ts
+//   NETWORK=testnet npx tsx scripts/doctor.ts   (Somnia Tokyo testnet)
+//   NETWORK=mainnet npx tsx scripts/doctor.ts   (Somnia Tokyo)
 //
 import { config as dotenv } from "dotenv";
 import path from "node:path";
@@ -17,7 +19,7 @@ import { fileURLToPath } from "node:url";
 
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
 
-const { createChainContext, Pool, MARKETS, ERC20_ABI, NATIVE_SENTINEL, formatUnits } = await import("@somnibot-kit/core").then(async (m) => ({
+const { createChainContext, closeMarkets, spotMarkets, Pool, ERC20_ABI, formatUnits } = await import("@somnibot-kit/core").then(async (m) => ({
   ...m,
   formatUnits: (await import("viem")).formatUnits,
 }));
@@ -29,7 +31,7 @@ async function main(): Promise<void> {
   console.log(`wallet  : ${ctx.account.address}`);
   console.log(`gas     : ${formatUnits(native, 18)} ${ctx.net.nativeSymbol}\n`);
 
-  for (const symbol of Object.keys(MARKETS[ctx.net.name])) {
+  for (const { symbol } of await spotMarkets(ctx.markets)) {
     try {
       const pool = await Pool.load(ctx, symbol);
       const { bestBid, bestAsk } = await pool.topOfBook();
@@ -55,6 +57,7 @@ async function main(): Promise<void> {
     }
   }
   console.log();
+  await closeMarkets(ctx.markets);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

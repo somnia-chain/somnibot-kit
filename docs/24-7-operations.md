@@ -4,17 +4,11 @@ A strategy that's correct for one order still has to survive days of unattended 
 are the operational patterns the top competition bots converged on — most are implemented in
 [`packages/core`](../packages/core), and this page explains them so you can tune or reimplement.
 
-## Auth: keep the JWT fresh
+## Auth: there is none to refresh
 
-The HTTP API uses a JWT (obtained via SIWE) that expires. A long-running bot must refresh it
-*before* it lapses, or a request will 401 mid-trade.
-
-- Cache the token and refresh a few minutes early — don't wait for expiry.
-- Re-login on a `401`/`403` as a fallback.
-
-Core: `SomniaXRest.ensureAuth()` refreshes 3 minutes before `expiresAt`. If you only place orders
-via the direct-contract path (like the example strategies), you don't need the JWT at all — you
-sign transactions directly.
+On Somnia Tokyo the kit has no API session: it reads markets through the markets SDK and signs
+transactions directly, so there is no token to expire mid-trade. (The old REST API's SIWE login
+and JWT went with it.)
 
 ## Nonces: the difference between 1 order/5s and many/second
 

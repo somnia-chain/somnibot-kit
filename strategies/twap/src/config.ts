@@ -6,7 +6,7 @@
  * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { loadEnv } from "@somnibot-kit/core";
+import { loadEnv, defaultSpotSymbol } from "@somnibot-kit/core";
 loadEnv();
 
 function num(key: string, fallback: number): number {
@@ -26,7 +26,7 @@ function bool(key: string, fallback: boolean): boolean {
 }
 
 export const config = {
-  symbol: str("TWAP_SYMBOL", "SOMI:USDso"),
+  symbol: str("TWAP_SYMBOL", defaultSpotSymbol()),
   /** "buy" to accumulate base, "sell" to distribute it. */
   side: (str("TWAP_SIDE", "buy").toLowerCase() === "sell" ? "sell" : "buy") as "buy" | "sell",
   /** Total quote (USDso) notional to execute across the whole schedule. */

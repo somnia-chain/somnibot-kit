@@ -103,8 +103,8 @@ cp .env.example .env
 python -m bot
 ```
 
-Start on **Shannon testnet** (`NETWORK=testnet`, chain `50312`) with small size before you touch
-mainnet (`5031`). Get testnet funds at [testnet.somnia.network](https://testnet.somnia.network).
+Start on the **Somnia Tokyo testnet** (`NETWORK=testnet`, chain `50383`) with small size before
+you touch Somnia Tokyo mainnet (`NETWORK=mainnet`, chain `50321`).
 New to all this? Read [docs/getting-started.md](docs/getting-started.md) end to end.
 
 **Deploy on Railway (24/7 worker, no local Node):** see [docs/railway.md](docs/railway.md).
@@ -120,15 +120,22 @@ Small read-only / cleanup utilities in [`scripts/`](scripts) (run with `npx tsx 
 
 ## Networks
 
-| | Mainnet | Shannon testnet |
-| --- | --- | --- |
-| Chain ID | `5031` | `50312` |
-| RPC | `https://api.infra.mainnet.somnia.network` | `https://dream-rpc.somnia.network` |
-| REST API | `https://api.dreamdex.io/v0` | `https://stg.api.dreamdex.io/v0` |
-| WebSocket | `wss://api.dreamdex.io/v0/ws/public` | `wss://stg.api.dreamdex.io/v0/ws/public` |
+SomniaX trades on Somnia Tokyo. `NETWORK` picks one of its two networks:
 
-Contract addresses are in [`packages/core`](packages/core) and always re-fetchable at runtime
-from `GET /v0/markets` — never hard-code them in your own strategy.
+| | `NETWORK=mainnet` (Somnia Tokyo) | `NETWORK=testnet` (Somnia Tokyo testnet) |
+| --- | --- | --- |
+| Chain ID | `50321` | `50383` |
+| Native coin | SOMI | STT |
+| RPC | `https://api.tokyo.infra.mainnet.somnia.network` | `https://api.hideki2.infra.testnet.somnia.network` |
+| Markets indexer | `https://tokyo-prd.smk.somnia.host/v1/graphql` | `https://hideki-dev.smk.somnia.host/v1/graphql` |
+| Explorer | [explorer.somnia.network/tokyo](https://explorer.somnia.network/tokyo) | [explorer.testnet.somnia.network/tokyo](https://explorer.testnet.somnia.network/tokyo) |
+
+Market lists, order books and candles come from
+[`@somnia-chain/markets-sdk`](https://www.npmjs.com/package/@somnia-chain/markets-sdk), which reads
+the chain and the indexer; there is no separate REST API. The core looks pool addresses up in
+that market list at runtime, so don't hard-code them in your own strategy;
+`npx tsx scripts/doctor.ts` lists the network's markets.
+`RPC_URL`, `WS_RPC_URL` and `INDEXER_URL` override the defaults.
 
 ## License & disclaimer
 

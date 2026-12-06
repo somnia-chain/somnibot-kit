@@ -9,7 +9,7 @@
 import {
   createChainContext,
   Pool,
-  SomniaXWs,
+  BookFeed,
   ORDER_TYPE,
   shiftBps,
   ERC20_ABI,
@@ -53,7 +53,7 @@ async function walletQuote(ctx: ChainContext, pool: Pool): Promise<number> {
 export class Orchestrator {
   private ctx!: ChainContext;
   private pool!: Pool;
-  private ws?: SomniaXWs;
+  private ws?: BookFeed;
   private strategies: Strategy[] = [];
   private mids: number[] = [];
   private position?: Position;
@@ -82,7 +82,7 @@ export class Orchestrator {
 
     await this.initStrategies(this.ctx.account.address);
 
-    this.ws = new SomniaXWs(this.ctx.net, (msg) => {
+    this.ws = new BookFeed(this.ctx, (msg) => {
       void this.onWs(msg);
     });
     this.ws.subscribeOrderbook([config.symbol]);

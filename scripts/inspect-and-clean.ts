@@ -14,11 +14,11 @@ import { fileURLToPath } from "node:url";
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
 
 const core = await import("@somnibot-kit/core");
-const { createChainContext, Pool, SPOT_POOL_ABI } = core;
+const { createChainContext, closeMarkets, defaultSpotSymbol, Pool } = core;
 
 async function main() {
   const ctx = createChainContext();
-  const symbol = process.env.SYMBOL ?? "SOMI:USDso";
+  const symbol = process.env.SYMBOL ?? defaultSpotSymbol();
   const pool = await Pool.load(ctx, symbol);
 
   const ids = await pool.openOrderIds();
@@ -45,5 +45,6 @@ async function main() {
       console.log("revert reason:", (e as Error).message.split("\n").slice(0, 4).join(" | "));
     }
   }
+  await closeMarkets(ctx.markets);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -67,16 +67,25 @@ export interface ExecCtx {
   account: Account;
 }
 
-export async function placeOrder(ctx: ExecCtx, p: PlaceOrderParams): Promise<PlaceOrderResult> {
-  const orderType = p.orderType ?? ORDER_TYPE.ImmediateOrCancel;
-
-  // 1. Guards.
+/**
+ * The checks every order passes before it is sent, on any path: a stale expiry,
+ * a zero price, a price off the tick, a size under the minimum or off the lot.
+ * Each one is a revert on-chain, so they are caught here with a readable error.
+ */
+export function assertPlaceable(p: PlaceOrderParams): void {
   assertExpireNs(p.expireTimestampNs);
   assertPriceRawNonZero(p.priceRaw);
   assertPriceMultipleOfTick(p.priceRaw, p.tickRaw);
   assertQtyAboveMin(p.quantityRaw, p.minQtyRaw);
   assertQtyMultipleOfLot(p.quantityRaw, p.lotRaw);
   assertBuilderDisabled(zeroAddress, 0n);
+}
+
+export async function placeOrder(ctx: ExecCtx, p: PlaceOrderParams): Promise<PlaceOrderResult> {
+  const orderType = p.orderType ?? ORDER_TYPE.ImmediateOrCancel;
+
+  // 1. Guards.
+  assertPlaceable(p);
 
   const args = [
     p.isBid,
@@ -159,12 +168,7 @@ export async function placeOrder(ctx: ExecCtx, p: PlaceOrderParams): Promise<Pla
  */
 export async function placeOrderFor(ctx: ExecCtx, p: PlaceOrderParams, owner: `0x${string}`): Promise<PlaceOrderResult> {
   const orderType = p.orderType ?? ORDER_TYPE.ImmediateOrCancel;
-  assertExpireNs(p.expireTimestampNs);
-  assertPriceRawNonZero(p.priceRaw);
-  assertPriceMultipleOfTick(p.priceRaw, p.tickRaw);
-  assertQtyAboveMin(p.quantityRaw, p.minQtyRaw);
-  assertQtyMultipleOfLot(p.quantityRaw, p.lotRaw);
-  assertBuilderDisabled(zeroAddress, 0n);
+  assertPlaceable(p);
 
   const args = [
     owner, p.isBid, p.userData ?? 0n, p.priceRaw, p.quantityRaw, p.expireTimestampNs,

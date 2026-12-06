@@ -13,7 +13,7 @@
 //   load market → subscribe to the book over WS → requote on updates (with an
 //   interval fallback) → cancel everything cleanly on shutdown.
 
-import { createChainContext, Pool, SomniaXWs } from "@somnibot-kit/core";
+import { createChainContext, Pool, BookFeed } from "@somnibot-kit/core";
 import { config } from "./config.js";
 import { MarketMaker } from "./strategy.js";
 
@@ -33,12 +33,12 @@ async function main(): Promise<void> {
   const mm = new MarketMaker(pool, config, log);
 
   // WS-driven requoting, with a poll-interval fallback for quiet books.
-  const ws = new SomniaXWs(
-    ctx.net,
+  const ws = new BookFeed(
+    ctx,
     (msg) => {
       if (msg.channel === "orderbook") mm.onBook().catch((e) => log("onBook error", (e as Error).message));
     },
-    () => log("ws connected — subscriptions (re)sent"),
+    () => log("book feed connected"),
   );
   ws.connect();
   ws.subscribeOrderbook([config.symbol]);

@@ -10,7 +10,7 @@
 // until Ctrl-C. WS-driven requotes with a poll-interval fallback; refill only
 // runs on start + poll ticks (cooldown-gated), never on every book update.
 
-import { createChainContext, Pool, SomniaXWs } from "@somnibot-kit/core";
+import { createChainContext, Pool, BookFeed } from "@somnibot-kit/core";
 import { config } from "./config.js";
 import { TreasuryBot } from "./strategy.js";
 import { createRefillState, maybeRefillUsDso } from "./refill.js";
@@ -45,12 +45,12 @@ async function main(): Promise<void> {
     }).catch((e) => log("refill error", (e as Error).message));
 
   // WS-driven requoting, with a poll-interval fallback for quiet books.
-  const ws = new SomniaXWs(
-    ctx.net,
+  const ws = new BookFeed(
+    ctx,
     (msg) => {
       if (msg.channel === "orderbook") bot.onBook().catch((e) => log("onBook error", (e as Error).message));
     },
-    () => log("ws connected — subscriptions (re)sent"),
+    () => log("book feed connected"),
   );
   ws.connect();
   ws.subscribeOrderbook([config.symbol]);
