@@ -18,6 +18,10 @@ import { SOMNIA_HIDEKI_TESTNET_ADDRESSES, SOMNIA_TOKYO_ADDRESSES } from "@somnia
 import { hidekiTestnet, somniaTokyo } from "@somnia-chain/markets-sdk/chains";
 import { defineChain, type Chain } from "viem";
 
+/** The SDK chain's own endpoints: the defaults unless RPC_URL / WS_RPC_URL say otherwise. */
+const sdkHttp = (chain: Chain): string => chain.rpcUrls.default.http[0]!;
+const sdkWs = (chain: Chain): string => chain.rpcUrls.default.webSocket![0]!;
+
 export type NetworkName = "mainnet" | "testnet";
 
 /** The SDK's deployment address set for a network. */
@@ -46,8 +50,8 @@ export const NETWORKS: Record<NetworkName, NetworkConfig> = {
     name: "mainnet",
     chainId: 50321,
     nativeSymbol: "SOMI",
-    rpcUrl: process.env.RPC_URL ?? "https://api.tokyo.infra.mainnet.somnia.network",
-    wsRpcUrl: process.env.WS_RPC_URL ?? "wss://api.tokyo.infra.mainnet.somnia.network/ws",
+    rpcUrl: process.env.RPC_URL || sdkHttp(somniaTokyo),
+    wsRpcUrl: process.env.WS_RPC_URL || sdkWs(somniaTokyo),
     indexerUrl: process.env.INDEXER_URL ?? "https://tokyo-prd.smk.somnia.host/v1/graphql",
     explorer: "https://explorer.somnia.network/tokyo",
     operatorRegistry: SOMNIA_TOKYO_ADDRESSES.operatorPermissionsRegistry as `0x${string}`,
@@ -58,8 +62,8 @@ export const NETWORKS: Record<NetworkName, NetworkConfig> = {
     name: "testnet",
     chainId: 50383,
     nativeSymbol: "STT",
-    rpcUrl: process.env.RPC_URL ?? "https://api.hideki2.infra.testnet.somnia.network",
-    wsRpcUrl: process.env.WS_RPC_URL ?? "wss://api.hideki2.infra.testnet.somnia.network/ws",
+    rpcUrl: process.env.RPC_URL || sdkHttp(hidekiTestnet),
+    wsRpcUrl: process.env.WS_RPC_URL || sdkWs(hidekiTestnet),
     indexerUrl: process.env.INDEXER_URL ?? "https://hideki-dev.smk.somnia.host/v1/graphql",
     explorer: "https://explorer.testnet.somnia.network/tokyo",
     // The SDK's testnet set does not carry the registry; the spot pools name it
@@ -103,15 +107,29 @@ export function defaultSpotSymbol(net: NetworkConfig = getNetwork()): string {
 }
 
 /**
- * A viem chain for the active network: the SDK's definition with this config's
- * RPC endpoints, so an RPC_URL or WS_RPC_URL override reaches every client.
+ * A viem chain for the network, for the kit's clients and the markets SDK.
+ *
+ * On the default endpoints it is the SDK's own chain, whose `send` and
+ * `session` routes take the SDK's transactions straight to a validator. With
+ * RPC_URL and WS_RPC_URL set (a fork, a private node) those routes are left
+ * out, so every request, sends included, goes to the configured endpoint and
+ * nothing reaches the public network. Setting only one of the two is refused:
+ * the SDK would read and send over the public socket while the kit's own
+ * clients used the override.
  */
 export function toViemChain(net: NetworkConfig): Chain {
+  const customHttp = net.rpcUrl !== sdkHttp(net.sdkChain);
+  const customWs = net.wsRpcUrl !== sdkWs(net.sdkChain);
+  if (!customHttp && !customWs) return net.sdkChain;
+  if (customHttp !== customWs) {
+    throw new Error(
+      `Set RPC_URL and WS_RPC_URL together (now ${customHttp ? "only RPC_URL" : "only WS_RPC_URL"} is set): ` +
+        "the markets SDK reads and sends over WS_RPC_URL, the kit's own clients over RPC_URL, and both " +
+        "must name the same node.",
+    );
+  }
   return defineChain({
     ...net.sdkChain,
-    rpcUrls: {
-      ...net.sdkChain.rpcUrls,
-      default: { http: [net.rpcUrl], webSocket: [net.wsRpcUrl] },
-    },
+    rpcUrls: { default: { http: [net.rpcUrl], webSocket: [net.wsRpcUrl] } },
   });
 }

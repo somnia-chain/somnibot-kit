@@ -20,7 +20,7 @@ so build as you would for any EVM chain and just point it at the right network.
 | **Mainnet** | `5031` | `https://api.infra.mainnet.somnia.network` | `https://explorer.somnia.network` |
 | **Shannon Testnet** | `50312` | `https://dream-rpc.somnia.network` | `https://shannon-explorer.somnia.network` |
 | **Somnia Tokyo** | `50321` | `https://api.tokyo.infra.mainnet.somnia.network` | `https://explorer.somnia.network/tokyo` |
-| **Somnia Tokyo Testnet** | `50383` | `https://api.hideki2.infra.testnet.somnia.network` | `https://explorer.testnet.somnia.network/tokyo` |
+| **Somnia Tokyo Testnet** | `50383` | `https://api.hideki.infra.testnet.somnia.network` | `https://explorer.testnet.somnia.network/tokyo` |
 
 **SomniaX (spot and perps) trades on Somnia Tokyo**, and the bots in this repo use
 it: `NETWORK=mainnet` is Somnia Tokyo and `NETWORK=testnet` the Somnia Tokyo

@@ -96,7 +96,7 @@ Canonical defaults for Railway live in [`.env.railway`](../.env.railway) (commit
 
 Railway injects variables into the process; strategies read them via `@somnibot-kit/core` env loading (no `.env` file required in the container).
 
-Optional overrides: `RPC_URL`, `WS_RPC_URL`, `INDEXER_URL`, `OWNER_ADDRESS` (session-key mode). See root [`.env.example`](../.env.example).
+Optional overrides: `RPC_URL` and `WS_RPC_URL` (set both or neither), `INDEXER_URL`, `OWNER_ADDRESS` (session-key mode). See root [`.env.example`](../.env.example).
 
 ---
 

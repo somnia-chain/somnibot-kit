@@ -51,10 +51,23 @@ describe("network config", () => {
     expect(defaultSpotSymbol()).toBe("STT:USDso");
   });
 
-  it("puts the configured RPC endpoints on the viem chain", () => {
-    const chain = toViemChain(NETWORKS.testnet);
-    expect(chain.id).toBe(50383);
-    expect(chain.rpcUrls.default.http).toEqual([NETWORKS.testnet.rpcUrl]);
-    expect(chain.rpcUrls.default.webSocket).toEqual([NETWORKS.testnet.wsRpcUrl]);
+  it("keeps the SDK's chain, send routes included, on the default endpoints", () => {
+    const chain = toViemChain(NETWORKS.mainnet);
+    expect(chain).toBe(NETWORKS.mainnet.sdkChain);
+    expect(chain.rpcUrls.send).toBeDefined();
+  });
+
+  it("sends nothing to the public network when both endpoints are overridden", () => {
+    const fork = { ...NETWORKS.mainnet, rpcUrl: "http://127.0.0.1:8545", wsRpcUrl: "ws://127.0.0.1:8545" };
+    const chain = toViemChain(fork);
+    expect(chain.id).toBe(50321);
+    expect(Object.keys(chain.rpcUrls)).toEqual(["default"]);
+    expect(chain.rpcUrls.default.http).toEqual(["http://127.0.0.1:8545"]);
+    expect(chain.rpcUrls.default.webSocket).toEqual(["ws://127.0.0.1:8545"]);
+  });
+
+  it("refuses an override of only one endpoint", () => {
+    expect(() => toViemChain({ ...NETWORKS.testnet, rpcUrl: "http://127.0.0.1:8545" })).toThrow(/only RPC_URL/);
+    expect(() => toViemChain({ ...NETWORKS.testnet, wsRpcUrl: "ws://127.0.0.1:8545" })).toThrow(/only WS_RPC_URL/);
   });
 });

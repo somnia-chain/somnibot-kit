@@ -126,7 +126,7 @@ SomniaX trades on Somnia Tokyo. `NETWORK` picks one of its two networks:
 | --- | --- | --- |
 | Chain ID | `50321` | `50383` |
 | Native coin | SOMI | STT |
-| RPC | `https://api.tokyo.infra.mainnet.somnia.network` | `https://api.hideki2.infra.testnet.somnia.network` |
+| RPC | `https://api.tokyo.infra.mainnet.somnia.network` | `https://api.hideki.infra.testnet.somnia.network` |
 | Markets indexer | `https://tokyo-prd.smk.somnia.host/v1/graphql` | `https://hideki-dev.smk.somnia.host/v1/graphql` |
 | Explorer | [explorer.somnia.network/tokyo](https://explorer.somnia.network/tokyo) | [explorer.testnet.somnia.network/tokyo](https://explorer.testnet.somnia.network/tokyo) |
 
@@ -135,7 +135,8 @@ Market lists, order books and candles come from
 the chain and the indexer; there is no separate REST API. The core looks pool addresses up in
 that market list at runtime, so don't hard-code them in your own strategy;
 `npx tsx scripts/doctor.ts` lists the network's markets.
-`RPC_URL`, `WS_RPC_URL` and `INDEXER_URL` override the defaults.
+`RPC_URL`, `WS_RPC_URL` and `INDEXER_URL` override the defaults; set the first two together, and
+the bot sends every transaction to that node instead of the public network.
 
 ## License & disclaimer
 

@@ -42,7 +42,7 @@ NETWORKS: dict[str, Network] = {
         name="testnet",
         chain_id=50383,
         native_symbol="STT",
-        rpc_url=os.environ.get("RPC_URL", "https://api.hideki2.infra.testnet.somnia.network"),
+        rpc_url=os.environ.get("RPC_URL", "https://api.hideki.infra.testnet.somnia.network"),
     ),
 }
 
