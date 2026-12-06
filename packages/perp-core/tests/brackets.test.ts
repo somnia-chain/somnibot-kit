@@ -50,17 +50,24 @@ describe("exitReached", () => {
 });
 
 describe("legHeld", () => {
-  it("counts a fresh leg the indexer has not listed yet as holding", () => {
-    expect(legHeld("7", new Set(), new Set())).toBe(true);
+  const within = { armedAt: 0, now: 30_000, ms: 60_000 };
+  const after = { armedAt: 0, now: 61_000, ms: 60_000 };
+
+  it("counts a fresh leg the indexer has not listed yet as holding, within the grace period", () => {
+    expect(legHeld("7", new Set(), new Set(), within)).toBe(true);
+  });
+
+  it("stops counting a leg that was never listed once the grace period ends", () => {
+    expect(legHeld("7", new Set(), new Set(), after)).toBe(false);
   });
 
   it("stops holding once a leg that was seen is gone, so the bot takes over that level", () => {
     const seen = new Set<string>();
-    expect(legHeld("7", new Set(["7", "8"]), seen)).toBe(true);
-    expect(legHeld("7", new Set(["8"]), seen)).toBe(false);
+    expect(legHeld("7", new Set(["7", "8"]), seen, within)).toBe(true);
+    expect(legHeld("7", new Set(["8"]), seen, within)).toBe(false);
   });
 
   it("holds nothing without an id", () => {
-    expect(legHeld(undefined, new Set(["7"]), new Set())).toBe(false);
+    expect(legHeld(undefined, new Set(["7"]), new Set(), within)).toBe(false);
   });
 });

@@ -235,7 +235,7 @@ export async function closePosition(
   ctx: WriteCtx,
   market: PerpMarket,
   account: `0x${string}`,
-  opts: { fraction?: number; label?: string } = {},
+  opts: { fraction?: number; label?: string; expectSide?: Side } = {},
 ): Promise<PlaceResult> {
   // Read the book first and size the close last. An ordinary perp order has no
   // reduce-only flag (only stop orders carry that intent), so a close sized
@@ -243,6 +243,12 @@ export async function closePosition(
   // The position and the size are read again right before the send.
   const before = await positionIn(ctx.exchange, market);
   if (!before) return { sent: false, filled: 0n };
+  // A caller that decided to close a long does not close a short that took
+  // its place since.
+  if (opts.expectSide && before.side !== opts.expectSide) {
+    console.log(`close skipped: the position is ${before.side}, not the ${opts.expectSide} this close was decided for`);
+    return { sent: false, filled: 0n };
+  }
 
   // Reducing a long means selling, and the reverse. Reducing orders are accepted
   // even while a market is un-priceable, which is what makes the exit reachable

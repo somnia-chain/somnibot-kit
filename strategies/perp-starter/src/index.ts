@@ -65,6 +65,9 @@ const NOTIONAL = envNum("PERP_NOTIONAL_USDSO", 50);
 const TAKE_PROFIT_PCT = envNum("PERP_TAKE_PROFIT_PCT", 2);
 const STOP_LOSS_PCT = envNum("PERP_STOP_LOSS_PCT", 1);
 const TICK_MS = envNum("PERP_TICK_MS", 10_000);
+// How long a freshly armed stop may stay unlisted by the indexer before the
+// bot stops counting it as armed and watches that level itself.
+const LISTING_GRACE_MS = 60_000;
 
 async function main(): Promise<void> {
   const ctx = createExchange({ withSigner: process.env.DRY_RUN === "false" });
@@ -253,13 +256,9 @@ async function main(): Promise<void> {
     }
   }
   if (me && !ctx.config.dryRun && !held) {
+    // This run has armed nothing yet, so any stop left in this market is the
+    // account's and stays.
     console.log(`no position open on ${market.display}, so there is nothing to manage`);
-    if (!watchedExits) {
-      // A bracket armed for a position closed by hand keeps its SOMI locked.
-      // A trading key cannot cancel the account's stops, so it leaves them.
-      const stops = await pendingStops(ctx.exchange, market, me);
-      await cancelStops(ctx, market, stops.map((s) => s.orderIdRaw));
-    }
     await shutdown(ctx);
     return;
   }
@@ -309,11 +308,12 @@ async function main(): Promise<void> {
   const due = nowMark === undefined ? undefined : exitReached({ mark: raw(nowMark), position: side, takeProfit, stopLoss });
 
   let bracket: BracketResult = { sent: false };
+  let armedAt = 0;
   if (due) {
     console.log(`${ctx.config.dryRun ? "[dry-run] would close" : "closing"}: the mark is already past the ${due} at ${px(due === "take-profit" ? takeProfit : stopLoss)}`);
     if (!ctx.config.dryRun && me) {
       try {
-        await closePosition(ctx, market, me, { label: due });
+        await closePosition(ctx, market, me, { label: due, expectSide: side });
       } catch (err) {
         console.log(`startup close failed: ${err instanceof Error ? err.message : String(err)}`);
       }
@@ -323,6 +323,7 @@ async function main(): Promise<void> {
   } else if (registry) {
     try {
       bracket = await armBracket({ ctx, market, position: side, takeProfit, stopLoss });
+      armedAt = Date.now();
     } catch (err) {
       console.log(`could not arm the bracket: ${err instanceof Error ? err.message : String(err)}; watching the exits instead`);
     }
@@ -368,14 +369,23 @@ async function main(): Promise<void> {
         }
         break;
       }
+      const grace = { armedAt, now: Date.now(), ms: LISTING_GRACE_MS };
       const pending = bracket.sent
         ? new Set((await pendingStops(ctx.exchange, fresh, me)).map((s) => BigInt(s.orderIdRaw).toString()))
         : new Set<string>();
       const held = {
-        "take-profit": bracket.sent && legHeld(legIds.takeProfit, pending, seen),
-        "stop-loss": bracket.sent && legHeld(legIds.stopLoss, pending, seen),
+        "take-profit": bracket.sent && legHeld(legIds.takeProfit, pending, seen, grace),
+        "stop-loss": bracket.sent && legHeld(legIds.stopLoss, pending, seen, grace),
       };
       guarding = !held["take-profit"] || !held["stop-loss"];
+      // This run manages the position it opened or found at startup. One that
+      // now points the other way replaced it, and its exits are the account's.
+      if (position.side !== side) {
+        console.log(`the position is now ${position.side}, not the ${side} this run manages; leaving it to the account`);
+        const mine = await ownPending(fresh);
+        if (mine.length > 0) await cancelStops(ctx, fresh, mine.map((s) => s.orderIdRaw));
+        break;
+      }
       const live = await liveMark(ctx.exchange, fresh);
       const cover =
         held["take-profit"] && held["stop-loss"]
@@ -393,7 +403,7 @@ async function main(): Promise<void> {
       const reached = live !== undefined ? exitReached({ mark: raw(live), position: side, takeProfit, stopLoss }) : undefined;
       const hit = reached && !held[reached] ? reached : undefined;
       if (hit) {
-        await closePosition(ctx, fresh, me, { label: hit });
+        await closePosition(ctx, fresh, me, { label: hit, expectSide: side });
         exited = true;
       }
     } catch (err) {

@@ -88,19 +88,26 @@ export function exitReached(args: {
 /**
  * Whether one leg of the bot's own bracket still holds its level.
  *
- * A leg holds while it is pending, and also before it has ever been seen
- * pending: the indexer can lag a fresh bracket, and a leg not yet listed is
- * not a cancelled one. Once seen and then gone, cancelled by hand or fired,
- * it holds nothing and the bot watches that level itself. `seen` carries the
+ * A leg holds while it is pending. A leg the indexer has not listed yet holds
+ * only for a grace period after arming: long enough for a fresh bracket to be
+ * indexed, not so long that a leg cancelled before its first listing is taken
+ * as armed forever. Once seen and then gone, cancelled by hand or fired, it
+ * holds nothing and the bot watches that level itself. `seen` carries the
  * sightings from one call to the next.
  */
-export function legHeld(id: string | undefined, pending: ReadonlySet<string>, seen: Set<string>): boolean {
+export function legHeld(
+  id: string | undefined,
+  pending: ReadonlySet<string>,
+  seen: Set<string>,
+  grace: { armedAt: number; now: number; ms: number },
+): boolean {
   if (id === undefined) return false;
   if (pending.has(id)) {
     seen.add(id);
     return true;
   }
-  return !seen.has(id);
+  if (seen.has(id)) return false;
+  return grace.now - grace.armedAt < grace.ms;
 }
 
 export interface BracketResult {
