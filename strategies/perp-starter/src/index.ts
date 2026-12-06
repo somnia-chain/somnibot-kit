@@ -343,10 +343,49 @@ async function main(): Promise<void> {
   // the registry so a fresh leg counts at once and a cancelled one stops
   // counting at once.
   const own = { "take-profit": bracket.takeProfitId, "stop-loss": bracket.stopLossId };
-  const ownLive = async (m: typeof market) =>
-    (await Promise.all(
-      Object.values(own).map(async (id) => ((await stopLive(ctx.exchange, m, id)) ? id : undefined)),
-    )).filter((id): id is bigint => id !== undefined);
+  const msg = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+  /**
+   * Whether one leg of the bot's own bracket still holds its level. A leg that
+   * cannot be read counts as armed, so the bot never closes on a level that may
+   * still be covered, and a failed read on one leg does not stop the other
+   * leg's level from being watched.
+   */
+  const legArmed = async (m: typeof market, id: bigint | undefined): Promise<boolean> => {
+    if (!bracket.sent || id === undefined) return false;
+    try {
+      return await stopLive(ctx.exchange, m, id);
+    } catch (err) {
+      console.log(`could not read stop #${id}, counting it as armed: ${msg(err)}`);
+      return true;
+    }
+  };
+
+  /**
+   * Cancel what is left of the bot's own bracket, one leg at a time so a leg
+   * that went away in between cannot reject the other's cancel, then check.
+   * True only when every leg is confirmed gone.
+   */
+  const removeOwnBracket = async (m: typeof market): Promise<boolean> => {
+    const ids = Object.values(own).filter((id): id is bigint => id !== undefined);
+    for (const id of ids) {
+      if (!(await legArmed(m, id))) continue;
+      try {
+        await cancelStops(ctx, m, [id]);
+      } catch (err) {
+        console.log(`could not cancel stop #${id}: ${msg(err)}`);
+      }
+    }
+    const left: bigint[] = [];
+    for (const id of ids) if (await legArmed(m, id)) left.push(id);
+    if (left.length > 0) {
+      console.log(`stop(s) ${left.map((id) => `#${id}`).join(", ")} of the bot's bracket may still be armed: cancel them in the app`);
+    }
+    return left.length === 0;
+  };
+  // Set when the bot could not confirm its own bracket is gone, so the run ends
+  // with a failure code instead of reporting a clean exit.
+  let bracketLeft = false;
   // The bot watches every level its own bracket does not hold: all of them
   // without a bracket, and a leg once it is cancelled.
   let guarding = !bracket.sent;
@@ -366,27 +405,23 @@ async function main(): Promise<void> {
       const fresh = await requireMarket(ctx.exchange, market.symbol, { reload: true, includeHalted: true });
       const position = await positionIn(ctx.exchange, fresh);
       if (!position) {
-        const mine = await ownLive(fresh);
-        if (mine.length > 0) {
-          console.log("position is closed; cancelling what is left of the bot's bracket");
-          await cancelStops(ctx, fresh, mine);
-        } else {
-          console.log("position is closed");
-        }
+        console.log("position is closed");
+        if (bracket.sent && !(await removeOwnBracket(fresh))) bracketLeft = true;
         break;
       }
       const held = {
-        "take-profit": bracket.sent && (await stopLive(ctx.exchange, fresh, own["take-profit"])),
-        "stop-loss": bracket.sent && (await stopLive(ctx.exchange, fresh, own["stop-loss"])),
+        "take-profit": await legArmed(fresh, own["take-profit"]),
+        "stop-loss": await legArmed(fresh, own["stop-loss"]),
       };
       guarding = !held["take-profit"] || !held["stop-loss"];
       // This run manages the position it opened or found at startup. One that
       // now points the other way replaced it, and its exits are the account's.
       if (position.side !== side) {
+        // The handoff is final: the loop ends here even if the cleanup fails, so
+        // the old plan never acts on the account's position again.
         console.log(`the position is now ${position.side}, not the ${side} this run manages; leaving it to the account`);
         flipped = true;
-        const mine = await ownLive(fresh);
-        if (mine.length > 0) await cancelStops(ctx, fresh, mine);
+        if (bracket.sent && !(await removeOwnBracket(fresh))) bracketLeft = true;
         break;
       }
       const live = await liveMark(ctx.exchange, fresh);
@@ -421,11 +456,7 @@ async function main(): Promise<void> {
       // The bracket this run armed goes with it, so its SOMI is not left locked
       // behind a bot that is no longer managing the position. Stops that are
       // not the bot's own stay.
-      try {
-        await cancelStops(ctx, market, await ownLive(market));
-      } catch (err) {
-        console.log(`could not cancel the bot's bracket: ${err instanceof Error ? err.message : String(err)}`);
-      }
+      if (!(await removeOwnBracket(market))) bracketLeft = true;
     }
     if (process.env.PERP_FLATTEN_ON_EXIT === "true" && flipped) {
       console.log("not flattening: the open position is the account's, not the one this run managed");
@@ -439,6 +470,7 @@ async function main(): Promise<void> {
   }
 
   console.log(bracket.sent || exited || guarding ? "done" : "done (nothing was armed)");
+  if (bracketLeft) process.exitCode = 1;
   await shutdown(ctx);
 }
 
