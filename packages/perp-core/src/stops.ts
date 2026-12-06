@@ -86,28 +86,14 @@ export function exitReached(args: {
 }
 
 /**
- * Whether one leg of the bot's own bracket still holds its level.
- *
- * A leg holds while it is pending. A leg the indexer has not listed yet holds
- * only for a grace period after arming: long enough for a fresh bracket to be
- * indexed, not so long that a leg cancelled before its first listing is taken
- * as armed forever. Once seen and then gone, cancelled by hand or fired, it
- * holds nothing and the bot watches that level itself. `seen` carries the
- * sightings from one call to the next.
+ * Whether one of the bot's own stops is still live, read from its registry
+ * rather than the indexer: a stop armed a moment ago counts at once, and one
+ * cancelled by hand stops counting at once. The registry returns no order for
+ * an id that is no longer live.
  */
-export function legHeld(
-  id: string | undefined,
-  pending: ReadonlySet<string>,
-  seen: Set<string>,
-  grace: { armedAt: number; now: number; ms: number },
-): boolean {
-  if (id === undefined) return false;
-  if (pending.has(id)) {
-    seen.add(id);
-    return true;
-  }
-  if (seen.has(id)) return false;
-  return grace.now - grace.armedAt < grace.ms;
+export async function stopLive(exchange: SomniaMarkets, market: PerpMarket, orderId: bigint | undefined): Promise<boolean> {
+  if (orderId === undefined) return false;
+  return (await exchange.client.getPerpStopOrder({ registry: market.info.stopRegistry, orderId })) !== null;
 }
 
 export interface BracketResult {

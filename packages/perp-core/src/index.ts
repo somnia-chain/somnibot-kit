@@ -87,7 +87,7 @@ export {
   hasStopRegistry,
   bracketLevels,
   exitReached,
-  legHeld,
+  stopLive,
   isRealStopFailure,
   TRIGGER_GTE,
   TRIGGER_LTE,

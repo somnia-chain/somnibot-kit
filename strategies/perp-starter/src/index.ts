@@ -34,7 +34,7 @@ import {
   ensureLeverage,
   envNum,
   exitReached,
-  legHeld,
+  stopLive,
   loadEnv,
   liveMark,
   markOf,
@@ -65,9 +65,6 @@ const NOTIONAL = envNum("PERP_NOTIONAL_USDSO", 50);
 const TAKE_PROFIT_PCT = envNum("PERP_TAKE_PROFIT_PCT", 2);
 const STOP_LOSS_PCT = envNum("PERP_STOP_LOSS_PCT", 1);
 const TICK_MS = envNum("PERP_TICK_MS", 10_000);
-// How long a freshly armed stop may stay unlisted by the indexer before the
-// bot stops counting it as armed and watches that level itself.
-const LISTING_GRACE_MS = 60_000;
 
 async function main(): Promise<void> {
   const ctx = createExchange({ withSigner: process.env.DRY_RUN === "false" });
@@ -101,11 +98,11 @@ async function main(): Promise<void> {
    * no price) or fill only part of an immediate-or-cancel order, and nothing
    * else guards what is left once the bot stops.
    */
-  async function flatten(account: `0x${string}`): Promise<boolean> {
+  async function flatten(account: `0x${string}`, managed: Side): Promise<boolean> {
     const attempts = 3;
     for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
-        await closePosition(ctx, market, account, { label: `flatten on exit (${attempt}/${attempts})` });
+        await closePosition(ctx, market, account, { label: `flatten on exit (${attempt}/${attempts})`, expectSide: managed });
       } catch (err) {
         console.log(`flatten attempt ${attempt} failed: ${err instanceof Error ? err.message : String(err)}`);
       }
@@ -120,6 +117,10 @@ async function main(): Promise<void> {
       }
       if (left === undefined) {
         console.log("flat");
+        return true;
+      }
+      if (left !== "unknown" && left.side !== managed) {
+        console.log(`not flattening: the open position is ${left.side}, not the ${managed} this run managed`);
         return true;
       }
       if (attempt === attempts) {
@@ -247,7 +248,9 @@ async function main(): Promise<void> {
     } catch (err) {
       console.log(`could not read the position: ${err instanceof Error ? err.message : String(err)}; retrying`);
       if (stopped()) {
-        const flat = me && process.env.PERP_FLATTEN_ON_EXIT === "true" ? await flatten(me) : false;
+        // No read has succeeded yet, so the side is the one this run found at
+        // startup or opened: the only position it may flatten.
+        const flat = me && process.env.PERP_FLATTEN_ON_EXIT === "true" ? await flatten(me, existing?.side ?? SIDE) : false;
         if (!flat) process.exitCode = 1;
         await shutdown(ctx);
         return;
@@ -268,7 +271,9 @@ async function main(): Promise<void> {
     console.log(
       `${market.display} has no live mark (row ${markOf(market.info)}), so there is nothing to set the exits against yet.`,
     );
-    if (me && held && stopped() && process.env.PERP_FLATTEN_ON_EXIT === "true") await flatten(me);
+    if (me && held && stopped() && process.env.PERP_FLATTEN_ON_EXIT === "true" && !(await flatten(me, side))) {
+      process.exitCode = 1;
+    }
     await shutdown(ctx);
     return;
   }
@@ -308,7 +313,6 @@ async function main(): Promise<void> {
   const due = nowMark === undefined ? undefined : exitReached({ mark: raw(nowMark), position: side, takeProfit, stopLoss });
 
   let bracket: BracketResult = { sent: false };
-  let armedAt = 0;
   if (due) {
     console.log(`${ctx.config.dryRun ? "[dry-run] would close" : "closing"}: the mark is already past the ${due} at ${px(due === "take-profit" ? takeProfit : stopLoss)}`);
     if (!ctx.config.dryRun && me) {
@@ -323,7 +327,6 @@ async function main(): Promise<void> {
   } else if (registry) {
     try {
       bracket = await armBracket({ ctx, market, position: side, takeProfit, stopLoss });
-      armedAt = Date.now();
     } catch (err) {
       console.log(`could not arm the bracket: ${err instanceof Error ? err.message : String(err)}; watching the exits instead`);
     }
@@ -336,17 +339,20 @@ async function main(): Promise<void> {
     return;
   }
 
-  // The bot's own bracket, by id: the only stops it ever cancels.
-  const ownIds = new Set(
-    [bracket.takeProfitId, bracket.stopLossId].filter((id): id is bigint => id !== undefined).map((id) => id.toString()),
-  );
-  const ownPending = async (m: typeof market) =>
-    ownIds.size === 0 ? [] : (await pendingStops(ctx.exchange, m, me)).filter((s) => ownIds.has(BigInt(s.orderIdRaw).toString()));
+  // The bot's own bracket, by id: the only stops it ever cancels, read from
+  // the registry so a fresh leg counts at once and a cancelled one stops
+  // counting at once.
+  const own = { "take-profit": bracket.takeProfitId, "stop-loss": bracket.stopLossId };
+  const ownLive = async (m: typeof market) =>
+    (await Promise.all(
+      Object.values(own).map(async (id) => ((await stopLive(ctx.exchange, m, id)) ? id : undefined)),
+    )).filter((id): id is bigint => id !== undefined);
   // The bot watches every level its own bracket does not hold: all of them
-  // without a bracket, and a leg that was cancelled by hand once it is gone.
-  const legIds = { takeProfit: bracket.takeProfitId?.toString(), stopLoss: bracket.stopLossId?.toString() };
-  const seen = new Set<string>();
+  // without a bracket, and a leg once it is cancelled.
   let guarding = !bracket.sent;
+  // A position that flipped to the other side is the account's, and the run
+  // does not flatten it on the way out.
+  let flipped = false;
 
   // Watch until the position closes or the operator stops the bot.
   let exited = false;
@@ -360,30 +366,27 @@ async function main(): Promise<void> {
       const fresh = await requireMarket(ctx.exchange, market.symbol, { reload: true, includeHalted: true });
       const position = await positionIn(ctx.exchange, fresh);
       if (!position) {
-        const mine = await ownPending(fresh);
+        const mine = await ownLive(fresh);
         if (mine.length > 0) {
           console.log("position is closed; cancelling what is left of the bot's bracket");
-          await cancelStops(ctx, fresh, mine.map((s) => s.orderIdRaw));
+          await cancelStops(ctx, fresh, mine);
         } else {
           console.log("position is closed");
         }
         break;
       }
-      const grace = { armedAt, now: Date.now(), ms: LISTING_GRACE_MS };
-      const pending = bracket.sent
-        ? new Set((await pendingStops(ctx.exchange, fresh, me)).map((s) => BigInt(s.orderIdRaw).toString()))
-        : new Set<string>();
       const held = {
-        "take-profit": bracket.sent && legHeld(legIds.takeProfit, pending, seen, grace),
-        "stop-loss": bracket.sent && legHeld(legIds.stopLoss, pending, seen, grace),
+        "take-profit": bracket.sent && (await stopLive(ctx.exchange, fresh, own["take-profit"])),
+        "stop-loss": bracket.sent && (await stopLive(ctx.exchange, fresh, own["stop-loss"])),
       };
       guarding = !held["take-profit"] || !held["stop-loss"];
       // This run manages the position it opened or found at startup. One that
       // now points the other way replaced it, and its exits are the account's.
       if (position.side !== side) {
         console.log(`the position is now ${position.side}, not the ${side} this run manages; leaving it to the account`);
-        const mine = await ownPending(fresh);
-        if (mine.length > 0) await cancelStops(ctx, fresh, mine.map((s) => s.orderIdRaw));
+        flipped = true;
+        const mine = await ownLive(fresh);
+        if (mine.length > 0) await cancelStops(ctx, fresh, mine);
         break;
       }
       const live = await liveMark(ctx.exchange, fresh);
@@ -419,16 +422,17 @@ async function main(): Promise<void> {
       // behind a bot that is no longer managing the position. Stops that are
       // not the bot's own stay.
       try {
-        const mine = await ownPending(market);
-        await cancelStops(ctx, market, mine.map((s) => s.orderIdRaw));
+        await cancelStops(ctx, market, await ownLive(market));
       } catch (err) {
         console.log(`could not cancel the bot's bracket: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
-    if (process.env.PERP_FLATTEN_ON_EXIT === "true") {
+    if (process.env.PERP_FLATTEN_ON_EXIT === "true" && flipped) {
+      console.log("not flattening: the open position is the account's, not the one this run managed");
+    } else if (process.env.PERP_FLATTEN_ON_EXIT === "true") {
       // A position that could not be confirmed flat ends the run with a
       // failure code, so a supervisor can tell it from a clean exit.
-      if (!(await flatten(me))) process.exitCode = 1;
+      if (!(await flatten(me, side))) process.exitCode = 1;
     } else if (guarding) {
       console.log("the bot is stopping: its take-profit and stop-loss stop with it, the position stays open.");
     }

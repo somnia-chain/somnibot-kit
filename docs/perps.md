@@ -92,10 +92,11 @@ coin until it fires or is cancelled, and cancels them when it stops.
   bracket's stops by id (`armed a long bracket … (#id)`). `npm run perp:doctor` counts
   every pending stop on the account, including stops the bot did not arm.
 - If a leg of its bracket is cancelled by hand, it watches that level itself from the
-  next check. A leg cancelled before the indexer first lists it is taken over once the
-  first minute after arming has passed.
+  next check. It reads its own stops from the registry, not the indexer, so a cancelled
+  leg is seen at once.
 - It manages the position it opened or found at startup. If that position turns to the
-  other side, it stops and leaves the new one to the account.
+  other side, it stops and leaves the new one to the account, and
+  `PERP_FLATTEN_ON_EXIT` does not close it.
 - Stops armed before it started are the account's: it does not cancel them, not even
   when it stops, and each keeps its deposit locked until it fires or is cancelled.
 - On a market without a stop registry (see below) it watches the exits itself, and they
