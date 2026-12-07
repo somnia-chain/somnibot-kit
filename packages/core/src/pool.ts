@@ -16,7 +16,7 @@
 // `…For` path in execute.ts, which the SDK does not offer for spot.
 
 import { getAddress } from "viem";
-import { verifyEndpoints, type ChainContext } from "./client.js";
+import { endpointOverrides, verifyEndpoints, type ChainContext } from "./client.js";
 import { NATIVE_SENTINEL, type MarketMeta } from "./config/tokens.js";
 import { checkKnownPool } from "./config/pools.js";
 import {
@@ -31,6 +31,7 @@ import {
   assertPlaceable,
   placeOrderFor,
   cancelOrderFor,
+  cancelOrder as cancelOrderDirect,
   type ExecCtx,
   type PlaceOrderParams,
   type PlaceOrderResult,
@@ -192,6 +193,10 @@ export class Pool {
 
   async cancel(orderId: bigint): Promise<`0x${string}`> {
     if (this.ctx.owner) return cancelOrderFor(this.exec, this.address, this.ctx.owner, orderId);
+    // With only RPC_URL overridden, cancel over that node directly (viem
+    // estimates gas and fees): reducing exposure must not need the SDK's socket.
+    const o = endpointOverrides(this.ctx.net);
+    if (o.http && !o.ws) return cancelOrderDirect(this.exec, this.address, orderId);
     // Resolves once the cancel is mined; a cancel that did not land throws.
     // The gas limit is estimated for this cancel rather than the SDK's fixed
     // 10M, so reducing exposure does not need the 0.6 native envelope an order

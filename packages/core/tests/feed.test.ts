@@ -11,6 +11,14 @@ import type { ChainContext } from "../src/client.js";
 import { NETWORKS } from "../src/config/networks.js";
 import { BookFeed } from "../src/feed.js";
 
+// Endpoints pinned to the SDK's own, so RPC_URL or WS_RPC_URL in the test
+// environment cannot send the feed's endpoint check down another path.
+const net = {
+  ...NETWORKS.mainnet,
+  rpcUrl: NETWORKS.mainnet.sdkChain.rpcUrls.default.http[0]!,
+  wsRpcUrl: NETWORKS.mainnet.sdkChain.rpcUrls.default.webSocket![0]!,
+};
+
 function fakeCtx() {
   const watched: string[] = [];
   const markets = {
@@ -40,7 +48,7 @@ function fakeCtx() {
     }),
     unwatchMarket: vi.fn(async () => undefined),
   };
-  return { ctx: { net: NETWORKS.mainnet, markets } as unknown as ChainContext, markets, watched };
+  return { ctx: { net, markets } as unknown as ChainContext, markets, watched };
 }
 
 describe("BookFeed subscriptions", () => {

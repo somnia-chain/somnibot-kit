@@ -15,6 +15,7 @@ import {
   toViemChain,
   type NetworkConfig,
 } from "../src/config/networks.js";
+import { createChainContext } from "../src/client.js";
 
 const saved = process.env.NETWORK;
 afterEach(() => {
@@ -100,5 +101,33 @@ describe("network config", () => {
       if (saved.rpc === undefined) delete process.env.RPC_URL; else process.env.RPC_URL = saved.rpc;
       if (saved.idx === undefined) delete process.env.INDEXER_URL; else process.env.INDEXER_URL = saved.idx;
     }
+  });
+});
+
+describe("createChainContext", () => {
+  const keys = ["NETWORK", "RPC_URL", "WS_RPC_URL"] as const;
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  afterEach(() => {
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  });
+  const key = "0x" + "33".repeat(32);
+
+  it("refuses WS_RPC_URL without RPC_URL, before anything can be signed", () => {
+    process.env.NETWORK = "testnet";
+    delete process.env.RPC_URL;
+    process.env.WS_RPC_URL = "ws://127.0.0.1:8546";
+    expect(() => createChainContext(key)).toThrow(/WS_RPC_URL is set without RPC_URL/);
+  });
+
+  it("accepts RPC_URL alone, and sends the kit's own transactions there", () => {
+    process.env.NETWORK = "testnet";
+    process.env.RPC_URL = "http://127.0.0.1:8545";
+    delete process.env.WS_RPC_URL;
+    const ctx = createChainContext(key);
+    expect(ctx.net.rpcUrl).toBe("http://127.0.0.1:8545");
+    expect(ctx.walletClient.transport.url).toBe("http://127.0.0.1:8545");
   });
 });

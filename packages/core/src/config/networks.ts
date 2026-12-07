@@ -146,9 +146,11 @@ export function toViemChain(net: NetworkConfig): Chain {
   const customWs = net.wsRpcUrl !== sdkWs(net.sdkChain);
   if (!customHttp && !customWs) return net.sdkChain;
   // With either endpoint overridden, the SDK's public send and session routes
-  // are left out. An override of only one endpoint is allowed here, so work
-  // that uses RPC_URL alone (session-key orders and cleanup) still runs; the
-  // markets SDK refuses it before its first read or write (verifyEndpoints).
+  // are left out. An override of only RPC_URL is allowed here, so work that
+  // uses RPC_URL alone (session-key orders, cancels, cleanup) still runs.
+  // verifyEndpoints (client.ts) refuses a one-sided override before Pool and
+  // BookFeed use the markets SDK; createReadOnlyMarkets does not call it, and
+  // createChainContext refuses WS_RPC_URL without RPC_URL.
   return defineChain({
     ...net.sdkChain,
     rpcUrls: { default: { http: [net.rpcUrl], webSocket: [net.wsRpcUrl] } },

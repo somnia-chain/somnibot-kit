@@ -101,6 +101,23 @@ describe("Pool.cancel", () => {
     expect(cancelOrder).toHaveBeenCalledWith({ pool: POOL, orderId: 7n, gas: 3_407_163n });
   });
 
+  it("cancels over RPC_URL directly when only RPC_URL is overridden, without the SDK", async () => {
+    const half = { ...atDefaults(NETWORKS.mainnet), rpcUrl: "http://127.0.0.1:8545" };
+    const ctx = fakeCtx({}, half) as unknown as Record<string, unknown>;
+    const pc = ctx.publicClient as Record<string, unknown>;
+    pc.simulateContract = vi.fn(async (req: Record<string, unknown>) => ({ request: req }));
+    pc.waitForTransactionReceipt = vi.fn(async () => ({ status: "success" }));
+    const writeContract = vi.fn(async () => "0xdef");
+    const cancelOrder = vi.fn();
+    ctx.walletClient = { writeContract, chain: {} };
+    ctx.markets = { client: {}, trader: { cancelOrder } };
+    ctx.account = { address: "0x9999999999999999999999999999999999999999" };
+    const pool = await Pool.fromAddress(ctx as unknown as ChainContext, POOL);
+    expect(await pool.cancel(7n)).toBe("0xdef");
+    expect(writeContract).toHaveBeenCalledOnce();
+    expect(cancelOrder).not.toHaveBeenCalled();
+  });
+
   it("leaves the SDK default when the estimate fails", async () => {
     const { pool, cancelOrder } = await poolWith(async () => {
       throw new Error("estimate reverted");

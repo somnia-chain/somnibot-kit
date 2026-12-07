@@ -51,9 +51,7 @@ const verifiedEndpoints = new WeakSet<ChainContext>();
  */
 export async function verifyEndpoints(ctx: ChainContext): Promise<void> {
   if (verifiedEndpoints.has(ctx)) return;
-  const d = ctx.net.sdkChain.rpcUrls.default;
-  const customHttp = ctx.net.rpcUrl !== d.http[0];
-  const customWs = ctx.net.wsRpcUrl !== d.webSocket?.[0];
+  const { http: customHttp, ws: customWs } = endpointOverrides(ctx.net);
   if (customHttp !== customWs) {
     throw new Error(
       `Set RPC_URL and WS_RPC_URL together for the markets SDK (now ${customHttp ? "only RPC_URL" : "only WS_RPC_URL"} ` +
@@ -111,10 +109,30 @@ export interface ChainContext {
   owner?: `0x${string}`;
 }
 
+/**
+ * Which endpoints the network config overrides. Only RPC_URL overridden is the
+ * HTTP-only case: the kit's own reads and writes go to that node, and work
+ * that needs the markets SDK's socket is refused (verifyEndpoints).
+ */
+export function endpointOverrides(net: NetworkConfig): { http: boolean; ws: boolean } {
+  const d = net.sdkChain.rpcUrls.default;
+  return { http: net.rpcUrl !== d.http[0], ws: net.wsRpcUrl !== d.webSocket?.[0] };
+}
+
 export function createChainContext(privateKey?: string): ChainContext {
   const net = getNetwork();
   const key = privateKey ?? process.env.PRIVATE_KEY;
   if (!key) throw new Error("Set PRIVATE_KEY (env) or pass one to createChainContext().");
+  // The kit signs and sends its own transactions over RPC_URL. With only
+  // WS_RPC_URL set they would go to the default public node instead of the
+  // override, so that configuration is refused before anything is signed.
+  const overrides = endpointOverrides(net);
+  if (overrides.ws && !overrides.http) {
+    throw new Error(
+      "WS_RPC_URL is set without RPC_URL: the kit's own transactions would go to the default public node. " +
+        "Set RPC_URL to the same node, or unset WS_RPC_URL.",
+    );
+  }
 
   const pk = key.startsWith("0x") ? (key as `0x${string}`) : (`0x${key}` as `0x${string}`);
   const account = privateKeyToAccount(pk);

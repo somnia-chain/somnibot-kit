@@ -212,7 +212,8 @@ export async function cancelOrder(ctx: ExecCtx, pool: `0x${string}`, orderId: bi
     account: ctx.account,
   });
   const hash = await ctx.walletClient.writeContract({ ...sim.request, chain: ctx.walletClient.chain, account: ctx.account });
-  await ctx.publicClient.waitForTransactionReceipt({ hash });
+  const receipt = await ctx.publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") throw new GotchaError("TX_REVERTED", `cancelOrder tx reverted: ${hash}`);
   return hash;
 }
 
