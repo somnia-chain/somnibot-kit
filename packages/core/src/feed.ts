@@ -133,6 +133,9 @@ export class BookFeed {
         // on (and the strategy trades).
         if (!sub.pool) {
           const meta = await requireSpotMarket(this.ctx.markets, sub.symbol);
+          // A lookup that outlived its generation must not touch the keys a
+          // newer connect() owns.
+          if (!live()) return held;
           // The same approval rule as Pool.fromMarket: a pool the kit does not
           // know is not watched (and its data not published under the symbol)
           // unless TRUST_INDEXER_POOLS=yes. Pass a loaded Pool to watch exactly it.

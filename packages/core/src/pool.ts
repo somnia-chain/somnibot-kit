@@ -198,43 +198,37 @@ export class Pool {
   }
 
   /**
-   * Cancel a resting order, confirmed against RPC_URL, the node openOrderIds()
-   * reads.
+   * Cancel a resting order. RPC_URL, the node openOrderIds() reads, has the
+   * last word on whether it is gone.
    *
-   * Fast path: the markets SDK (about 0.55 s on the testnet, against 1.9 to
-   * 5.4 s over HTTP, 2026-12-07) with the gas estimated for this cancel rather
-   * than the SDK's fixed 10M, so it does not need the 0.6 native envelope an
-   * order does. It falls back to a cancel over RPC_URL (viem's gas and fee
-   * estimate) whenever the SDK path cannot be used: only RPC_URL overridden,
-   * the endpoint check fails, the estimate fails, or the SDK call fails while
-   * RPC_URL still lists the order. So a dead or forked socket never strands an
-   * order a healthy HTTP node can cancel.
+   * Fast path: the markets SDK (about 0.55 s on the testnet against 1.9 to 5.4 s
+   * over HTTP, 2026-12-07), then one read of the order list on RPC_URL at the
+   * cancel's block. Everything else goes to a cancel over RPC_URL with viem's
+   * own gas and fee estimate: only RPC_URL overridden, the endpoint check
+   * failing, an SDK call that fails while RPC_URL still lists the order (this
+   * includes a wallet below the SDK's 0.6 native envelope, which the node
+   * refuses before inclusion), or an SDK success that RPC_URL does not see. So
+   * a low wallet, a dead socket or a forked socket never strands an order that
+   * a healthy HTTP node can cancel.
    *
-   * Do not swap the estimate for a small fixed limit: a receipt understates
-   * what a cancel needs (a testnet bid cancel that used 162,029 gas reverted at
-   * a 1,000,000 limit, 2026-12-07).
+   * Do not give the SDK a small fixed gas limit to save envelope: a receipt
+   * understates what a cancel needs (a testnet bid cancel that used 162,029 gas
+   * reverted at a 1,000,000 limit, 2026-12-07).
    */
   async cancel(orderId: bigint): Promise<`0x${string}`> {
     if (this.ctx.owner) return cancelOrderFor(this.exec, this.address, this.ctx.owner, orderId);
     const direct = () => cancelOrderDirect(this.exec, this.address, orderId);
     const o = endpointOverrides(this.ctx.net);
     if (o.http && !o.ws) return direct();
-    let gas: bigint;
     try {
       await verifyEndpoints(this.ctx);
-      gas = await this.ctx.publicClient.estimateContractGas({
-        address: this.address,
-        abi: SPOT_POOL_ABI,
-        functionName: "cancelOrder",
-        args: [orderId],
-        account: this.ctx.account,
-      });
     } catch {
       return direct();
     }
     try {
-      const res = await this.ctx.markets.trader.cancelOrder({ pool: this.address, orderId, gas });
+      const res = await this.ctx.markets.trader.cancelOrder({ pool: this.address, orderId });
       if (res.receipt.status !== "success") throw new Error(`cancel ${orderId} did not succeed: ${res.hash}`);
+      if (await this.listedAt(orderId, res.receipt.blockNumber)) return direct();
       return res.hash;
     } catch (err) {
       // Still listed on RPC_URL: cancel it there. Gone: the SDK's error stands.
@@ -243,7 +237,25 @@ export class Pool {
     }
   }
 
-  async openOrderIds(): Promise<bigint[]> {
+  /**
+   * Whether RPC_URL lists `orderId` as of `block`: one read at that block, or,
+   * if RPC_URL has not reached it yet, a wait of up to about 3 s and a read of
+   * its latest state.
+   */
+  private async listedAt(orderId: bigint, block: bigint): Promise<boolean> {
+    try {
+      return (await this.openOrderIds(block)).includes(orderId);
+    } catch {
+      for (let i = 0; i < 15; i++) {
+        if ((await this.ctx.publicClient.getBlockNumber()) >= block) break;
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      return (await this.openOrderIds()).includes(orderId);
+    }
+  }
+
+  /** The subject's resting order ids, at `blockNumber` if given, else the latest block. */
+  async openOrderIds(blockNumber?: bigint): Promise<bigint[]> {
     // `getOwnOpenOrders` is msg.sender-scoped on-chain, but this is a read-only
     // eth_call: setting `account` to the subject costs nothing and lets an
     // operator read the owner's resting orders.
@@ -252,6 +264,7 @@ export class Pool {
       abi: SPOT_POOL_ABI,
       functionName: "getOwnOpenOrders",
       account: this.subject,
+      ...(blockNumber !== undefined ? { blockNumber } : {}),
     });
     return [...ids];
   }

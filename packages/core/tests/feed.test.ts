@@ -102,6 +102,33 @@ describe("BookFeed subscriptions", () => {
     feed.close();
   });
 
+  it("keeps a lookup from a closed generation from taking over the new generation's pool", async () => {
+    process.env.EXTRA_SPOT_POOLS = "NEW:USDso=0x1111111111111111111111111111111111111111";
+    const { ctx, markets } = fakeCtx();
+    // Each lookup waits until the test releases it, oldest first.
+    const releases: Array<() => void> = [];
+    const original = markets.client.listSpotMarkets.getMockImplementation()!;
+    markets.client.listSpotMarkets.mockImplementation(
+      () => new Promise((resolve) => releases.push(() => resolve(original()))),
+    );
+    const feed = new BookFeed(ctx, () => undefined);
+    feed.subscribeOrderbook(["NEW:USDso"]);
+    feed.connect(); // generation 1 starts its lookup
+    await vi.waitFor(() => expect(releases).toHaveLength(1));
+    feed.close();
+    feed.connect(); // generation 2 starts its own lookup
+    await vi.waitFor(() => expect(releases).toHaveLength(2));
+    releases[1]!(); // generation 2 resolves and watches the pool
+    await vi.waitFor(() => expect(markets.watchOrderBook).toHaveBeenCalledTimes(1));
+    releases[0]!(); // the stale generation-1 lookup finishes late
+    await new Promise((r) => setTimeout(r, 50));
+    // The pool is still owned by generation 2, so a Pool for it is not watched twice.
+    feed.subscribeOrderbook([{ symbol: "NEW:USDso", address: "0x1111111111111111111111111111111111111111" }]);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(markets.watchOrderBook).toHaveBeenCalledTimes(1);
+    feed.close();
+  });
+
   it("restarts a subscription on connect() right after close(), while the old watch is still pending", async () => {
     const { ctx, markets } = fakeCtx();
     const feed = new BookFeed(ctx, () => undefined);

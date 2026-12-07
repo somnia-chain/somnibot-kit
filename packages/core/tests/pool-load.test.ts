@@ -85,20 +85,20 @@ describe("Pool.fromMarket", () => {
 });
 
 describe("Pool.cancel", () => {
-  type Opts = { net?: NetworkConfig; estimate?: () => Promise<bigint>; sdk?: () => Promise<unknown>; stillOpen?: boolean; wsDead?: boolean };
+  type Opts = { net?: NetworkConfig; sdk?: () => Promise<unknown>; stillOpen?: boolean; wsDead?: boolean };
   async function cancelWith(o: Opts = {}) {
     const ctx = fakeCtx({}, o.net ?? atDefaults(NETWORKS.mainnet)) as unknown as Record<string, unknown>;
     const pc = ctx.publicClient as Record<string, unknown>;
     const inner = pc.readContract as (r: { functionName: string }) => Promise<unknown>;
     pc.readContract = async (r: { functionName: string }) =>
       r.functionName === "getOwnOpenOrders" ? (o.stillOpen ? [7n] : []) : inner(r);
-    pc.estimateContractGas = o.estimate ?? (async () => 3_407_163n);
     pc.simulateContract = vi.fn(async (req: Record<string, unknown>) => ({ request: req }));
     pc.waitForTransactionReceipt = vi.fn(async () => ({ status: "success" }));
     pc.getChainId = async () => 50321;
     pc.getBlock = async () => ({ number: 100n, hash: "0xaa" });
+    pc.getBlockNumber = async () => 100n;
     const writeContract = vi.fn(async () => "0xdef");
-    const sdkCancel = vi.fn(o.sdk ?? (async () => ({ hash: "0xabc", receipt: { status: "success" } })));
+    const sdkCancel = vi.fn(o.sdk ?? (async () => ({ hash: "0xabc", receipt: { status: "success", blockNumber: 100n } })));
     const ws = {
       getChainId: async () => 50321,
       getBlock: async () => {
@@ -114,17 +114,26 @@ describe("Pool.cancel", () => {
   }
   const paired = { ...NETWORKS.mainnet, rpcUrl: "http://127.0.0.1:8545", wsRpcUrl: "ws://127.0.0.1:8546" };
 
-  it("uses the SDK with the gas estimated for this cancel", async () => {
+  it("uses the SDK, and returns its hash once RPC_URL no longer lists the order", async () => {
     const { pool, writeContract, sdkCancel } = await cancelWith();
     expect(await pool.cancel(7n)).toBe("0xabc");
-    expect(sdkCancel).toHaveBeenCalledWith({ pool: POOL, orderId: 7n, gas: 3_407_163n });
+    expect(sdkCancel).toHaveBeenCalledWith({ pool: POOL, orderId: 7n });
     expect(writeContract).not.toHaveBeenCalled();
   });
 
-  it("cancels over RPC_URL when the estimate fails, never at the SDK's 10M default", async () => {
-    const { pool, writeContract, sdkCancel } = await cancelWith({ estimate: async () => { throw new Error("no"); } });
+  it("cancels over RPC_URL too when the SDK reports success but RPC_URL still lists the order", async () => {
+    const { pool, writeContract, sdkCancel } = await cancelWith({ stillOpen: true });
     expect(await pool.cancel(7n)).toBe("0xdef");
-    expect(sdkCancel).not.toHaveBeenCalled();
+    expect(sdkCancel).toHaveBeenCalledOnce();
+    expect(writeContract).toHaveBeenCalledOnce();
+  });
+
+  it("cancels over RPC_URL when the node refuses the SDK cancel for a wallet below the envelope", async () => {
+    const { pool, writeContract } = await cancelWith({
+      sdk: async () => { throw new Error("insufficient funds for gas * price + value"); },
+      stillOpen: true,
+    });
+    expect(await pool.cancel(7n)).toBe("0xdef");
     expect(writeContract).toHaveBeenCalledOnce();
   });
 
