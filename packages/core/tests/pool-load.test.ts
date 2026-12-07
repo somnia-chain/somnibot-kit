@@ -158,9 +158,11 @@ describe("Pool.cancel", () => {
 describe("Pool.fromMarket and unlisted pools", () => {
   const unlisted = { ...meta, pool: "0x5555555555555555555555555555555555555555" as const, symbol: "WETH:USDso" };
   const saved = process.env.TRUST_INDEXER_POOLS;
+  const savedExtra = process.env.EXTRA_SPOT_POOLS;
 
   it("refuses a pool the kit does not know, by default", async () => {
     delete process.env.TRUST_INDEXER_POOLS;
+    delete process.env.EXTRA_SPOT_POOLS;
     // A known symbol on an unknown pool is a substitution; use a new symbol instead.
     const fresh = { ...unlisted, symbol: "NEW:USDso" };
     const ctx = fakeCtx({ symbols: { [WETH]: "NEW" } });
@@ -172,6 +174,7 @@ describe("Pool.fromMarket and unlisted pools", () => {
     warn.mockRestore();
     if (saved === undefined) delete process.env.TRUST_INDEXER_POOLS;
     else process.env.TRUST_INDEXER_POOLS = saved;
+    if (savedExtra !== undefined) process.env.EXTRA_SPOT_POOLS = savedExtra;
   });
 });
 

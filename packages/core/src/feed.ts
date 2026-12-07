@@ -44,7 +44,14 @@ export class BookFeed {
   private subs: Subscription[] = [];
   private closed = true;
   private _lastMessageAt = 0;
-  private readonly running = new Set<string>();
+  /**
+   * Each connect() starts a new generation; a loop belongs to the generation
+   * that started it and stops when that generation ends. The map holds which
+   * generation owns each subscription key, so a loop from before a close()
+   * that settles late cannot block or release a newer one.
+   */
+  private generation = 0;
+  private readonly running = new Map<string, number>();
   /** Market refs this feed is watching, released on close. */
   private readonly watched = new Set<ChainMarketRef>();
 
@@ -71,6 +78,7 @@ export class BookFeed {
 
   connect(): void {
     this.closed = false;
+    this.generation++;
     for (const sub of this.subs) this.start(sub);
   }
 
@@ -98,20 +106,27 @@ export class BookFeed {
     // pool is watched once. A bare symbol is keyed by name until run() resolves
     // it, then re-keyed by pool (and dropped if that pool is already watched).
     const key = sub.pool ? poolKey(sub.channel, sub.pool) : `${sub.channel}:symbol:${sub.symbol}`;
-    if (this.running.has(key)) return;
-    this.running.add(key);
+    const gen = this.generation;
+    if (this.running.get(key) === gen) return;
+    this.running.set(key, gen);
     // run() reports the key it ends up holding (its pool key once resolved).
-    void this.run(sub, key).then(
-      (held) => this.running.delete(held),
-      () => this.running.delete(key),
+    void this.run(sub, key, gen).then(
+      (held) => this.release(held, gen),
+      () => this.release(key, gen),
     );
   }
 
-  private async run(sub: Subscription, startKey: string): Promise<string> {
+  /** Free a key, but only if the given generation still owns it. */
+  private release(key: string, gen: number): void {
+    if (this.running.get(key) === gen) this.running.delete(key);
+  }
+
+  private async run(sub: Subscription, startKey: string, gen: number): Promise<string> {
+    const live = () => !this.closed && this.generation === gen;
     let held = startKey;
     let backoff = 1_000;
     let announced = false;
-    while (!this.closed) {
+    while (live()) {
       try {
         // Resolve a bare symbol once and keep the pool: a retry after a failed
         // watch must not move the feed to another pool than the one it started
@@ -132,9 +147,9 @@ export class BookFeed {
             return held;
           }
           const key = poolKey(sub.channel, meta.pool);
-          if (this.running.has(key)) return held; // already watched under its Pool
-          this.running.delete(startKey);
-          this.running.add(key);
+          if (this.running.get(key) === gen) return held; // already watched under its Pool
+          this.release(startKey, gen);
+          this.running.set(key, gen);
           held = key;
           sub.pool = meta.pool;
         }
@@ -144,14 +159,14 @@ export class BookFeed {
         await verifyEndpoints(this.ctx);
         await this.ctx.markets.loadMarkets();
         const ref = chainMarketRef(this.ctx.net.chainId, sub.pool);
-        if (this.closed) return held;
+        if (!live()) return held;
         this.watched.add(ref);
-        while (!this.closed) {
+        while (live()) {
           const data =
             sub.channel === "orderbook"
               ? toBook(await this.ctx.markets.watchOrderBook(ref, BOOK_DEPTH))
               : await this.ctx.markets.watchTrades(ref);
-          if (this.closed) return held;
+          if (!live()) return held;
           if (!announced) {
             announced = true;
             this.onReconnect?.();
@@ -162,7 +177,7 @@ export class BookFeed {
         }
       } catch (err) {
         // A watch released by close() ends its wait with an AbortError.
-        if (this.closed) return held;
+        if (!live()) return held;
         // The SDK reconnects its own socket; a failure here is a read that
         // gave up. Say why, wait, then resubscribe, and announce the feed again
         // once it is back.

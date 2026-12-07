@@ -6,7 +6,7 @@
  * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ChainContext } from "../src/client.js";
 import { NETWORKS } from "../src/config/networks.js";
 import { BookFeed } from "../src/feed.js";
@@ -52,6 +52,16 @@ function fakeCtx() {
 }
 
 describe("BookFeed subscriptions", () => {
+  // These tests set the pool-approval variables themselves; restore whatever
+  // the environment had.
+  const saved = { trust: process.env.TRUST_INDEXER_POOLS, extra: process.env.EXTRA_SPOT_POOLS };
+  afterEach(() => {
+    if (saved.trust === undefined) delete process.env.TRUST_INDEXER_POOLS;
+    else process.env.TRUST_INDEXER_POOLS = saved.trust;
+    if (saved.extra === undefined) delete process.env.EXTRA_SPOT_POOLS;
+    else process.env.EXTRA_SPOT_POOLS = saved.extra;
+  });
+
   it("watches two pools listed under one symbol, and a repeated pool once", async () => {
     const { ctx, markets, watched } = fakeCtx();
     const feed = new BookFeed(ctx, () => undefined);
@@ -66,6 +76,8 @@ describe("BookFeed subscriptions", () => {
   });
 
   it("does not watch a bare symbol that resolves to a pool the kit does not know", async () => {
+    delete process.env.TRUST_INDEXER_POOLS;
+    delete process.env.EXTRA_SPOT_POOLS;
     const { ctx, markets } = fakeCtx();
     const errors: string[] = [];
     const feed = new BookFeed(ctx, () => undefined, undefined, (err) => errors.push(err.message));
@@ -88,6 +100,18 @@ describe("BookFeed subscriptions", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(markets.watchOrderBook).toHaveBeenCalledTimes(1);
     feed.close();
-    delete process.env.EXTRA_SPOT_POOLS;
+  });
+
+  it("restarts a subscription on connect() right after close(), while the old watch is still pending", async () => {
+    const { ctx, markets } = fakeCtx();
+    const feed = new BookFeed(ctx, () => undefined);
+    const pool = { symbol: "NEW:USDso", address: "0x1111111111111111111111111111111111111111" as const };
+    feed.subscribeOrderbook([pool]);
+    feed.connect();
+    await vi.waitFor(() => expect(markets.watchOrderBook).toHaveBeenCalledTimes(1));
+    feed.close(); // the fake watch never settles, like a slow socket
+    feed.connect();
+    await vi.waitFor(() => expect(markets.watchOrderBook).toHaveBeenCalledTimes(2));
+    feed.close();
   });
 });

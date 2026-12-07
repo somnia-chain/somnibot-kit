@@ -6,13 +6,21 @@
  * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkKnownPool, KNOWN_SPOT_POOLS } from "../src/config/pools.js";
 
-const saved = process.env.TRUST_INDEXER_POOLS;
+// Every case starts without the approval variables, whatever the environment
+// sets, and the environment's values come back afterwards.
+const saved = { trust: process.env.TRUST_INDEXER_POOLS, extra: process.env.EXTRA_SPOT_POOLS };
+beforeEach(() => {
+  delete process.env.TRUST_INDEXER_POOLS;
+  delete process.env.EXTRA_SPOT_POOLS;
+});
 afterEach(() => {
-  if (saved === undefined) delete process.env.TRUST_INDEXER_POOLS;
-  else process.env.TRUST_INDEXER_POOLS = saved;
+  if (saved.trust === undefined) delete process.env.TRUST_INDEXER_POOLS;
+  else process.env.TRUST_INDEXER_POOLS = saved.trust;
+  if (saved.extra === undefined) delete process.env.EXTRA_SPOT_POOLS;
+  else process.env.EXTRA_SPOT_POOLS = saved.extra;
   vi.restoreAllMocks();
 });
 
@@ -39,12 +47,9 @@ describe("checkKnownPool", () => {
   });
 
   it("treats a pool named in EXTRA_SPOT_POOLS as known, for setup and strategies alike", () => {
-    const saved = process.env.EXTRA_SPOT_POOLS;
     process.env.EXTRA_SPOT_POOLS = "NEW:USDso=0x5555555555555555555555555555555555555555";
     expect(checkKnownPool("mainnet", "NEW:USDso", "0x5555555555555555555555555555555555555555")).toBe("known");
     expect(() => checkKnownPool("mainnet", "NEW:USDso", "0x6666666666666666666666666666666666666666")).toThrow(/Refusing/);
-    if (saved === undefined) delete process.env.EXTRA_SPOT_POOLS;
-    else process.env.EXTRA_SPOT_POOLS = saved;
   });
 
   it("calls a new symbol on a new pool unlisted", () => {
