@@ -6,7 +6,7 @@
  * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ChainContext } from "../src/client.js";
 import { verifyEndpoints } from "../src/client.js";
 import { NETWORKS, type NetworkConfig } from "../src/config/networks.js";
@@ -81,6 +81,32 @@ describe("Pool.fromMarket", () => {
 
   it("refuses an indexer row whose native-base flag the chain contradicts", async () => {
     await expect(Pool.fromMarket(fakeCtx({}), { ...meta, baseIsNative: true })).rejects.toThrow(/native base true vs false/);
+  });
+});
+
+describe("Pool.cancel", () => {
+  async function poolWith(estimate: () => Promise<bigint>) {
+    const ctx = fakeCtx({}) as unknown as Record<string, unknown>;
+    const cancelOrder = vi.fn(async () => ({ hash: "0xabc", receipt: { status: "success" } }));
+    (ctx.publicClient as Record<string, unknown>).estimateContractGas = estimate;
+    ctx.markets = { client: {}, trader: { cancelOrder } };
+    ctx.account = { address: "0x9999999999999999999999999999999999999999" };
+    const pool = await Pool.fromAddress(ctx as unknown as ChainContext, POOL);
+    return { pool, cancelOrder };
+  }
+
+  it("sends a cancel with the gas estimated for it, not the SDK's fixed 10M", async () => {
+    const { pool, cancelOrder } = await poolWith(async () => 3_407_163n);
+    await pool.cancel(7n);
+    expect(cancelOrder).toHaveBeenCalledWith({ pool: POOL, orderId: 7n, gas: 3_407_163n });
+  });
+
+  it("leaves the SDK default when the estimate fails", async () => {
+    const { pool, cancelOrder } = await poolWith(async () => {
+      throw new Error("estimate reverted");
+    });
+    await pool.cancel(7n);
+    expect(cancelOrder).toHaveBeenCalledWith({ pool: POOL, orderId: 7n });
   });
 });
 

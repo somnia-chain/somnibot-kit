@@ -21,16 +21,19 @@ and the pool enforces it inside every `placeOrderFor` / `cancelOrderFor`. Revoca
 ## Setup (once, with the fund key)
 
 ```bash
-# grant a hot key, deposit 50 USDso of working capital on USDC.e:USDso:
+# grant a hot key, top the USDC.e:USDso vault up to 50 USDso of working capital:
 PRIVATE_KEY=<fund key> \
 OPERATOR_ADDRESS=0x<hot bot key address> \
 OP_SYMBOL=USDC.e:USDso OP_DEPOSIT_USDSO=50 \
 npx tsx scripts/operator-setup.ts
 ```
 
-This puts the pool in manual vault mode, deposits the capital into the vault, and grants the
-operator the `placeOrderFor` + `cancelOrderFor` selectors. (Deposit `OP_DEPOSIT_BASE` too if your
-strategy also sells the base, e.g. a two-sided market maker.)
+This puts the pool in manual vault mode, tops the vault up to the capital you ask for, and grants
+the operator the `placeOrderFor` + `cancelOrderFor` selectors. (Set `OP_DEPOSIT_BASE` too if your
+strategy also sells the base, e.g. a two-sided market maker.) `OP_DEPOSIT_USDSO` and
+`OP_DEPOSIT_BASE` are the vault balances to reach, not amounts to add. Every step reads the chain
+first and does only what is missing, and the script prints the state before and after, so if a
+run stops partway, run the same command again: it finishes the setup without depositing twice.
 
 Before the fund key signs anything, the script checks which pool it is about to fund. The
 market list comes from the indexer, so the pool must also be one of the kit's known pools

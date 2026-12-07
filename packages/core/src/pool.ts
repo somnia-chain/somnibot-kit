@@ -135,6 +135,8 @@ export class Pool {
   get minQty(): number { return fromRaw(this.params.minQuantity, this.baseDecimals); }
 
   async topOfBook(depth = 1): Promise<TopOfBook> {
+    // A book read over the SDK's socket: check the socket's node first.
+    await verifyEndpoints(this.ctx);
     const book = await this.ctx.markets.client.getSpotOrderBook(this.address, { depth });
     const bestBid = book.bids[0] ? fromRaw(book.bids[0].price, this.quoteDecimals) : undefined;
     const bestAsk = book.asks[0] ? fromRaw(book.asks[0].price, this.quoteDecimals) : undefined;
@@ -160,6 +162,9 @@ export class Pool {
     if (this.ctx.owner) return placeOrderFor(this.exec, params, this.ctx.owner);
 
     assertPlaceable(params);
+    // Only SDK writes need RPC_URL and WS_RPC_URL to agree (the session-key
+    // path above signs and reads over RPC_URL alone).
+    await verifyEndpoints(this.ctx);
     const res = await this.ctx.markets.trader.placeSpotOrder({
       pool: this.address,
       isBid: params.isBid,
@@ -188,7 +193,26 @@ export class Pool {
   async cancel(orderId: bigint): Promise<`0x${string}`> {
     if (this.ctx.owner) return cancelOrderFor(this.exec, this.address, this.ctx.owner, orderId);
     // Resolves once the cancel is mined; a cancel that did not land throws.
-    const res = await this.ctx.markets.trader.cancelOrder({ pool: this.address, orderId });
+    // The gas limit is estimated for this cancel rather than the SDK's fixed
+    // 10M, so reducing exposure does not need the 0.6 native envelope an order
+    // does. A fixed small limit is not safe: a receipt's gasUsed understates the
+    // limit a cancel needs (a testnet bid cancel that used 162,029 gas reverted
+    // at a 1,000,000 limit and needed about 1,590,000; eth_estimateGas said
+    // 3,407,163, 2026-12-07). If the estimate fails, the SDK default applies.
+    await verifyEndpoints(this.ctx);
+    let gas: bigint | undefined;
+    try {
+      gas = await this.ctx.publicClient.estimateContractGas({
+        address: this.address,
+        abi: SPOT_POOL_ABI,
+        functionName: "cancelOrder",
+        args: [orderId],
+        account: this.ctx.account,
+      });
+    } catch {
+      gas = undefined;
+    }
+    const res = await this.ctx.markets.trader.cancelOrder({ pool: this.address, orderId, ...(gas ? { gas } : {}) });
     if (res.receipt.status !== "success") throw new Error(`cancel ${orderId} did not succeed: ${res.hash}`);
     return res.hash;
   }
@@ -256,7 +280,6 @@ async function tokenDecimals(ctx: ChainContext, token: `0x${string}`): Promise<n
  * the native coin come from the pool and the token contracts.
  */
 async function readVerifiedPool(ctx: ChainContext, pool: `0x${string}`) {
-  await verifyEndpoints(ctx);
   const registered = await ctx.publicClient.readContract({
     address: ctx.net.spotPoolRegistry,
     abi: SPOT_POOL_REGISTRY_ABI,
