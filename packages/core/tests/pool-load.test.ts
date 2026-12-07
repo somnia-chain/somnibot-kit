@@ -85,7 +85,7 @@ describe("Pool.fromMarket", () => {
 });
 
 describe("Pool.cancel", () => {
-  type Opts = { net?: NetworkConfig; sdk?: () => Promise<unknown>; stillOpen?: boolean; wsDead?: boolean; httpBlock?: bigint; atBlockFails?: boolean };
+  type Opts = { net?: NetworkConfig; sdk?: () => Promise<unknown>; stillOpen?: boolean; wsDead?: boolean; httpBlock?: bigint; atBlockFails?: boolean; rpcDown?: boolean };
   async function cancelWith(o: Opts = {}) {
     const ctx = fakeCtx({}, o.net ?? atDefaults(NETWORKS.mainnet)) as unknown as Record<string, unknown>;
     const pc = ctx.publicClient as Record<string, unknown>;
@@ -93,13 +93,17 @@ describe("Pool.cancel", () => {
     pc.readContract = async (r: { functionName: string; blockNumber?: bigint }) => {
       if (r.functionName !== "getOwnOpenOrders") return inner(r);
       if (r.blockNumber !== undefined && o.atBlockFails) throw new Error("block not found");
+      if (o.rpcDown) throw new Error("429 Too Many Requests");
       return o.stillOpen ? [7n] : [];
     };
     pc.simulateContract = vi.fn(async (req: Record<string, unknown>) => ({ request: req }));
     pc.waitForTransactionReceipt = vi.fn(async () => ({ status: "success" }));
     pc.getChainId = async () => 50321;
     pc.getBlock = async () => ({ number: 100n, hash: "0xaa" });
-    pc.getBlockNumber = async () => o.httpBlock ?? 100n;
+    pc.getBlockNumber = async () => {
+      if (o.rpcDown) throw new Error("429 Too Many Requests");
+      return o.httpBlock ?? 100n;
+    };
     const writeContract = vi.fn(async () => "0xdef");
     const sdkCancel = vi.fn(o.sdk ?? (async () => ({ hash: "0xabc", receipt: { status: "success", blockNumber: 100n } })));
     const ws = {
@@ -134,6 +138,12 @@ describe("Pool.cancel", () => {
   it("keeps the SDK's success when RPC_URL never reaches the cancel's block", async () => {
     // RPC_URL is stuck at block 99 and still lists the order from before the cancel.
     const { pool, writeContract } = await cancelWith({ stillOpen: true, atBlockFails: true, httpBlock: 99n });
+    expect(await pool.cancel(7n)).toBe("0xabc");
+    expect(writeContract).not.toHaveBeenCalled();
+  }, 10_000);
+
+  it("keeps the SDK's cancel when RPC_URL reads fail afterwards", async () => {
+    const { pool, writeContract } = await cancelWith({ atBlockFails: true, rpcDown: true });
     expect(await pool.cancel(7n)).toBe("0xabc");
     expect(writeContract).not.toHaveBeenCalled();
   }, 10_000);
@@ -189,6 +199,25 @@ describe("Pool.place", () => {
     expect(res.orderId).toBe(9n);
     expect(getBlockNumber).toHaveBeenCalledTimes(3);
   });
+});
+
+describe("Pool.place with RPC_URL failing after the order is placed", () => {
+  it("still returns the order, with a warning, when getBlockNumber keeps failing", async () => {
+    const ctx = fakeCtx({}) as unknown as Record<string, unknown>;
+    const pc = ctx.publicClient as Record<string, unknown>;
+    pc.getBlockNumber = vi.fn(async () => {
+      throw new Error("503 Service Unavailable");
+    });
+    const placeSpotOrder = vi.fn(async () => ({ hash: "0xabc", orderId: 9n, fills: [], receipt: { status: "success", blockNumber: 100n, gasUsed: 1n } }));
+    ctx.markets = { client: {}, trader: { placeSpotOrder } };
+    ctx.account = { address: "0x9999999999999999999999999999999999999999" };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const pool = await Pool.fromAddress(ctx as unknown as ChainContext, POOL);
+    const res = await pool.place({ isBid: true, price: 1500, qty: 0.01, orderType: 3 });
+    expect(res).toMatchObject({ txHash: "0xabc", orderId: 9n });
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/has not reached block 100/));
+    warn.mockRestore();
+  }, 10_000);
 });
 
 describe("Pool.fromMarket and unlisted pools", () => {

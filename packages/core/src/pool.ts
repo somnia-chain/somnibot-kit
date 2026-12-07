@@ -231,16 +231,33 @@ export class Pool {
     } catch {
       return direct();
     }
+    let res: Awaited<ReturnType<typeof this.ctx.markets.trader.cancelOrder>>;
     try {
-      const res = await this.ctx.markets.trader.cancelOrder({ pool: this.address, orderId });
+      res = await this.ctx.markets.trader.cancelOrder({ pool: this.address, orderId });
       if (res.receipt.status !== "success") throw new Error(`cancel ${orderId} did not succeed: ${res.hash}`);
-      if (await this.listedAt(orderId, res.receipt.blockNumber)) return direct();
-      return res.hash;
     } catch (err) {
-      // Still listed on RPC_URL: cancel it there. Gone: the SDK's error stands.
-      if ((await this.openOrderIds()).includes(orderId)) return direct();
+      // Still listed on RPC_URL: cancel it there. Gone, or RPC_URL unreadable:
+      // the SDK's error stands.
+      let listed = false;
+      try {
+        listed = (await this.openOrderIds()).includes(orderId);
+      } catch {
+        listed = false;
+      }
+      if (listed) return direct();
       throw err;
     }
+    // The SDK cancel succeeded. Cancel again over RPC_URL only if RPC_URL, at
+    // or past the cancel's block, still lists the order; a failed RPC_URL read
+    // leaves the SDK's result standing.
+    let listed = false;
+    try {
+      listed = await this.listedAt(orderId, res.receipt.blockNumber);
+    } catch {
+      listed = false;
+    }
+    if (listed) return direct();
+    return res.hash;
   }
 
   /**
@@ -258,10 +275,18 @@ export class Pool {
     }
   }
 
-  /** Whether RPC_URL is at `block` or past it, waiting up to about 3 s. */
+  /**
+   * Whether RPC_URL is at `block` or past it, waiting up to about 3 s. A failed
+   * read counts as not reached yet; it never throws, because every caller
+   * already holds a confirmed SDK transaction.
+   */
   private async httpReached(block: bigint): Promise<boolean> {
     for (let i = 0; i < 15; i++) {
-      if ((await this.ctx.publicClient.getBlockNumber()) >= block) return true;
+      try {
+        if ((await this.ctx.publicClient.getBlockNumber()) >= block) return true;
+      } catch {
+        // RPC_URL unreachable for now: retry.
+      }
       await new Promise((r) => setTimeout(r, 200));
     }
     return false;
