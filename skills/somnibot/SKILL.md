@@ -27,8 +27,9 @@ cp .env.example .env         # set PRIVATE_KEY; keep NETWORK=testnet to start
 npm run dev -w market-making # runs DRY_RUN by default — logs orders, sends nothing
 ```
 
-Env vars read by core: `PRIVATE_KEY` (funded key), `NETWORK` (`testnet` |
-`mainnet`), optional `RPC_URL`, optional `OWNER_ADDRESS` (session-key mode, below).
+Env vars read by core: `PRIVATE_KEY` (funded key), `NETWORK` (`testnet`, the
+Somnia Tokyo testnet, chain 50383 | `mainnet`, Somnia Tokyo, chain 50321), optional
+`RPC_URL` / `WS_RPC_URL` / `INDEXER_URL`, optional `OWNER_ADDRESS` (session-key mode, below).
 Every strategy defaults to `DRY_RUN=true`; flip to `false` only after watching it.
 
 `grid`, `momentum` and `mean-reversion` are signal-driven — they can sit idle for minutes
@@ -38,10 +39,10 @@ before acting, which is correct, not broken. They print a throttled status line 
 ## Core API
 
 ```ts
-import { createChainContext, Pool, ORDER_TYPE } from "@somnibot-kit/core";
+import { createChainContext, defaultSpotSymbol, Pool, ORDER_TYPE } from "@somnibot-kit/core";
 
-const ctx = createChainContext();                 // reads PRIVATE_KEY + NETWORK
-const pool = await Pool.load(ctx, "SOMI:USDso");  // markets: SOMI:USDso, WETH:USDso, WBTC:USDso, USDC.e:USDso
+const ctx = createChainContext();                      // reads PRIVATE_KEY + NETWORK
+const pool = await Pool.load(ctx, defaultSpotSymbol()); // SOMI:USDso on mainnet, STT:USDso on the testnet
 
 const { bestBid, bestAsk, mid } = await pool.topOfBook();
 
@@ -91,10 +92,11 @@ import Pool, OrderType` — same shape, snake_case.
     `pool.walletBase()` (ERC-20 `balanceOf`, or native balance for SOMI), not the
     vault, unless you explicitly ran `setManualVaultMode(true)`.
 11. **USDso is 18 decimals.** Read decimals; never assume 6.
-12. **REST (`/v0/trades`, order book) can lag or stall.** For fills/PnL/inventory,
-    read `OrderFilled` on-chain; treat REST snapshots as approximate.
-13. **Builder codes are enabled on mainnet (1% cap), 0 on testnet.** This kit
-    trades **untagged** (`builder = address(0)`), which is valid on both.
+12. **Indexer data (market lists, candles, history) can lag the chain.** For
+    fills/PnL/inventory, read `OrderFilled` on-chain; the SDK's order book reads
+    are on-chain already.
+13. **Builder codes are enabled on both networks (1% cap).** This kit trades
+    **untagged** (`builder = address(0)`), which is valid on both.
 
 Most of these are guarded for you in `packages/core/src/gotchas.ts` +
 `execute.ts`. Full prose: `docs/gotchas.md`.

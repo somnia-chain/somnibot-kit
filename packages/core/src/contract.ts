@@ -136,6 +136,7 @@ export const SPOT_POOL_ABI = [
 export const OPERATOR_REGISTRY_ABI = [
   { type: "function", name: "setOperatorApprovalForPool", stateMutability: "nonpayable", inputs: [{ name: "pool", type: "address" }, { name: "operator", type: "address" }, { name: "selectors", type: "bytes4[]" }, { name: "approved", type: "bool" }], outputs: [] },
   { type: "function", name: "setOperatorApprovalGlobal", stateMutability: "nonpayable", inputs: [{ name: "operator", type: "address" }, { name: "selectors", type: "bytes4[]" }, { name: "approved", type: "bool" }], outputs: [] },
+  { type: "function", name: "isApprovedForPool", stateMutability: "view", inputs: [{ name: "pool", type: "address" }, { name: "owner", type: "address" }, { name: "operator", type: "address" }, { name: "selector", type: "bytes4" }], outputs: [{ name: "", type: "bool" }] },
   { type: "function", name: "setOperatorDenialForPool", stateMutability: "nonpayable", inputs: [{ name: "pool", type: "address" }, { name: "operator", type: "address" }, { name: "selectors", type: "bytes4[]" }, { name: "denied", type: "bool" }], outputs: [] },
 ] as const;
 
@@ -150,6 +151,13 @@ export const ERC20_ABI = [
   { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "spender", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ name: "", type: "bool" }] },
   { type: "function", name: "allowance", stateMutability: "view", inputs: [{ name: "owner", type: "address" }, { name: "spender", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
   { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
+  { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "uint8" }] },
+  { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "string" }] },
+] as const;
+
+/** SpotPoolRegistry: the network's on-chain list of deployed spot pools. */
+export const SPOT_POOL_REGISTRY_ABI = [
+  { type: "function", name: "isRegistered", stateMutability: "view", inputs: [{ name: "pool", type: "address" }], outputs: [{ name: "", type: "bool" }] },
 ] as const;
 
 // Event topic0 hashes. Pin these from the docs — do NOT hand-roll them from a

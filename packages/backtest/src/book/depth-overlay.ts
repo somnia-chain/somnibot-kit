@@ -6,7 +6,9 @@
  * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { NETWORKS, type NetworkName } from "@somnibot-kit/core";
+import type { NetworkName } from "@somnibot-kit/core";
+import { formatUnits } from "viem";
+import { marketRef } from "../candles/fetch.js";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -64,30 +66,25 @@ function normalizeLevels(raw: unknown[] | undefined): DepthLevel[] {
 }
 
 /**
- * Fetch live orderbook once and return observed spread (bps) + best bid/ask.
- * Uses repeated `symbols=` query keys per OpenAPI explode:true.
+ * Read the live top of book once and return the observed spread (bps) and best
+ * bid/ask, or null when the market is not listed, discovery fails, or a side is
+ * empty, so the caller can fall back to its default spread.
  */
 export async function calibrateLiveSpread(
   symbol: string,
   network: NetworkName = "mainnet",
 ): Promise<{ spreadBps: number; bestBid: number; bestAsk: number; mid: number } | null> {
-  const base = NETWORKS[network].restApi;
-  const params = new URLSearchParams();
-  params.append("symbols", symbol);
-  params.set("depth", "1");
-  const res = await fetch(`${base}/orderbooks?${params}`);
-  if (!res.ok) return null;
-  const body = (await res.json()) as {
-    orderbooks?: Array<{
-      symbol: string;
-      bids?: Array<{ price: string; quantity: string }>;
-      asks?: Array<{ price: string; quantity: string }>;
-    }>;
-  };
-  const book = body.orderbooks?.find((b) => b.symbol === symbol) ?? body.orderbooks?.[0];
-  if (!book) return null;
-  const bestBid = Number(book.bids?.[0]?.price);
-  const bestAsk = Number(book.asks?.[0]?.price);
+  // The live top of book, read from the pool through the markets SDK.
+  let ref: Awaited<ReturnType<typeof marketRef>>;
+  let book: Awaited<ReturnType<typeof ref.markets.client.getSpotOrderBook>>;
+  try {
+    ref = await marketRef(symbol, network);
+    book = await ref.markets.client.getSpotOrderBook(ref.pool, { depth: 1 });
+  } catch {
+    return null;
+  }
+  const bestBid = book.bids[0] ? Number(formatUnits(book.bids[0].price, ref.quoteDecimals)) : NaN;
+  const bestAsk = book.asks[0] ? Number(formatUnits(book.asks[0].price, ref.quoteDecimals)) : NaN;
   if (!(bestBid > 0 && bestAsk > 0)) return null;
   const mid = (bestBid + bestAsk) / 2;
   const spreadBps = ((bestAsk - bestBid) / mid) * 10_000;

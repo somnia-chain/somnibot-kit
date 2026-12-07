@@ -4,7 +4,7 @@ description: >-
   Reference for the Somnia blockchain — an EVM-compatible high-performance L1.
   Use when connecting to Somnia, configuring an RPC/chain ID, reasoning about
   the native SOMI gas token, USDso, or deploying/reading contracts on Somnia
-  mainnet or the Shannon testnet.
+  mainnet, the Shannon testnet, or Somnia Tokyo (where SomniaX trades).
 ---
 
 # Somnia
@@ -19,13 +19,20 @@ so build as you would for any EVM chain and just point it at the right network.
 | --- | --- | --- | --- |
 | **Mainnet** | `5031` | `https://api.infra.mainnet.somnia.network` | `https://explorer.somnia.network` |
 | **Shannon Testnet** | `50312` | `https://dream-rpc.somnia.network` | `https://shannon-explorer.somnia.network` |
+| **Somnia Tokyo** | `50321` | `https://api.tokyo.infra.mainnet.somnia.network` | `https://explorer.somnia.network/tokyo` |
+| **Somnia Tokyo Testnet** | `50383` | `https://api.hideki.infra.testnet.somnia.network` | `https://explorer.testnet.somnia.network/tokyo` |
 
-Always develop and test on **testnet first**, then switch the network for mainnet.
+**SomniaX (spot and perps) trades on Somnia Tokyo**, and the bots in this repo use
+it: `NETWORK=mainnet` is Somnia Tokyo and `NETWORK=testnet` the Somnia Tokyo
+testnet, whose gas coin is STT. Always develop and test on **testnet first**, then
+switch the network for mainnet.
 
-## The gas token: native SOMI
+## The gas token: native SOMI (STT on the testnets)
 
-- The chain's native/gas token is **SOMI** — it pays for gas, exactly like ETH on
-  Ethereum. Keep a SOMI balance in any account that sends transactions.
+- On mainnet and Somnia Tokyo the native/gas token is **SOMI**; on the Shannon
+  testnet and the Somnia Tokyo testnet it is **STT**. It pays for gas, exactly
+  like ETH on Ethereum: keep a balance of the network's coin in any account that
+  sends transactions.
 - SOMI has **no ERC-20 contract**. When a protocol needs to reference "native" as
   a token address, it uses a sentinel, **not** `address(0)`. On SomniaX that
   sentinel is `0x28f34DeFd2b4CB48d9eE6d89f2Be4Bc601694c00`. Read a native balance
@@ -44,8 +51,8 @@ notably **USDso (the SomniaX quote stablecoin) is 18 decimals**, not the
 ## Signing / SIWE
 
 If a Somnia dApp uses Sign-In With Ethereum (SIWE), the `Chain ID` in the signed
-message **must match the network** you're transacting on (`5031` mainnet /
-`50312` testnet). A mismatch causes intermittent auth failures.
+message **must match the network** you're transacting on (the chain IDs in the
+table above). A mismatch causes intermittent auth failures.
 
 ## Building on Somnia
 

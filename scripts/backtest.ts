@@ -14,9 +14,10 @@
  *   npm run backtest -- run momentum --symbol WETH:USDso --interval 1m --days 3
  *   npm run backtest -- run grid --set stepBps=20 --set lotUsdso=10
  */
-import type { NetworkName } from "@somnibot-kit/core";
+import { resolveNetworkName, type NetworkName } from "@somnibot-kit/core";
 import {
   backtest,
+  closeBacktestMarkets,
   reviewBots,
   formatReviewTable,
   exportCsv,
@@ -229,7 +230,7 @@ function parseArgs(argv: string[]): CliFlags {
     bots,
     symbol: (flags["symbol"] as string | undefined) ?? "WETH:USDso",
     interval: ((flags["interval"] as string | undefined) ?? "5m") as CandleInterval,
-    network: ((flags["network"] as string | undefined) ?? "mainnet") as NetworkName,
+    network: resolveNetworkName((flags["network"] as string | undefined) ?? "mainnet"),
     days,
     since,
     until,
@@ -314,7 +315,15 @@ async function main(): Promise<void> {
   if (f.csv) await exportCsv(f.csv, [result]);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+// Release the markets SDK a live calibration opened, then exit once stdout has
+// flushed (the SDK's socket would otherwise keep the process alive).
+main().then(
+  async () => {
+    await closeBacktestMarkets();
+    process.stdout.write("", () => process.exit(0));
+  },
+  (e) => {
+    console.error(e);
+    process.exit(1);
+  },
+);

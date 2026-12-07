@@ -4,17 +4,11 @@ A strategy that's correct for one order still has to survive days of unattended 
 are the operational patterns the top competition bots converged on — most are implemented in
 [`packages/core`](../packages/core), and this page explains them so you can tune or reimplement.
 
-## Auth: keep the JWT fresh
+## Auth: there is none to refresh
 
-The HTTP API uses a JWT (obtained via SIWE) that expires. A long-running bot must refresh it
-*before* it lapses, or a request will 401 mid-trade.
-
-- Cache the token and refresh a few minutes early — don't wait for expiry.
-- Re-login on a `401`/`403` as a fallback.
-
-Core: `SomniaXRest.ensureAuth()` refreshes 3 minutes before `expiresAt`. If you only place orders
-via the direct-contract path (like the example strategies), you don't need the JWT at all — you
-sign transactions directly.
+On Somnia Tokyo the kit has no API session: it reads markets through the markets SDK and signs
+transactions directly, so there is no token to expire mid-trade. (The old REST API's SIWE login
+and JWT went with it.)
 
 ## Nonces: the difference between 1 order/5s and many/second
 
@@ -65,17 +59,16 @@ The REST trades feed can stall for a long time. For attribution, PnL, or invento
 
 Core exposes the topics and read helpers in [`contract.ts`](../packages/core/src/contract.ts).
 
-## WebSocket: heartbeat, reconnect, and staleness
+## Live feeds: reconnect and staleness
 
-- **Heartbeat.** The server drops idle connections after 60s — ping every 30s.
-- **Reconnect + replay.** On any disconnect, reconnect with backoff and **re-send your
-  subscriptions**. A feed that goes quiet without erroring is the dangerous case: the bot keeps
-  quoting on a frozen book.
-- **Reconcile against chain.** Periodically compare your WS/REST book against an on-chain
-  `getBookLevels` read; if they diverge, trust the chain. A stale quote that no longer crosses is
+- **Reconnect + replay.** On any failure, resubscribe with backoff. A feed that goes quiet without
+  erroring is the dangerous case: the bot keeps quoting on a frozen book.
+- **Reconcile against chain.** Periodically compare your feed's book against an on-chain
+  `getBookLevels` read (`Pool.topOfBook()`); if they diverge, trust the chain. A stale quote that no longer crosses is
   the #1 cause of no-fills in a volatile market.
 
-Core: `SomniaXWs` handles heartbeat, backoff reconnect, and subscription replay.
+Core: `BookFeed` resubscribes with backoff after a failed watch and exposes `lastMessageAt` for a
+quiet-feed watchdog; the markets SDK reconnects its own socket.
 
 ## Gas management
 

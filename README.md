@@ -103,8 +103,8 @@ cp .env.example .env
 python -m bot
 ```
 
-Start on **Shannon testnet** (`NETWORK=testnet`, chain `50312`) with small size before you touch
-mainnet (`5031`). Get testnet funds at [testnet.somnia.network](https://testnet.somnia.network).
+Start on the **Somnia Tokyo testnet** (`NETWORK=testnet`, chain `50383`) with small size before
+you touch Somnia Tokyo mainnet (`NETWORK=mainnet`, chain `50321`).
 New to all this? Read [docs/getting-started.md](docs/getting-started.md) end to end.
 
 **Deploy on Railway (24/7 worker, no local Node):** see [docs/railway.md](docs/railway.md).
@@ -114,21 +114,39 @@ New to all this? Read [docs/getting-started.md](docs/getting-started.md) end to 
 ### Helper scripts
 
 Small read-only / cleanup utilities in [`scripts/`](scripts) (run with `npx tsx scripts/<name>.ts`):
-`doctor.ts` (setup + balance check), `operator-setup.ts` (one-time [session-key](docs/session-keys.md) setup), `inspect-and-clean.ts` (list & cancel any open orders),
+`doctor.ts` (setup + balance check), `operator-setup.ts` (one-time [session-key](docs/session-keys.md) setup), `inspect-and-clean.ts` (list & cancel any open orders; `POOL=0x<pool>` works without the indexer),
 `one-ioc.ts` (place a single IOC order to test the full lifecycle), `backtest.ts` ([historical replay](docs/backtesting.md) — also `npm run backtest`),
 `order-history.ts` (market-wide order + fill history for a time window, from the markets indexer — `SYMBOL=USDC.e:USDso FROM=2026-10-02 npx tsx scripts/order-history.ts`).
 
 ## Networks
 
-| | Mainnet | Shannon testnet |
-| --- | --- | --- |
-| Chain ID | `5031` | `50312` |
-| RPC | `https://api.infra.mainnet.somnia.network` | `https://dream-rpc.somnia.network` |
-| REST API | `https://api.dreamdex.io/v0` | `https://stg.api.dreamdex.io/v0` |
-| WebSocket | `wss://api.dreamdex.io/v0/ws/public` | `wss://stg.api.dreamdex.io/v0/ws/public` |
+SomniaX trades on Somnia Tokyo. `NETWORK` picks one of its two networks:
 
-Contract addresses are in [`packages/core`](packages/core) and always re-fetchable at runtime
-from `GET /v0/markets` — never hard-code them in your own strategy.
+| | `NETWORK=mainnet` (Somnia Tokyo) | `NETWORK=testnet` (Somnia Tokyo testnet) |
+| --- | --- | --- |
+| Chain ID | `50321` | `50383` |
+| Native coin | SOMI | STT |
+| RPC | `https://api.tokyo.infra.mainnet.somnia.network` | `https://api.hideki.infra.testnet.somnia.network` |
+| Markets indexer | `https://tokyo-prd.smk.somnia.host/v1/graphql` | `https://hideki-dev.smk.somnia.host/v1/graphql` |
+| Explorer | [explorer.somnia.network/tokyo](https://explorer.somnia.network/tokyo) | [explorer.testnet.somnia.network/tokyo](https://explorer.testnet.somnia.network/tokyo) |
+
+Market lists, order books and candles come from
+[`@somnia-chain/markets-sdk`](https://www.npmjs.com/package/@somnia-chain/markets-sdk), which reads
+the chain and the indexer; there is no separate REST API. The core looks pool addresses up in
+that market list at runtime, so don't hard-code them in your own strategy;
+`npx tsx scripts/doctor.ts` lists the network's markets.
+`RPC_URL`, `WS_RPC_URL` and `INDEXER_URL` override the defaults; set the first two together, and
+the bot sends every transaction to that node instead of the public network.
+
+**Moving from an older version of this kit:** `NETWORK=mainnet` used to mean the old SomniaX
+network (chain `5031`) and `NETWORK=testnet` the Shannon testnet (`50312`). This kit no longer
+reaches either, so `inspect-and-clean.ts` and a bot's shutdown cancel only Somnia Tokyo orders.
+Cancel anything still resting on the old network with a client that targets it before you
+switch, and keep `NETWORK` pointed at the network whose orders you mean to manage. A setup that
+set only `RPC_URL` to trade through its own node now needs `WS_RPC_URL` for the same node too:
+orders go through the markets SDK, which uses the WebSocket, and the kit refuses to send them
+to the public endpoint instead. With `RPC_URL` alone, session-key orders, cancels and cleanup by
+`POOL` still work.
 
 ## License & disclaimer
 

@@ -12,7 +12,7 @@
 import {
   createChainContext,
   Pool,
-  SomniaXWs,
+  BookFeed,
   describeYieldBand,
   fromRaw,
 } from "@somnibot-kit/core";
@@ -38,26 +38,26 @@ async function main(): Promise<void> {
       `σ_raw=${sigmaRaw} band_radius≈${radiusHuman} (human price units)`,
   );
 
-  let wsRef: SomniaXWs | undefined;
+  let wsRef: BookFeed | undefined;
   const bot = new YieldOptimizer(ctx, pool, config, log, {
     sigmaRaw,
     lastWsAt: () => wsRef?.lastMessageAt ?? 0,
     networkName: ctx.net.name,
   });
 
-  const ws = new SomniaXWs(
-    ctx.net,
+  const ws = new BookFeed(
+    ctx,
     (msg) => {
       if (msg.channel === "orderbook") {
         bot.onBook().catch((e) => log("onBook error", (e as Error).message));
       }
     },
-    () => log("ws connected — subscriptions (re)sent"),
+    () => log("book feed connected"),
   );
   wsRef = ws;
 
   ws.connect();
-  ws.subscribeOrderbook([config.symbol]);
+  ws.subscribeOrderbook([pool]);
 
   const interval = setInterval(() => {
     bot.onBook().catch((e) => log("tick error", (e as Error).message));

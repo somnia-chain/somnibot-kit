@@ -12,6 +12,12 @@ modern, runnable versions of these ideas, use [`../strategies`](../strategies) a
 
 ## Read this first
 
+> **These bots were written for the old SomniaX network** (chain `5031`, Shannon testnet `50312`)
+> and its REST/WebSocket API at `api.dreamdex.io`. SomniaX now trades on Somnia Tokyo (chain
+> `50321`, testnet `50383`) with no REST API; [`../strategies`](../strategies) run there. To
+> adapt one of these, swap its network config and REST client for the markets SDK the way
+> [`../packages/core`](../packages/core) does.
+
 > **Most of these bots predate the June 2026 contract upgrade ** and call the removed
 > `placeTakerOrderWithoutVault`. When adapting any of this code, that's the #1 thing to modernize —
 > replace it with the `payable` `placeOrder` (see [`../docs/architecture.md`](../docs/architecture.md)

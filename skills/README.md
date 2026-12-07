@@ -6,7 +6,7 @@ folder with a `SKILL.md` (name + description + instructions).
 
 | Skill | Use it for |
 | --- | --- |
-| [`somnia`](somnia) | Connecting to Somnia: chain IDs, RPCs, native SOMI gas, USDso decimals, SIWE. |
+| [`somnia`](somnia) | Connecting to Somnia: chain IDs (Somnia Tokyo included), RPCs, native SOMI gas, USDso decimals, SIWE. |
 | [`somnibot`](somnibot) | Building/​debugging trading bots on SomniaX: the core API, the order-placement gotchas, session keys, and edge measurement. |
 
 **Using them:** point an agent (e.g. Claude Code) at this repo, or copy a skill

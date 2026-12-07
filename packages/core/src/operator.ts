@@ -23,7 +23,8 @@ import { SPOT_POOL_ABI, ERC20_ABI, OPERATOR_REGISTRY_ABI, OPERATOR_SELECTOR } fr
 type Selector = `0x${string}`;
 
 async function send(ctx: ChainContext, hash: `0x${string}`): Promise<`0x${string}`> {
-  await ctx.publicClient.waitForTransactionReceipt({ hash });
+  const receipt = await ctx.publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") throw new Error(`transaction reverted: ${hash}`);
   return hash;
 }
 
@@ -39,6 +40,16 @@ export async function depositVault(ctx: ChainContext, pool: `0x${string}`, token
     await send(ctx, await ctx.walletClient.writeContract({ address: token, abi: ERC20_ABI, functionName: "approve", args: [pool, amountRaw], account: ctx.account, chain: ctx.walletClient.chain }));
   }
   return send(ctx, await ctx.walletClient.writeContract({ address: pool, abi: SPOT_POOL_ABI, functionName: "deposit", args: [token, amountRaw], account: ctx.account, chain: ctx.walletClient.chain }));
+}
+
+/** Set the owner's ERC-20 allowance to `spender` back to 0. */
+export async function revokeAllowance(ctx: ChainContext, token: `0x${string}`, spender: `0x${string}`): Promise<`0x${string}`> {
+  return send(ctx, await ctx.walletClient.writeContract({ address: token, abi: ERC20_ABI, functionName: "approve", args: [spender, 0n], account: ctx.account, chain: ctx.walletClient.chain }));
+}
+
+/** Deposit the native coin (SOMI or STT) into a native-base pool's vault. */
+export async function depositNativeVault(ctx: ChainContext, pool: `0x${string}`, amountWei: bigint): Promise<`0x${string}`> {
+  return send(ctx, await ctx.walletClient.writeContract({ address: pool, abi: SPOT_POOL_ABI, functionName: "depositNative", args: [], value: amountWei, account: ctx.account, chain: ctx.walletClient.chain }));
 }
 
 export async function withdrawVault(ctx: ChainContext, pool: `0x${string}`, token: `0x${string}`, amountRaw: bigint): Promise<`0x${string}`> {
@@ -61,6 +72,16 @@ export async function grantOperator(
 
 export function revokeOperator(ctx: ChainContext, pool: `0x${string}`, operator: `0x${string}`, selectors?: readonly Selector[]): Promise<`0x${string}`> {
   return grantOperator(ctx, pool, operator, selectors, false);
+}
+
+/**
+ * Whether the owner granted this operator `selector` on this pool specifically
+ * (not through a global grant, which the owner may later revoke separately).
+ */
+export async function isPoolGrant(ctx: ChainContext, pool: `0x${string}`, owner: `0x${string}`, operator: `0x${string}`, selector: Selector): Promise<boolean> {
+  return ctx.publicClient.readContract({
+    address: ctx.net.operatorRegistry, abi: OPERATOR_REGISTRY_ABI, functionName: "isApprovedForPool", args: [pool, owner, operator, selector],
+  });
 }
 
 /** The exact yes/no the pool enforces inside placeOrderFor / cancelOrderFor. */

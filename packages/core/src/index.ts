@@ -9,18 +9,19 @@
 // @somnibot-kit/core — shared SomniaX client.
 //
 // Typical usage from a strategy:
-//   import { createChainContext, SomniaXRest, Pool, SomniaXWs, ORDER_TYPE } from "@somnibot-kit/core";
+//   import { createChainContext, defaultSpotSymbol, Pool, ORDER_TYPE } from "@somnibot-kit/core";
 //   const ctx = createChainContext();
-//   const pool = await Pool.load(ctx, "SOMI:USDso");
+//   const pool = await Pool.load(ctx, defaultSpotSymbol()); // SOMI:USDso on mainnet, STT:USDso on the testnet
 //   const { bestBid, bestAsk } = await pool.topOfBook();
 //   await pool.place({ isBid: true, price: bestAsk! * 1.0005, qty: 1, orderType: ORDER_TYPE.ImmediateOrCancel });
 
 export * from "./env.js";
 export * from "./config/networks.js";
 export * from "./config/tokens.js";
+export * from "./config/pools.js";
 export * from "./client.js";
-export * from "./rest.js";
-export * from "./ws.js";
+export * from "./feed.js";
+export * from "./markets.js";
 export * from "./contract.js";
 export * from "./execute.js";
 export * from "./operator.js";

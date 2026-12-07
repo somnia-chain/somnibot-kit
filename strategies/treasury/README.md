@@ -41,7 +41,7 @@ TREASURY_MODE=cancel npm run start -w treasury
 
 | Env | Meaning |
 | --- | --- |
-| `SYMBOL` | Maker market (default `SOMI:USDso`). |
+| `SYMBOL` | Maker market (default the network's native market: `STT:USDso` on the testnet, `SOMI:USDso` on mainnet). |
 | `DRY_RUN` | Log intended places/cancels/refills without sending txs (default `true`). |
 | `TREASURY_DEPLOY_RATIO` | Fraction of (idle − buffer) to deploy as notional. |
 | `TREASURY_MIN_IDLE_USDSO` | USDso kept unquoted. |

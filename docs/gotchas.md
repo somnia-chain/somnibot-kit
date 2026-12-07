@@ -38,8 +38,20 @@ Core: `assertPriceRawNonZero()`, and the strategies add a `crossBps` buffer (see
 `0x782b2567`).
 **Cause:** delivering native SOMI to the buyer runs a gas-headroom guard on the payout path.
 **Fix:** set the tx gas limit to **≥ 5,000,000** on native-base buys, and **simulate with the
-same gas limit you broadcast** (a sim at a higher limit will lie to you). Core: `execute.ts`
-raises the floor to `NATIVE_BASE_BUY_GAS` for native buys automatically. If you build a
+same gas limit you broadcast** (a sim at a higher limit will lie to you). Core: orders placed
+through the markets SDK use its fixed 10,000,000 ceiling, and `execute.ts` raises the floor to
+`NATIVE_BASE_BUY_GAS` for the session-key (`placeOrderFor`) path. The fixed ceiling has a cost:
+Somnia's mempool admits a transaction only when the wallet holds gas ceiling × fee ceiling, 0.6
+SOMI or STT at the SDK defaults, even though unused gas is not charged. `npx tsx
+scripts/doctor.ts` warns when the wallet is below it. Cancels do not depend on it:
+`Pool.cancel` tries the SDK first (fast) and checks on `RPC_URL` that the order is gone; when
+the SDK path cannot run (the node refuses it for a wallet below the envelope, the socket fails
+its endpoint check, or `RPC_URL` still lists the order) it cancels over `RPC_URL` with viem's own
+gas and fee estimate (on the testnet `eth_estimateGas` gave about 3.4M for a bid and 6.2M for an
+ask that pays native STT back, at a fee near the 6 gwei base fee, 2026-12-07). So a wallet that
+can no longer afford an order can still pull its quotes. Do not replace that with a small fixed
+limit: a cancel's receipt shows far less gas used than the limit it needs, and a bid cancel
+that used 162,029 gas reverted at a 1,000,000 limit. If you build a
 high-throughput bot with a fixed gas limit, don't point it at a native-base pair for the same reason.
 
 ### 5. Native SOMI vault balance uses a sentinel address, not `address(0)`
@@ -89,10 +101,11 @@ computes the topic from an old signature string no longer matches.
 **Fix:** pin `topic0` from the docs. Core: `TOPIC.OrderFilled =
 0xc87f4223e9e7c4e4f39f9b34fc9d64d78cdb95d9035b3748cbde59521261a399`.
 
-### 11. `/v0/trades` (REST) can stall for a long time
+### 11. Attribute fills from the chain, not from a trade feed
 
-**Symptom:** your fills/PnL view freezes while trading continues.
-**Cause:** the REST trade feed can lag or stall for extended periods.
+**Symptom:** your fills/PnL view freezes or drifts while trading continues.
+**Cause:** a trade feed is a view of the chain, not the chain. The old REST trade feed stalled for
+long periods, and the indexer follows the chain a little behind it (see #16).
 **Fix:** for anything that depends on fills (attribution, volume, inventory), **read `OrderFilled`
 from chain**, valuing each fill at the maker's resting price. See
 [24-7-operations.md](24-7-operations.md).
@@ -106,9 +119,9 @@ genuine failures propagate. Core: `readBookLevels()` reads it directly with no r
 
 ### 13. This kit places orders without a builder code
 
-**On-chain reality:** builder codes are **enabled on mainnet** — all four pools report
-`getMaxBuilderFeeBpsTimes1k() = 100000` (a **1% fee cap**). **Testnet** currently reports a cap of
-`0`.
+**On-chain reality:** builder codes are **enabled on both networks**. On 7 December 2026 every
+spot pool on Somnia Tokyo (five) and on the Somnia Tokyo testnet (three) reported
+`getMaxBuilderFeeBpsTimes1k() = 100000`, a **1% fee cap**.
 **What the kit does:** it trades untagged — `builder = address(0)`, `builderFeeBpsTimes1k = 0` —
 which produces valid orders on both networks. Core: `assertBuilderDisabled` enforces that untagged
 path.
@@ -116,33 +129,40 @@ path.
 `approveBuilder` once, then pass a fee `<= cap` and include it in the `getAutoPullRequirement` call.
 Builder support is a planned addition to this kit.
 
-### 14. SIWE Chain ID must match the network
+### 14. Sign with the chain ID of the network you talk to
 
-**Symptom:** login fails, or works inconsistently across environments.
-**Cause:** the `Chain ID` in the SIWE message must match the network you're signing txs for:
-**`5031` mainnet, `50312` testnet**. (A V1 bot that mismatched these "worked" via lax validation
-at the time — don't copy that.)
-**Fix:** derive it from your network. Core: `SomniaXRest` sets it from `NETWORK`.
+**Symptom:** transactions are rejected for a wrong chain ID, or a bot reads one network and sends
+to another.
+**Cause:** Somnia Tokyo mainnet is chain **`50321`** and the Somnia Tokyo testnet **`50383`**; a
+signer, an RPC URL and a market list from different networks do not mix.
+**Fix:** derive all three from one setting. Core: `NETWORK` picks the chain, the RPC, the indexer
+and the markets SDK's address set together, and `RPC_URL` / `WS_RPC_URL` / `INDEXER_URL` only
+swap endpoints on that network.
 
 ### 15. USDso is 18 decimals
 
 **Symptom:** everything mispriced by a factor of 10^12.
 **Cause:** assuming USDso is a 6-decimal USDC-style stablecoin. It's **18**.
-**Fix:** never hard-code decimals — read them from `GET /v0/markets` / `getPoolParams`. Core's
-market table has the correct per-token decimals.
+**Fix:** never hard-code decimals; read them from the markets SDK's market list
+(`baseDecimals`, `quoteDecimals`) or the token's `decimals()`. Core: `Pool.load` reads them from
+the token contracts and refuses a market whose listed decimals disagree.
 
-### 16. The REST order book can lag the on-chain book
+### 16. Indexer data can lag the chain
 
-**Symptom:** you quote/cross against a price that's already gone.
-**Fix:** treat REST snapshots as approximate; for anything price-sensitive, read `getBookLevels`
-on-chain (the strategies do), and periodically reconcile your WS view against it.
+**Symptom:** a market list, candle or order history is missing the last few moments.
+**Cause:** market lists, candles and history come from the markets indexer, which follows the
+chain a little behind it. The order book does not: the SDK's `getSpotOrderBook` reads
+`getBookLevels` on-chain, and `watchOrderBook` keeps a local copy that follows the chain block by
+block.
+**Fix:** for anything price-sensitive, use the book (the strategies do), not the last candle.
 
 ---
 
 ## Event Contracts (binary markets)
 
 The sixteen above are the spot and perp surface. A binary pool is a different contract with its
-own set, and every one of these was hit by a real vault quoting Event Contracts on Shannon. Each
+own set, and every one of these was hit by a real vault quoting Event Contracts on the Shannon
+testnet. Each
 entry links to the issue carrying its reproduction.
 
 ### 17. Binary order prices are scaled to the collateral's decimals

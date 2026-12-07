@@ -11,7 +11,9 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -19,8 +21,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@sinonjs/fake-timers": "^14.0.0",
     "@somnibot-kit/core": "*",
-    "@sinonjs/fake-timers": "^14.0.0"
+    "viem": "^2.21.0"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",

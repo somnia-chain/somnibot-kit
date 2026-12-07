@@ -170,7 +170,7 @@ export async function backtest(opts: BacktestOptions): Promise<BacktestRunResult
         minQty: Number(m.minQuantity),
       };
     } else {
-      warnings.push(`Market ${opts.symbol} not in /markets — using fallback tick/lot.`);
+      warnings.push(`Market ${opts.symbol} is not listed on ${network}, using fallback tick/lot.`);
     }
   } catch (e) {
     warnings.push(`Could not fetch markets: ${(e as Error).message}`);

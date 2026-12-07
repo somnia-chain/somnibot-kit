@@ -64,9 +64,9 @@ After deploying, set your config in the service's **Variables → RAW Editor** (
 2. In the service, open **Variables → RAW Editor** and paste your env block (from the somniBot Builder, or hand-written) — this sets `STRATEGY`, the market, tuning vars, and **`PRIVATE_KEY`** (`0x…`; MetaMask exports without `0x` — the start script adds it and logs once).
 3. Redeploy → open **Logs** and confirm dry-run lines look right. Until `PRIVATE_KEY` is set, the service exits with `Set PRIVATE_KEY…` and restarts — that's expected.
 4. Connect the **same wallet** on [Algo Arena](https://app.somniax.io/dreambot-builder) so volume counts.
-5. When ready for real trading: set `NETWORK=mainnet`, `DRY_RUN=false` in Railway variables and redeploy.
+5. When ready for real trading: set `NETWORK=mainnet`, `DRY_RUN=false` in Railway variables and redeploy. The testnet defaults trade `STT:USDso`, which mainnet does not list; set the symbol variable to a mainnet market such as `SOMI:USDso` at the same time.
 
-Fund the bot wallet (SOMI for gas + tokens for the market). See [Getting started § Fund the bot](getting-started.md#4-fund-the-bot).
+Fund the bot wallet (STT on the testnet or SOMI on mainnet for gas, plus tokens for the market). See [Getting started § Fund the bot](getting-started.md#4-fund-the-bot).
 
 ---
 
@@ -96,7 +96,7 @@ Canonical defaults for Railway live in [`.env.railway`](../.env.railway) (commit
 
 Railway injects variables into the process; strategies read them via `@somnibot-kit/core` env loading (no `.env` file required in the container).
 
-Optional overrides: `RPC_URL`, `REST_API_URL`, `WS_URL`, `OWNER_ADDRESS` (session-key mode). See root [`.env.example`](../.env.example).
+Optional overrides: `RPC_URL` and `WS_RPC_URL` (set both or neither), `INDEXER_URL`, `OWNER_ADDRESS` (session-key mode). See root [`.env.example`](../.env.example).
 
 ---
 

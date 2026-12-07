@@ -8,8 +8,8 @@ Python but know nothing about SomniaX yet. The protocol itself is documented at
 ## 1. Prerequisites
 
 - Node 20+ (for the TypeScript strategies) and/or Python 3.11+ (for the Python ones).
-- A funded EVM wallet. **Start on Shannon testnet** (chain `50312`); get test funds at
-  [testnet.somnia.network](https://testnet.somnia.network).
+- A funded EVM wallet. **Start on the Somnia Tokyo testnet** (`NETWORK=testnet`, chain `50383`),
+  the network behind the [SomniaX testnet app](https://app.testnet.somniax.io); its gas coin is STT.
 - Your private key. For anything past testnet, use an encrypted keystore — see
   [Key handling](#5-key-handling).
 
@@ -43,10 +43,14 @@ SomniaX has two funding models (details in [architecture.md](architecture.md)):
 - **Vault funding (optional).** Pre-deposit into the pool's vault and trade against that balance.
   Only needed for specific market-making setups.
 
-You need the **base** or **quote** token of the market you want to trade, plus native **SOMI**
-for gas. The strategies default to `SOMI:USDso` (available on both testnet and mainnet), so on
-testnet you mainly need SOMI. On mainnet, a stable/stable pair like `USDC.e:USDso` is a lower-risk
-place to start (hold some USDso). Testnet markets are `SOMI:USDso`, `WETH:USDso`, and `WBTC:USDso`.
+You need the **base** or **quote** token of the market you want to trade, plus the native coin
+for gas (STT on the testnet, SOMI on mainnet). The strategies default to the network's native-coin
+market, `STT:USDso` on the testnet and `SOMI:USDso` on mainnet. On mainnet, a stable/stable pair
+like `USDC.e:USDso` is a lower-risk place to start (hold some USDso).
+`npx tsx scripts/doctor.ts` lists the network's markets with their books and your balances; on
+7 December 2026 the testnet had
+`STT:USDso`, `WETH:USDso` and `WBTC:USDso`, and mainnet `SOMI:USDso`, `USDC.e:USDso`,
+`USDT:USDso`, `WETH:USDso` and `WBTC:USDso`.
 
 ## 5. Run
 

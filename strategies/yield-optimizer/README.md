@@ -78,7 +78,7 @@ YO_MODE=quote   npm run start -w yield-optimizer
 
 | Env | Meaning |
 | --- | --- |
-| `YO_SYMBOL` | Market (default `SOMI:USDso`) |
+| `YO_SYMBOL` | Market (default the network's native market: `STT:USDso` on the testnet, `SOMI:USDso` on mainnet) |
 | `YO_SIGMA_RAW` / `YO_SIGMA_TICKS` | Protocol yield \(\sigma\) |
 | `YO_MIN_WEIGHT` | Weight floor (default `0.607` ≈ 1σ) |
 | `YO_HALF_SPREAD_BPS` | Floor half-spread before vol term |

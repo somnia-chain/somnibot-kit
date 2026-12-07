@@ -6,7 +6,7 @@
  * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { loadEnv } from "@somnibot-kit/core";
+import { loadEnv, defaultSpotSymbol } from "@somnibot-kit/core";
 loadEnv();
 
 function num(key: string, fallback: number): number {
@@ -26,7 +26,7 @@ function bool(key: string, fallback: boolean): boolean {
 }
 
 export const config = {
-  symbol: str("GRID_SYMBOL", "SOMI:USDso"),
+  symbol: str("GRID_SYMBOL", defaultSpotSymbol()),
   /** Grid step: buy one step below the anchor, sell one step above each lot's entry. */
   stepBps: num("GRID_STEP_BPS", 30),
   /** Size of each grid lot, in quote (USDso) notional. */

@@ -8,7 +8,7 @@
 
 export type { Candle, CandleInterval } from "./candles/types.js";
 export { INTERVAL_MS, parseCandleNums } from "./candles/types.js";
-export { fetchCandles, fetchCandlesRange, fetchMarkets, fetchTickers } from "./candles/fetch.js";
+export { closeBacktestMarkets, fetchCandles, fetchCandlesRange, fetchMarkets, fetchTickers } from "./candles/fetch.js";
 export {
   readCandleCache,
   writeCandleCache,

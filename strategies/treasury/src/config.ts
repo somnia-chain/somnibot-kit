@@ -6,7 +6,7 @@
  * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { loadEnv } from "@somnibot-kit/core";
+import { loadEnv, defaultSpotSymbol } from "@somnibot-kit/core";
 loadEnv();
 
 function num(key: string, fallback: number): number {
@@ -50,7 +50,7 @@ export function readMode(): TreasuryMode {
 
 export const config = {
   /** Maker market. SOMI:USDso exists on both mainnet and testnet. */
-  symbol: str("SYMBOL", "SOMI:USDso"),
+  symbol: str("SYMBOL", defaultSpotSymbol()),
   /** Fraction of (idle USDso − min buffer) to deploy as quote notional. */
   deployRatio: num("TREASURY_DEPLOY_RATIO", 0.6),
   /** Keep this much USDso unquoted as a cash buffer. */

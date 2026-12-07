@@ -6,7 +6,7 @@
  * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-import { loadEnv, WEIGHT_AT_ONE_SIGMA } from "@somnibot-kit/core";
+import { loadEnv, WEIGHT_AT_ONE_SIGMA, defaultSpotSymbol } from "@somnibot-kit/core";
 loadEnv();
 
 function num(key: string, fallback: number): number {
@@ -77,7 +77,7 @@ export function resolveSigmaRaw(tickRaw: bigint): bigint {
 }
 
 export const config = {
-  symbol: str("YO_SYMBOL", "SOMI:USDso"),
+  symbol: str("YO_SYMBOL", defaultSpotSymbol()),
   /** Minimum Gaussian W to treat a quote as yield-eligible (≈1σ default). */
   minWeight: num("YO_MIN_WEIGHT", WEIGHT_AT_ONE_SIGMA),
   /** Floor half-spread in bps (Avellaneda half-spread uses max of this and k·σ_vol). */

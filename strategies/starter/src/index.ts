@@ -74,14 +74,26 @@ async function main(): Promise<void> {
     }
   }
 
-  const interval = setInterval(() => {
-    tick().catch((e) => log("tick error", (e as Error).message));
-  }, config.tickMs);
-  await tick(); // quote immediately
+  // One tick at a time: a tick still cancelling and placing when the next
+  // interval fires would cancel the same orders twice and leave the later
+  // tick's quotes untracked. Shutdown waits for the tick in flight.
+  let inFlight: Promise<void> | null = null;
+  const runTick = () => {
+    if (inFlight) return inFlight;
+    inFlight = tick()
+      .catch((e) => log("tick error", (e as Error).message))
+      .finally(() => {
+        inFlight = null;
+      });
+    return inFlight;
+  };
+  const interval = setInterval(() => void runTick(), config.tickMs);
+  await runTick(); // quote immediately
 
   const shutdown = async () => {
-    log("shutting down — cancelling open orders…");
+    log("shutting down, cancelling open orders");
     clearInterval(interval);
+    await inFlight;
     for (const id of openIds) {
       try { await pool.cancel(id); } catch { /* best-effort */ }
     }

@@ -11,8 +11,7 @@
 // @somnia-chain/markets-sdk reads from). Read-only — no wallet, no signer.
 //
 // Why this exists: the pool contract only keeps LIVE orders (getOrder reverts
-// on terminal ids — slots are reused), and the REST API (GET /v0/orders) only
-// exposes the caller's own orders. The indexer's Order/Fill tables keep every
+// on terminal ids, since slots are reused). The indexer's Order/Fill tables keep every
 // order ever placed, with full lifecycle (status, cancelReason, fill progress,
 // amend links) — so this is the only market-wide source of past orders.
 //
@@ -22,14 +21,15 @@
 //   OUT=/tmp/orders.json npx tsx scripts/order-history.ts
 //   CHAIN=1 npx tsx scripts/order-history.ts             # cross-check via eth_getLogs instead
 //
-// Env: NETWORK (mainnet|testnet, default mainnet), SYMBOL, FROM, UNTIL, OUT, CHAIN.
+// Env: NETWORK (mainnet = Somnia Tokyo, testnet = Somnia Tokyo testnet; default
+// mainnet), SYMBOL, FROM, UNTIL, OUT, CHAIN.
 // FROM/UNTIL accept ISO timestamps or epoch seconds; default window is yesterday UTC.
 //
-// Verified against mainnet (2026-10-03): USDC.e:USDso full day 2026-10-02 →
-// 45,569 orders via the indexer vs 45,560 via the CHAIN=1 log scan (the delta
-// is boundary-block placement timing + amended orders, which the indexer keeps
-// as separate rows). All 65 fills matched 1:1 between the two sources, and a
-// 1-hour window matched exactly (1,900 = 1,900).
+// Verified on Somnia Tokyo mainnet (2026-12-07): SOMI:USDso, 2026-12-06
+// 12:00-13:00 UTC, gave 8,786 orders and 353 fills from the indexer and the
+// same 8,786 orders and 353 fills from the CHAIN=1 log scan. On the old
+// network a full day differed by a few orders, from window-edge timing and
+// amended orders, which the indexer keeps as separate rows.
 
 import { config as dotenv } from "dotenv";
 import path from "node:path";
@@ -37,17 +37,14 @@ import { fileURLToPath } from "node:url";
 import { writeFileSync } from "node:fs";
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
 
-const NETWORK = (process.env.NETWORK ?? "mainnet") as "mainnet" | "testnet";
-const INDEXER_URL =
-  NETWORK === "testnet"
-    ? "https://dev.smk.somnia.host/v1/graphql"
-    : "https://prd.smk.somnia.host/v1/graphql";
-const API_URL =
-  NETWORK === "testnet" ? "https://stg.api.dreamdex.io/v0" : "https://api.dreamdex.io/v0";
-const RPC_URL =
-  NETWORK === "testnet"
-    ? "https://api.infra.testnet.somnia.network"
-    : "https://api.infra.mainnet.somnia.network";
+const { NETWORKS, resolveNetworkName, createReadOnlyMarkets, closeMarkets, spotMarkets, listAllSpotRows } = await import(
+  "@somnibot-kit/core"
+);
+
+// History is about the live venue, so a blank NETWORK means mainnet here.
+const NETWORK = resolveNetworkName(process.env.NETWORK?.trim() || "mainnet");
+const INDEXER_URL = NETWORKS[NETWORK].indexerUrl;
+const RPC_URL = NETWORKS[NETWORK].rpcUrl;
 
 // --- event topics (from the SomniaX docs, Events page) -------------------
 const TOPICS = {
@@ -103,25 +100,31 @@ const ORDER_FIELDS = `orderId owner isBid price fullQuantity filledQuantity quan
   amendedFromOrderId amendedToOrderId`;
 
 async function fetchMarkets(): Promise<{ symbol: string; pool: string; marketId: string }[]> {
-  const res = await fetch(`${API_URL}/markets`);
-  if (!res.ok) throw new Error(`markets HTTP ${res.status}`);
-  const { markets } = (await res.json()) as { markets: { symbol: string; contract: string; kind: string }[] };
-  let pools = markets.filter((m) => m.kind === "spot");
-  if (SYMBOL) pools = pools.filter((m) => m.symbol === SYMBOL);
-  if (pools.length === 0) throw new Error(`no spot markets found${SYMBOL ? ` for ${SYMBOL}` : ""}`);
-  // The indexer keys spot orders on market_id (= the pool address); the Market
-  // table maps poolAddress → id. Perp orders key on `pool` instead.
-  const out: { symbol: string; pool: string; marketId: string }[] = [];
-  for (const m of pools) {
-    const pool = m.contract.toLowerCase();
-    const data = await gql(
-      `query($addr: String!) { Market(limit: 1, where: { poolAddress: { _eq: $addr } }) { id } }`,
-      { addr: pool },
-    ) as { Market: { id: string }[] };
-    if (data.Market.length === 0) throw new Error(`pool ${pool} not found in indexer`);
-    out.push({ symbol: m.symbol, pool, marketId: data.Market[0].id });
+  // The spot markets come from the markets SDK, which reads the same indexer.
+  // The indexer keys spot orders on market_id (the market row's id); perp
+  // orders key on `pool` instead.
+  const markets = createReadOnlyMarkets(NETWORKS[NETWORK]);
+  try {
+    // One symbol: ask for that pair by name. All markets: every page.
+    const [baseSymbol, quoteSymbol] = SYMBOL ? SYMBOL.split(":") : [];
+    const rows =
+      baseSymbol && quoteSymbol
+        ? await markets.client.listSpotMarkets({ baseSymbol, quoteSymbol, limit: 2 })
+        : await listAllSpotRows(markets);
+    let pools = rows.map((r) => ({
+      symbol: `${r.baseSymbol}:${r.quoteSymbol}`,
+      pool: r.poolAddress.toLowerCase(),
+      marketId: r.id,
+    }));
+    if (SYMBOL) pools = pools.filter((m) => m.symbol === SYMBOL);
+    if (pools.length === 0) {
+      const all = (await spotMarkets(markets)).map((m) => m.symbol).join(", ");
+      throw new Error(`no spot markets found${SYMBOL ? ` for ${SYMBOL} (this network lists: ${all})` : ""}`);
+    }
+    return pools;
+  } finally {
+    await closeMarkets(markets);
   }
-  return out;
 }
 
 async function fetchAll<T>(
