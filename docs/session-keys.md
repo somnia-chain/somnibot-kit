@@ -38,7 +38,8 @@ first and does only what is missing, and the script prints the state before and 
 stops partway, wait until the fund key has no unconfirmed transactions (the script refuses to
 start while it has any, since a deposit still in flight is not in the vault balance yet), then
 run the same command again. It reports the setup ready only when manual vault mode, both vault
-targets and both grants are in place.
+targets and both grants are in place. Run one setup at a time for an owner and pool: two runs
+started together can both see the same shortfall and both top it up.
 
 Before the fund key signs anything, the script checks which pool it is about to fund. The
 market list comes from the indexer, so the pool must also be one of the kit's known pools

@@ -39,10 +39,13 @@ export const SDK_WRITE_GAS = 10_000_000n;
  */
 export const SDK_WRITE_ENVELOPE_WEI = SDK_WRITE_GAS * DEFAULT_FEES.maxFeePerGas;
 
-const verifiedEndpoints = new WeakSet<ChainContext>();
+/** When each context last passed the endpoint check (ms). */
+const verifiedEndpoints = new WeakMap<ChainContext, number>();
+/** A passed check holds this long; SDK work after that checks again. */
+const ENDPOINT_CHECK_TTL_MS = 30_000;
 
 /**
- * With RPC_URL and WS_RPC_URL overridden, check once per context that the two
+ * With RPC_URL and WS_RPC_URL overridden, check (again every 30 s) that the two
  * name the same chain state: both report the network's chain id, and WS has
  * the HTTP head's hash at the same height. The kit's own reads (open
  * orders, balances) go over RPC_URL while the markets SDK reads and sends over
@@ -50,7 +53,8 @@ const verifiedEndpoints = new WeakSet<ChainContext>();
  * kit does not look. On the default endpoints this is a no-op.
  */
 export async function verifyEndpoints(ctx: ChainContext): Promise<void> {
-  if (verifiedEndpoints.has(ctx)) return;
+  const last = verifiedEndpoints.get(ctx);
+  if (last !== undefined && Date.now() - last < ENDPOINT_CHECK_TTL_MS) return;
   const { http: customHttp, ws: customWs } = endpointOverrides(ctx.net);
   if (customHttp !== customWs) {
     throw new Error(
@@ -87,7 +91,7 @@ export async function verifyEndpoints(ctx: ChainContext): Promise<void> {
       throw new Error(`RPC_URL and WS_RPC_URL disagree on block ${head.number} (${head.hash} vs ${wsHash}); point both at one node.`);
     }
   }
-  verifiedEndpoints.add(ctx);
+  verifiedEndpoints.set(ctx, Date.now());
 }
 
 export interface ChainContext {

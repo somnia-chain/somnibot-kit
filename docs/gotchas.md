@@ -44,11 +44,14 @@ through the markets SDK use its fixed 10,000,000 ceiling, and `execute.ts` raise
 Somnia's mempool admits a transaction only when the wallet holds gas ceiling × fee ceiling, 0.6
 SOMI or STT at the SDK defaults, even though unused gas is not charged. `npx tsx
 scripts/doctor.ts` warns when the wallet is below it. Cancels are lighter: `Pool.cancel` sends
-each one with the gas `eth_estimateGas` gives for it (on the testnet about 3.4M for a bid and
-6.2M for an ask that pays native STT back, 2026-12-07), so a wallet that can no longer afford an
-order can usually still pull its quotes. Do not replace that with a small fixed limit: a
-cancel's receipt shows far less gas used than the limit it needs, and a bid cancel that used
-162,029 gas reverted at a 1,000,000 limit. If you build a
+each one through the SDK with the gas estimated for it (on the testnet about 3.4M for a bid and
+6.2M for an ask that pays native STT back, 2026-12-07), and falls back to a cancel over
+`RPC_URL` with viem's own gas and fee estimate whenever the SDK path cannot run (the estimate
+or the endpoint check fails, or the SDK call fails while `RPC_URL` still lists the order). So a
+wallet that can no longer afford an order can still pull its quotes, with or without the SDK's
+socket. Do not replace that with a small fixed
+limit: a cancel's receipt shows far less gas used than the limit it needs, and a bid cancel
+that used 162,029 gas reverted at a 1,000,000 limit. If you build a
 high-throughput bot with a fixed gas limit, don't point it at a native-base pair for the same reason.
 
 ### 5. Native SOMI vault balance uses a sentinel address, not `address(0)`

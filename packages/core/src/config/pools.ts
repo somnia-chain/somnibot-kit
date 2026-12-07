@@ -14,10 +14,10 @@
 // tokens and their symbols match the listing, and (mainnet) the same address
 // under the same pair in Somnia's contract registry.
 //
-// A listed symbol that the indexer maps to another pool is refused. A symbol
-// not listed here (a newer market) is allowed with a warning; operator setup
-// refuses it unless OP_POOL names the pool. TRUST_INDEXER_POOLS=yes turns the
-// refusal into a warning, for a pool that has really moved.
+// A listed symbol that the indexer maps to another pool is refused, and so is
+// a symbol not listed here (a newer market): Pool.fromMarket trades it only
+// with TRUST_INDEXER_POOLS=yes, and operator setup only with OP_POOL naming
+// it. TRUST_INDEXER_POOLS=yes also turns a moved-pool refusal into a warning.
 
 import { getAddress } from "viem";
 import type { NetworkName } from "./networks.js";

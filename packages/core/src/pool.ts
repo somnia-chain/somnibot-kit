@@ -81,12 +81,18 @@ export class Pool {
    */
   static async fromMarket(ctx: ChainContext, meta: MarketMeta): Promise<Pool> {
     // The indexer picked this pool; check it against the pools the kit knows
-    // before anything trades against it (config/pools.ts).
+    // before anything trades against it (config/pools.ts). A pool the kit does
+    // not know is refused unless TRUST_INDEXER_POOLS=yes, the same bar operator
+    // setup holds a new pool to; Pool.fromAddress takes a pool you name.
     if (checkKnownPool(ctx.net.name, meta.symbol, meta.pool) === "unlisted") {
-      console.warn(
-        `[pool] ${meta.symbol} -> ${meta.pool} is not in this kit's known pools for ${ctx.net.name}; ` +
-          `check it at ${ctx.net.explorer}/address/${meta.pool} before trading real funds`,
-      );
+      const where = `${ctx.net.explorer}/address/${meta.pool}`;
+      if (process.env.TRUST_INDEXER_POOLS?.trim().toLowerCase() !== "yes") {
+        throw new Error(
+          `${meta.symbol} -> ${meta.pool} is not one of this kit's known pools on ${ctx.net.name}. Check it at ${where}; ` +
+            "to trade it anyway set TRUST_INDEXER_POOLS=yes, or add it to KNOWN_SPOT_POOLS.",
+        );
+      }
+      console.warn(`[pool] ${meta.symbol} -> ${meta.pool} is not a known pool; trading it because TRUST_INDEXER_POOLS=yes (${where})`);
     }
     const chain = await readVerifiedPool(ctx, meta.pool);
     const mismatch: string[] = [];
@@ -191,22 +197,31 @@ export class Pool {
     return { txHash: res.hash, orderId: res.orderId ?? null, gasUsed: res.receipt.gasUsed };
   }
 
+  /**
+   * Cancel a resting order, confirmed against RPC_URL, the node openOrderIds()
+   * reads.
+   *
+   * Fast path: the markets SDK (about 0.55 s on the testnet, against 1.9 to
+   * 5.4 s over HTTP, 2026-12-07) with the gas estimated for this cancel rather
+   * than the SDK's fixed 10M, so it does not need the 0.6 native envelope an
+   * order does. It falls back to a cancel over RPC_URL (viem's gas and fee
+   * estimate) whenever the SDK path cannot be used: only RPC_URL overridden,
+   * the endpoint check fails, the estimate fails, or the SDK call fails while
+   * RPC_URL still lists the order. So a dead or forked socket never strands an
+   * order a healthy HTTP node can cancel.
+   *
+   * Do not swap the estimate for a small fixed limit: a receipt understates
+   * what a cancel needs (a testnet bid cancel that used 162,029 gas reverted at
+   * a 1,000,000 limit, 2026-12-07).
+   */
   async cancel(orderId: bigint): Promise<`0x${string}`> {
     if (this.ctx.owner) return cancelOrderFor(this.exec, this.address, this.ctx.owner, orderId);
-    // With only RPC_URL overridden, cancel over that node directly (viem
-    // estimates gas and fees): reducing exposure must not need the SDK's socket.
+    const direct = () => cancelOrderDirect(this.exec, this.address, orderId);
     const o = endpointOverrides(this.ctx.net);
-    if (o.http && !o.ws) return cancelOrderDirect(this.exec, this.address, orderId);
-    // Resolves once the cancel is mined; a cancel that did not land throws.
-    // The gas limit is estimated for this cancel rather than the SDK's fixed
-    // 10M, so reducing exposure does not need the 0.6 native envelope an order
-    // does. A fixed small limit is not safe: a receipt's gasUsed understates the
-    // limit a cancel needs (a testnet bid cancel that used 162,029 gas reverted
-    // at a 1,000,000 limit and needed about 1,590,000; eth_estimateGas said
-    // 3,407,163, 2026-12-07). If the estimate fails, the SDK default applies.
-    await verifyEndpoints(this.ctx);
-    let gas: bigint | undefined;
+    if (o.http && !o.ws) return direct();
+    let gas: bigint;
     try {
+      await verifyEndpoints(this.ctx);
       gas = await this.ctx.publicClient.estimateContractGas({
         address: this.address,
         abi: SPOT_POOL_ABI,
@@ -215,11 +230,17 @@ export class Pool {
         account: this.ctx.account,
       });
     } catch {
-      gas = undefined;
+      return direct();
     }
-    const res = await this.ctx.markets.trader.cancelOrder({ pool: this.address, orderId, ...(gas ? { gas } : {}) });
-    if (res.receipt.status !== "success") throw new Error(`cancel ${orderId} did not succeed: ${res.hash}`);
-    return res.hash;
+    try {
+      const res = await this.ctx.markets.trader.cancelOrder({ pool: this.address, orderId, gas });
+      if (res.receipt.status !== "success") throw new Error(`cancel ${orderId} did not succeed: ${res.hash}`);
+      return res.hash;
+    } catch (err) {
+      // Still listed on RPC_URL: cancel it there. Gone: the SDK's error stands.
+      if ((await this.openOrderIds()).includes(orderId)) return direct();
+      throw err;
+    }
   }
 
   async openOrderIds(): Promise<bigint[]> {

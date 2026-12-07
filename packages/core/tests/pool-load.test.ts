@@ -85,45 +85,93 @@ describe("Pool.fromMarket", () => {
 });
 
 describe("Pool.cancel", () => {
-  async function poolWith(estimate: () => Promise<bigint>) {
-    const ctx = fakeCtx({}) as unknown as Record<string, unknown>;
-    const cancelOrder = vi.fn(async () => ({ hash: "0xabc", receipt: { status: "success" } }));
-    (ctx.publicClient as Record<string, unknown>).estimateContractGas = estimate;
-    ctx.markets = { client: {}, trader: { cancelOrder } };
-    ctx.account = { address: "0x9999999999999999999999999999999999999999" };
-    const pool = await Pool.fromAddress(ctx as unknown as ChainContext, POOL);
-    return { pool, cancelOrder };
-  }
-
-  it("sends a cancel with the gas estimated for it, not the SDK's fixed 10M", async () => {
-    const { pool, cancelOrder } = await poolWith(async () => 3_407_163n);
-    await pool.cancel(7n);
-    expect(cancelOrder).toHaveBeenCalledWith({ pool: POOL, orderId: 7n, gas: 3_407_163n });
-  });
-
-  it("cancels over RPC_URL directly when only RPC_URL is overridden, without the SDK", async () => {
-    const half = { ...atDefaults(NETWORKS.mainnet), rpcUrl: "http://127.0.0.1:8545" };
-    const ctx = fakeCtx({}, half) as unknown as Record<string, unknown>;
+  type Opts = { net?: NetworkConfig; estimate?: () => Promise<bigint>; sdk?: () => Promise<unknown>; stillOpen?: boolean; wsDead?: boolean };
+  async function cancelWith(o: Opts = {}) {
+    const ctx = fakeCtx({}, o.net ?? atDefaults(NETWORKS.mainnet)) as unknown as Record<string, unknown>;
     const pc = ctx.publicClient as Record<string, unknown>;
+    const inner = pc.readContract as (r: { functionName: string }) => Promise<unknown>;
+    pc.readContract = async (r: { functionName: string }) =>
+      r.functionName === "getOwnOpenOrders" ? (o.stillOpen ? [7n] : []) : inner(r);
+    pc.estimateContractGas = o.estimate ?? (async () => 3_407_163n);
     pc.simulateContract = vi.fn(async (req: Record<string, unknown>) => ({ request: req }));
     pc.waitForTransactionReceipt = vi.fn(async () => ({ status: "success" }));
+    pc.getChainId = async () => 50321;
+    pc.getBlock = async () => ({ number: 100n, hash: "0xaa" });
     const writeContract = vi.fn(async () => "0xdef");
-    const cancelOrder = vi.fn();
+    const sdkCancel = vi.fn(o.sdk ?? (async () => ({ hash: "0xabc", receipt: { status: "success" } })));
+    const ws = {
+      getChainId: async () => 50321,
+      getBlock: async () => {
+        if (o.wsDead) throw new Error("socket closed");
+        return { number: 100n, hash: "0xaa" };
+      },
+    };
     ctx.walletClient = { writeContract, chain: {} };
-    ctx.markets = { client: {}, trader: { cancelOrder } };
+    ctx.markets = { client: { getViemClient: () => ws }, trader: { cancelOrder: sdkCancel } };
     ctx.account = { address: "0x9999999999999999999999999999999999999999" };
     const pool = await Pool.fromAddress(ctx as unknown as ChainContext, POOL);
-    expect(await pool.cancel(7n)).toBe("0xdef");
-    expect(writeContract).toHaveBeenCalledOnce();
-    expect(cancelOrder).not.toHaveBeenCalled();
+    return { pool, writeContract, sdkCancel };
+  }
+  const paired = { ...NETWORKS.mainnet, rpcUrl: "http://127.0.0.1:8545", wsRpcUrl: "ws://127.0.0.1:8546" };
+
+  it("uses the SDK with the gas estimated for this cancel", async () => {
+    const { pool, writeContract, sdkCancel } = await cancelWith();
+    expect(await pool.cancel(7n)).toBe("0xabc");
+    expect(sdkCancel).toHaveBeenCalledWith({ pool: POOL, orderId: 7n, gas: 3_407_163n });
+    expect(writeContract).not.toHaveBeenCalled();
   });
 
-  it("leaves the SDK default when the estimate fails", async () => {
-    const { pool, cancelOrder } = await poolWith(async () => {
-      throw new Error("estimate reverted");
-    });
-    await pool.cancel(7n);
-    expect(cancelOrder).toHaveBeenCalledWith({ pool: POOL, orderId: 7n });
+  it("cancels over RPC_URL when the estimate fails, never at the SDK's 10M default", async () => {
+    const { pool, writeContract, sdkCancel } = await cancelWith({ estimate: async () => { throw new Error("no"); } });
+    expect(await pool.cancel(7n)).toBe("0xdef");
+    expect(sdkCancel).not.toHaveBeenCalled();
+    expect(writeContract).toHaveBeenCalledOnce();
+  });
+
+  it("cancels over RPC_URL when the socket fails the endpoint check", async () => {
+    const { pool, writeContract, sdkCancel } = await cancelWith({ net: paired, wsDead: true });
+    expect(await pool.cancel(7n)).toBe("0xdef");
+    expect(sdkCancel).not.toHaveBeenCalled();
+    expect(writeContract).toHaveBeenCalledOnce();
+  }, 10_000);
+
+  it("cancels over RPC_URL when the SDK call fails and RPC_URL still lists the order", async () => {
+    const { pool, writeContract } = await cancelWith({ sdk: async () => { throw new Error("socket closed"); }, stillOpen: true });
+    expect(await pool.cancel(7n)).toBe("0xdef");
+    expect(writeContract).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the SDK's error when the order is gone from RPC_URL", async () => {
+    const { pool, writeContract } = await cancelWith({ sdk: async () => { throw new Error("already filled"); }, stillOpen: false });
+    await expect(pool.cancel(7n)).rejects.toThrow(/already filled/);
+    expect(writeContract).not.toHaveBeenCalled();
+  });
+
+  it("cancels over RPC_URL directly when only RPC_URL is overridden", async () => {
+    const { pool, writeContract, sdkCancel } = await cancelWith({ net: { ...atDefaults(NETWORKS.mainnet), rpcUrl: "http://127.0.0.1:8545" } });
+    expect(await pool.cancel(7n)).toBe("0xdef");
+    expect(sdkCancel).not.toHaveBeenCalled();
+    expect(writeContract).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Pool.fromMarket and unlisted pools", () => {
+  const unlisted = { ...meta, pool: "0x5555555555555555555555555555555555555555" as const, symbol: "WETH:USDso" };
+  const saved = process.env.TRUST_INDEXER_POOLS;
+
+  it("refuses a pool the kit does not know, by default", async () => {
+    delete process.env.TRUST_INDEXER_POOLS;
+    // A known symbol on an unknown pool is a substitution; use a new symbol instead.
+    const fresh = { ...unlisted, symbol: "NEW:USDso" };
+    const ctx = fakeCtx({ symbols: { [WETH]: "NEW" } });
+    await expect(Pool.fromMarket(ctx, fresh)).rejects.toThrow(/not one of this kit's known pools/);
+    process.env.TRUST_INDEXER_POOLS = "yes";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const pool = await Pool.fromMarket(ctx, fresh);
+    expect(pool.symbol).toBe("NEW:USDso");
+    warn.mockRestore();
+    if (saved === undefined) delete process.env.TRUST_INDEXER_POOLS;
+    else process.env.TRUST_INDEXER_POOLS = saved;
   });
 });
 
@@ -176,6 +224,20 @@ describe("verifyEndpoints", () => {
     const half = { ...NETWORKS.mainnet, rpcUrl: "http://127.0.0.1:8545", wsRpcUrl: NETWORKS.mainnet.sdkChain.rpcUrls.default.webSocket![0]! };
     const ctx = { net: half, publicClient: {}, markets: { client: {} } } as unknown as ChainContext;
     await expect(verifyEndpoints(ctx)).rejects.toThrow(/only RPC_URL/);
+  });
+
+  it("checks again once a passed check is 30 s old", async () => {
+    let wsHash = "0xaa";
+    const http = { getChainId: async () => 50321, getBlock: async () => ({ number: 100n, hash: "0xaa" }) };
+    const ws = { getChainId: async () => 50321, getBlock: async () => ({ number: 100n, hash: wsHash }) };
+    const ctx = { net: custom, publicClient: http, markets: { client: { getViemClient: () => ws } } } as unknown as ChainContext;
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    await verifyEndpoints(ctx);
+    wsHash = "0xbb"; // the WS backend moves to another fork
+    await expect(verifyEndpoints(ctx)).resolves.toBeUndefined(); // still inside the window
+    now.mockReturnValue(1_000_000 + 31_000);
+    await expect(verifyEndpoints(ctx)).rejects.toThrow(/disagree on block 100/);
+    now.mockRestore();
   });
 
   it("does nothing on the default endpoints", async () => {
