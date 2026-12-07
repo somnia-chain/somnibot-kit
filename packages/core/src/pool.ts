@@ -194,6 +194,12 @@ export class Pool {
     if (res.orderId === undefined && res.fills.length === 0) {
       throw new GotchaError("SILENT_REJECTION", `order neither rested nor filled: ${res.hash}`);
     }
+    // Return once RPC_URL, where openOrderIds() reads, has reached the order's
+    // block, so a strategy that reconciles against it right away finds the
+    // order instead of taking it for closed.
+    if (res.orderId !== undefined && !(await this.httpReached(res.receipt.blockNumber))) {
+      console.warn(`[pool] RPC_URL has not reached block ${res.receipt.blockNumber} yet; order ${res.orderId} may not be listed there for a moment`);
+    }
     return { txHash: res.hash, orderId: res.orderId ?? null, gasUsed: res.receipt.gasUsed };
   }
 
@@ -239,19 +245,26 @@ export class Pool {
 
   /**
    * Whether RPC_URL lists `orderId` as of `block`: one read at that block, or,
-   * if RPC_URL has not reached it yet, a wait of up to about 3 s and a read of
-   * its latest state.
+   * if RPC_URL could not serve it, a read of its latest state once it has
+   * reached the block. If RPC_URL never reaches it, the SDK's receipt stands
+   * (false): a view from before the cancel is no reason to cancel again.
    */
   private async listedAt(orderId: bigint, block: bigint): Promise<boolean> {
     try {
       return (await this.openOrderIds(block)).includes(orderId);
     } catch {
-      for (let i = 0; i < 15; i++) {
-        if ((await this.ctx.publicClient.getBlockNumber()) >= block) break;
-        await new Promise((r) => setTimeout(r, 200));
-      }
+      if (!(await this.httpReached(block))) return false;
       return (await this.openOrderIds()).includes(orderId);
     }
+  }
+
+  /** Whether RPC_URL is at `block` or past it, waiting up to about 3 s. */
+  private async httpReached(block: bigint): Promise<boolean> {
+    for (let i = 0; i < 15; i++) {
+      if ((await this.ctx.publicClient.getBlockNumber()) >= block) return true;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return false;
   }
 
   /** The subject's resting order ids, at `blockNumber` if given, else the latest block. */
