@@ -39,6 +39,13 @@ export interface NetworkConfig {
   readonly explorer: string;
   /** OperatorPermissionsRegistry, the one the spot pools read for split-key trading. */
   readonly operatorRegistry: `0x${string}`;
+  /**
+   * The on-chain SpotPoolRegistry: `isRegistered(pool)` is true only for the
+   * network's deployed spot pools. Addresses from Somnia's contract registry,
+   * behaviour checked on 2026-12-07 (true for every listed pool, false for a
+   * random address, a token and the other network's pools).
+   */
+  readonly spotPoolRegistry: `0x${string}`;
   /** The SDK's chain definition, before any RPC override. */
   readonly sdkChain: Chain;
   /** The SDK's address set for this deployment. */
@@ -66,6 +73,7 @@ export const NETWORKS: Record<NetworkName, NetworkConfig> = {
     },
     explorer: "https://explorer.somnia.network/tokyo",
     operatorRegistry: SOMNIA_TOKYO_ADDRESSES.operatorPermissionsRegistry as `0x${string}`,
+    spotPoolRegistry: "0x9D0bFa54488e248f70Ac31aDFe9FEfF94479501a",
     sdkChain: somniaTokyo,
     addresses: SOMNIA_TOKYO_ADDRESSES,
   },
@@ -86,6 +94,7 @@ export const NETWORKS: Record<NetworkName, NetworkConfig> = {
     // The SDK's testnet set does not carry the registry; the spot pools name it
     // (getOperatorPermissionsRegistry, read 2026-12-07).
     operatorRegistry: "0x6B2FbfeD328FF5F20C0BE7D3C3437613aFFE8D3a",
+    spotPoolRegistry: "0xaC1d9439a6777Bf80D4302Aa08dF1bFc3334Ce9A",
     sdkChain: hidekiTestnet,
     addresses: SOMNIA_HIDEKI_TESTNET_ADDRESSES as SdkAddresses,
   },

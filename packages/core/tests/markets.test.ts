@@ -7,7 +7,7 @@
  */
 
 import type { SomniaMarkets } from "@somnia-chain/markets-sdk";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { listAllSpotRows, requireSpotMarket, spotMarkets } from "../src/markets.js";
 
 type Row = {
@@ -53,8 +53,8 @@ const somi: Row = {
   baseIsNative: true,
 };
 
-/** A fake SDK client that answers like the indexer: filters, then offset and limit. */
-function fakeMarkets(rows: Row[]) {
+/** A fake SDK client that answers like the indexer: filters and limit, or the whole registry sweep. */
+function fakeMarkets(rows: Row[], dropped = 0) {
   const calls: Array<{ fn: string; opts: Record<string, unknown> }> = [];
   const markets = {
     client: {
@@ -67,11 +67,9 @@ function fakeMarkets(rows: Row[]) {
         );
         return hits.slice(0, opts.limit ?? 50);
       },
-      listMarkets: async (opts: { marketType?: string; limit?: number; offset?: number } = {}) => {
-        calls.push({ fn: "listMarkets", opts });
-        const hits = rows.filter((r) => opts.marketType === undefined || r.marketType === opts.marketType);
-        const offset = opts.offset ?? 0;
-        return hits.slice(offset, offset + (opts.limit ?? 50));
+      listRegistryMarketsChecked: async () => {
+        calls.push({ fn: "listRegistryMarketsChecked", opts: {} });
+        return { markets: rows, dropped };
       },
     },
   } as unknown as SomniaMarkets;
@@ -98,13 +96,19 @@ describe("spotMarkets", () => {
     expect(all[1]!.stopRegistry).toBe("0x0000000000000000000000000000000000000000");
   });
 
-  it("reads every page, past 1,000 markets, and skips non-spot rows", async () => {
-    const rows = [...filler(1203), somi, { ...weth, id: "0xbin", marketType: "BINARY" }];
+  it("returns every spot row of the registry sweep, past 1,000 markets, and no other market type", async () => {
+    const rows = [...filler(1203), somi, { ...weth, id: "0xperp", marketType: "PERP" }];
     const { markets, calls } = fakeMarkets(rows);
     const all = await listAllSpotRows(markets);
     expect(all).toHaveLength(1204);
-    // Pages of 500 until an empty one: offsets 0, 500, 1000, 1500.
-    expect(calls.map((c) => c.opts.offset)).toEqual([0, 500, 1000, 1500]);
+    expect(calls.map((c) => c.fn)).toEqual(["listRegistryMarketsChecked"]);
+  });
+
+  it("warns when the indexer served rows the SDK could not parse", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await listAllSpotRows(fakeMarkets([somi], 2).markets);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/2 market row\(s\) the SDK could not parse/));
+    warn.mockRestore();
   });
 });
 
@@ -122,6 +126,12 @@ describe("requireSpotMarket", () => {
     expect(m.symbol).toBe("SOMI:USDso");
     const late = await requireSpotMarket(markets, "tkn1150:usdso");
     expect(late.symbol).toBe("TKN1150:USDso");
+  });
+
+  it("says a missing market may be among rows the SDK could not parse", async () => {
+    await expect(requireSpotMarket(fakeMarkets([weth, somi], 1).markets, "NEW:USDso")).rejects.toThrow(
+      /1 row\(s\) the SDK could not parse; it may be one of them/,
+    );
   });
 
   it("names the network's markets when the symbol is not one of them", async () => {

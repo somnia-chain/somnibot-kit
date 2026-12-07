@@ -22,6 +22,7 @@ import { checkKnownPool } from "./config/pools.js";
 import {
   SPOT_POOL_ABI,
   ERC20_ABI,
+  SPOT_POOL_REGISTRY_ABI,
   readPoolParams,
   readWithdrawableBalance,
   type PoolParams,
@@ -86,19 +87,36 @@ export class Pool {
       );
     }
     await verifyEndpoints(ctx);
-    // The pool's own tokens must be the listed ones, and the units every price
-    // and quantity is encoded in come from the token contracts, not the
-    // indexer: a mismatch stops here, before anything is signed.
+    // The pool must be one the network's SpotPoolRegistry lists: the on-chain
+    // check that it is a real spot pool, independent of the indexer.
+    const registered = await ctx.publicClient.readContract({
+      address: ctx.net.spotPoolRegistry,
+      abi: SPOT_POOL_REGISTRY_ABI,
+      functionName: "isRegistered",
+      args: [meta.pool],
+    });
+    if (!registered) {
+      throw new Error(`${meta.pool} (${meta.symbol}) is not in the ${ctx.net.name} SpotPoolRegistry ${ctx.net.spotPoolRegistry}.`);
+    }
+    // The pool's own tokens must be the listed ones, their symbols must spell
+    // the market's symbol, and the units every price and quantity is encoded
+    // in come from the token contracts, not the indexer: a mismatch stops
+    // here, before anything is signed.
     const params = await readPoolParams(ctx.publicClient, meta.pool);
     if (getAddress(params.baseToken) !== meta.baseToken || getAddress(params.quoteToken) !== meta.quoteToken) {
       throw new Error(
         `${meta.pool} trades ${params.baseToken}/${params.quoteToken}, not the listed ${meta.baseToken}/${meta.quoteToken}.`,
       );
     }
-    const [baseDecimals, quoteDecimals] = await Promise.all([
+    const [baseSym, quoteSym, baseDecimals, quoteDecimals] = await Promise.all([
+      tokenSymbol(ctx, params.baseToken),
+      tokenSymbol(ctx, params.quoteToken),
       tokenDecimals(ctx, params.baseToken),
       tokenDecimals(ctx, params.quoteToken),
     ]);
+    if (`${baseSym}:${quoteSym}` !== meta.symbol) {
+      throw new Error(`${meta.pool} is listed as ${meta.symbol}, but its token contracts are ${baseSym}:${quoteSym}.`);
+    }
     if (baseDecimals !== meta.baseDecimals || quoteDecimals !== meta.quoteDecimals) {
       throw new Error(
         `${meta.symbol}: the indexer lists decimals ${meta.baseDecimals}/${meta.quoteDecimals}, ` +
@@ -230,6 +248,12 @@ export class Pool {
     });
     return fromRaw(raw, this.baseDecimals);
   }
+}
+
+/** A token's symbol from its contract; the native coin is the network's (SOMI or STT). */
+async function tokenSymbol(ctx: ChainContext, token: `0x${string}`): Promise<string> {
+  if (getAddress(token) === NATIVE_SENTINEL) return ctx.net.nativeSymbol;
+  return ctx.publicClient.readContract({ address: token, abi: ERC20_ABI, functionName: "symbol" });
 }
 
 /** A token's decimals from its contract; the native coin (the sentinel) has 18. */

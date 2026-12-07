@@ -6,12 +6,13 @@
  * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
  */
 
-// The spot pools this kit knows, as a check on the indexer. Market discovery
-// reads the indexer, and nothing on chain lists the spot pools, so a wrong
-// indexer row would otherwise decide which contract a bot trades against or a
-// fund key deposits into. Every entry was read from the network's indexer on
-// 2026-12-07 and checked on chain the same day: the pool's own base and quote
-// tokens match the listing and it answers to the network's operator registry.
+// The spot pools this kit knows, binding each symbol to its pool. Market
+// discovery reads the indexer; Pool.fromMarket also checks every pool against
+// the on-chain SpotPoolRegistry and the token contracts, and this table adds
+// which pool a known symbol must be. Every entry was checked on 2026-12-07:
+// registered in the network's SpotPoolRegistry, the pool's base and quote
+// tokens and their symbols match the listing, and (mainnet) the same address
+// under the same pair in Somnia's contract registry.
 //
 // A listed symbol that the indexer maps to another pool is refused. A symbol
 // not listed here (a newer market) is allowed with a warning; operator setup

@@ -35,8 +35,13 @@ const atDefaults = (net: NetworkConfig): NetworkConfig => ({
 });
 
 /** A context whose chain reads answer from `chain`, on the default endpoints unless `net` says otherwise. */
-function fakeCtx(chain: { tokens?: [string, string]; decimals?: Record<string, number> }, net = atDefaults(NETWORKS.mainnet)) {
+function fakeCtx(
+  chain: { tokens?: [string, string]; decimals?: Record<string, number>; symbols?: Record<string, string>; registered?: boolean },
+  net = atDefaults(NETWORKS.mainnet),
+) {
   const readContract = async ({ address, functionName }: { address: string; functionName: string }) => {
+    if (functionName === "isRegistered") return chain.registered ?? true;
+    if (functionName === "symbol") return chain.symbols?.[address] ?? ({ [WETH]: "WETH", [USDSO]: "USDso" } as Record<string, string>)[address];
     if (functionName === "getPoolParams") {
       const [b, q] = chain.tokens ?? [WETH, USDSO];
       return [b, q, 0n, 0n, 10n ** 16n, 10n ** 15n, 10n ** 14n];
@@ -58,6 +63,16 @@ describe("Pool.fromMarket", () => {
     await expect(
       Pool.fromMarket(fakeCtx({ tokens: ["0x1111111111111111111111111111111111111111", USDSO] }), meta),
     ).rejects.toThrow(/not the listed/);
+  });
+
+  it("refuses a pool the network's SpotPoolRegistry does not list", async () => {
+    await expect(Pool.fromMarket(fakeCtx({ registered: false }), meta)).rejects.toThrow(/not in the mainnet SpotPoolRegistry/);
+  });
+
+  it("refuses a listing whose token contracts spell another pair", async () => {
+    await expect(Pool.fromMarket(fakeCtx({ symbols: { [WETH]: "WBTC" } }), meta)).rejects.toThrow(
+      /its token contracts are WBTC:USDso/,
+    );
   });
 
   it("refuses indexer decimals that the token contract contradicts", async () => {

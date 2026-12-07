@@ -30,25 +30,31 @@ function toMeta(row: SpotRow): MarketMeta {
 /** A spot market row as the markets SDK returns it. */
 export type SpotRow = Awaited<ReturnType<SomniaMarkets["client"]["listSpotMarkets"]>>[number];
 
-/** Rows per indexer page when reading the whole market list. */
-const MARKET_PAGE = 500;
-
 /**
- * Every spot market row on the network, read page by page until the indexer
- * returns an empty page, so the list is complete however many markets there
- * are. (The SDK's listSpotMarkets has a limit but no offset; listMarkets has
- * both.)
+ * Every spot market row on the network, from the SDK's registry sweep, plus
+ * how many rows the indexer served that the SDK could not parse. The sweep
+ * pages on a (createdAt, id) cursor until it is exhausted, so the list is
+ * complete however many markets there are; `dropped > 0` says some rows (of
+ * any market type) are missing from it.
  */
-export async function listAllSpotRows(markets: SomniaMarkets, signal?: AbortSignal): Promise<SpotRow[]> {
-  const byId = new Map<string, SpotRow>();
-  for (let offset = 0; ; offset += MARKET_PAGE) {
-    signal?.throwIfAborted();
-    const page = await markets.client.listMarkets({ marketType: "SPOT", limit: MARKET_PAGE, offset });
-    if (page.length === 0) break;
-    for (const m of page) if (m.marketType === "SPOT") byId.set(m.id, m as SpotRow);
-  }
+export async function sweepSpotMarkets(
+  markets: SomniaMarkets,
+  signal?: AbortSignal,
+): Promise<{ rows: SpotRow[]; dropped: number }> {
   signal?.throwIfAborted();
-  return [...byId.values()];
+  const { markets: all, dropped } = await markets.client.listRegistryMarketsChecked();
+  signal?.throwIfAborted();
+  const rows = all.filter((m) => m.marketType === "SPOT") as SpotRow[];
+  return { rows, dropped };
+}
+
+/** Every spot market row on the network; warns when the indexer served rows the SDK could not parse. */
+export async function listAllSpotRows(markets: SomniaMarkets, signal?: AbortSignal): Promise<SpotRow[]> {
+  const { rows, dropped } = await sweepSpotMarkets(markets, signal);
+  if (dropped > 0) {
+    console.warn(`[markets] the indexer served ${dropped} market row(s) the SDK could not parse; the list may be incomplete`);
+  }
+  return rows;
 }
 
 /** Every spot market on the network, sorted by symbol. */
@@ -72,15 +78,17 @@ export async function requireSpotMarket(markets: SomniaMarkets, symbol: string):
     }
     if (exact.length === 1) return toMeta(exact[0]!);
   }
-  const all = await spotMarkets(markets);
+  const { rows, dropped } = await sweepSpotMarkets(markets);
+  const all = rows.map(toMeta).sort((a, b) => a.symbol.localeCompare(b.symbol));
   const want = symbol.trim().toLowerCase();
   const found = all.filter((m) => m.symbol.toLowerCase() === want);
   if (found.length > 1) {
     throw new Error(`Spot market "${symbol}" names ${found.length} pools on this network; refusing to pick one.`);
   }
   if (found.length === 0) {
+    const unread = dropped > 0 ? ` The indexer also served ${dropped} row(s) the SDK could not parse; it may be one of them.` : "";
     throw new Error(
-      `Unknown spot market "${symbol}". This network lists: ${all.map((m) => m.symbol).join(", ") || "none"}.`,
+      `Unknown spot market "${symbol}". This network lists: ${all.map((m) => m.symbol).join(", ") || "none"}.${unread}`,
     );
   }
   return found[0]!;
