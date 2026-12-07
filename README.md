@@ -142,7 +142,11 @@ the bot sends every transaction to that node instead of the public network.
 network (chain `5031`) and `NETWORK=testnet` the Shannon testnet (`50312`). This kit no longer
 reaches either, so `inspect-and-clean.ts` and a bot's shutdown cancel only Somnia Tokyo orders.
 Cancel anything still resting on the old network with a client that targets it before you
-switch, and keep `NETWORK` pointed at the network whose orders you mean to manage.
+switch, and keep `NETWORK` pointed at the network whose orders you mean to manage. A setup that
+set only `RPC_URL` to trade through its own node now needs `WS_RPC_URL` for the same node too:
+orders go through the markets SDK, which uses the WebSocket, and the kit refuses to send them
+to the public endpoint instead. With `RPC_URL` alone, session-key orders, cancels and cleanup by
+`POOL` still work.
 
 ## License & disclaimer
 

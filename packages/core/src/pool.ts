@@ -236,15 +236,16 @@ export class Pool {
       res = await this.ctx.markets.trader.cancelOrder({ pool: this.address, orderId });
       if (res.receipt.status !== "success") throw new Error(`cancel ${orderId} did not succeed: ${res.hash}`);
     } catch (err) {
-      // Still listed on RPC_URL: cancel it there. Gone, or RPC_URL unreadable:
-      // the SDK's error stands.
-      let listed = false;
+      // Neither path has confirmed a cancel yet. Still listed on RPC_URL, or
+      // the list cannot be read: cancel over RPC_URL (its own simulation says
+      // whether the order is still there). Read and gone: the SDK's error stands.
+      let listed: boolean | undefined;
       try {
         listed = (await this.openOrderIds()).includes(orderId);
       } catch {
-        listed = false;
+        listed = undefined;
       }
-      if (listed) return direct();
+      if (listed !== false) return direct();
       throw err;
     }
     // The SDK cancel succeeded. Cancel again over RPC_URL only if RPC_URL, at
@@ -267,27 +268,29 @@ export class Pool {
    * (false): a view from before the cancel is no reason to cancel again.
    */
   private async listedAt(orderId: bigint, block: bigint): Promise<boolean> {
-    try {
-      return (await this.openOrderIds(block)).includes(orderId);
-    } catch {
-      if (!(await this.httpReached(block))) return false;
-      return (await this.openOrderIds()).includes(orderId);
-    }
+    // The whole check shares one deadline, so a stalled RPC_URL cannot hold a
+    // confirmed cancel for long; running out of time keeps the SDK's result.
+    const deadline = Date.now() + CONFIRM_DEADLINE_MS;
+    const atBlock = await withinDeadline(this.openOrderIds(block), deadline);
+    if (atBlock !== undefined) return atBlock.includes(orderId);
+    if (!(await this.httpReached(block, deadline))) return false;
+    const latest = await withinDeadline(this.openOrderIds(), deadline);
+    return latest !== undefined && latest.includes(orderId);
   }
 
   /**
-   * Whether RPC_URL is at `block` or past it, waiting up to about 3 s. A failed
-   * read counts as not reached yet; it never throws, because every caller
+   * Whether RPC_URL is at `block` or past it, waiting at most
+   * CONFIRM_DEADLINE_MS in all. Each read is cut off at the time left (a viem
+   * read alone can take 40 s with its timeout and retries), and a failed or
+   * cut-off read counts as not reached yet. It never throws: every caller
    * already holds a confirmed SDK transaction.
    */
-  private async httpReached(block: bigint): Promise<boolean> {
-    for (let i = 0; i < 15; i++) {
-      try {
-        if ((await this.ctx.publicClient.getBlockNumber()) >= block) return true;
-      } catch {
-        // RPC_URL unreachable for now: retry.
-      }
-      await new Promise((r) => setTimeout(r, 200));
+  private async httpReached(block: bigint, deadline = Date.now() + CONFIRM_DEADLINE_MS): Promise<boolean> {
+    while (Date.now() < deadline) {
+      const height = await withinDeadline(this.ctx.publicClient.getBlockNumber(), deadline);
+      if (height !== undefined && height >= block) return true;
+      const pause = Math.min(200, deadline - Date.now());
+      if (pause > 0) await new Promise((r) => setTimeout(r, pause));
     }
     return false;
   }
@@ -380,4 +383,25 @@ async function readVerifiedPool(ctx: ChainContext, pool: `0x${string}`) {
     quoteDecimals,
     baseIsNative: getAddress(params.baseToken) === NATIVE_SENTINEL,
   };
+}
+
+/** How long a confirmed SDK place or cancel may wait for RPC_URL to agree (ms). */
+const CONFIRM_DEADLINE_MS = 3_000;
+
+/** The promise's value if it settles successfully before `deadline` (epoch ms), else undefined. */
+async function withinDeadline<T>(p: Promise<T>, deadline: number): Promise<T | undefined> {
+  const left = deadline - Date.now();
+  if (left <= 0) {
+    p.catch(() => undefined);
+    return undefined;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), left);
+  });
+  try {
+    return await Promise.race([p.catch(() => undefined), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
