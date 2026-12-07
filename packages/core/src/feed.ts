@@ -17,7 +17,7 @@
 // resumes on its own; a strategy keeps a timer of its own for quiet books.
 
 import { chainMarketRef, type ChainMarketRef } from "@somnia-chain/markets-sdk";
-import type { ChainContext } from "./client.js";
+import { verifyEndpoints, type ChainContext } from "./client.js";
 import { checkKnownPool } from "./config/pools.js";
 import { requireSpotMarket } from "./markets.js";
 
@@ -126,8 +126,10 @@ export class BookFeed {
           held = key;
           sub.pool = meta.pool;
         }
-        // The SDK resolves a market ref against its loaded registry, so the
-        // registry is loaded before the first watch (a no-op once it is).
+        // The feed reads over the SDK's socket: check its node first. The SDK
+        // resolves a market ref against its loaded registry, so the registry
+        // is loaded before the first watch (a no-op once it is).
+        await verifyEndpoints(this.ctx);
         await this.ctx.markets.loadMarkets();
         const ref = chainMarketRef(this.ctx.net.chainId, sub.pool);
         if (this.closed) return held;

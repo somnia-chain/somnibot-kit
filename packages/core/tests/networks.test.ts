@@ -81,9 +81,10 @@ describe("network config", () => {
     expect(chain.rpcUrls.default.webSocket).toEqual(["ws://127.0.0.1:8545"]);
   });
 
-  it("refuses an override of only one endpoint", () => {
-    expect(() => toViemChain({ ...atDefaults(NETWORKS.testnet), rpcUrl: "http://127.0.0.1:8545" })).toThrow(/only RPC_URL/);
-    expect(() => toViemChain({ ...atDefaults(NETWORKS.testnet), wsRpcUrl: "ws://127.0.0.1:8545" })).toThrow(/only WS_RPC_URL/);
+  it("allows an override of one endpoint, without the public send routes", () => {
+    const chain = toViemChain({ ...atDefaults(NETWORKS.testnet), rpcUrl: "http://127.0.0.1:8545" });
+    expect(Object.keys(chain.rpcUrls)).toEqual(["default"]);
+    expect(chain.rpcUrls.default.http).toEqual(["http://127.0.0.1:8545"]);
   });
 
   it("reads endpoint overrides when used, so a .env loaded later still applies", () => {

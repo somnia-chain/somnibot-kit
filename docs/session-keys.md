@@ -30,10 +30,15 @@ npx tsx scripts/operator-setup.ts
 
 This puts the pool in manual vault mode, tops the vault up to the capital you ask for, and grants
 the operator the `placeOrderFor` + `cancelOrderFor` selectors. (Set `OP_DEPOSIT_BASE` too if your
-strategy also sells the base, e.g. a two-sided market maker.) `OP_DEPOSIT_USDSO` and
+strategy also sells the base, e.g. a two-sided market maker. On a native-base market such as
+`STT:USDso` or `SOMI:USDso` the base is the network's coin, and the script deposits it with the
+pool's `depositNative`, paid from the fund key's balance.) `OP_DEPOSIT_USDSO` and
 `OP_DEPOSIT_BASE` are the vault balances to reach, not amounts to add. Every step reads the chain
-first and does only what is missing, and the script prints the state before and after, so if a
-run stops partway, run the same command again: it finishes the setup without depositing twice.
+first and does only what is missing, and the script prints the state before and after. If a run
+stops partway, wait until the fund key has no unconfirmed transactions (the script refuses to
+start while it has any, since a deposit still in flight is not in the vault balance yet), then
+run the same command again. It reports the setup ready only when manual vault mode, both vault
+targets and both grants are in place.
 
 Before the fund key signs anything, the script checks which pool it is about to fund. The
 market list comes from the indexer, so the pool must also be one of the kit's known pools

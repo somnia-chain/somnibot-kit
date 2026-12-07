@@ -139,21 +139,16 @@ export function defaultSpotSymbol(net: NetworkConfig = getNetwork()): string {
  * `session` routes take the SDK's transactions straight to a validator. With
  * RPC_URL and WS_RPC_URL set (a fork, a private node) those routes are left
  * out, so every request, sends included, goes to the configured endpoint and
- * nothing reaches the public network. Setting only one of the two is refused:
- * the SDK would read and send over the public socket while the kit's own
- * clients used the override.
+ * nothing reaches the public network.
  */
 export function toViemChain(net: NetworkConfig): Chain {
   const customHttp = net.rpcUrl !== sdkHttp(net.sdkChain);
   const customWs = net.wsRpcUrl !== sdkWs(net.sdkChain);
   if (!customHttp && !customWs) return net.sdkChain;
-  if (customHttp !== customWs) {
-    throw new Error(
-      `Set RPC_URL and WS_RPC_URL together (now ${customHttp ? "only RPC_URL" : "only WS_RPC_URL"} is set): ` +
-        "the markets SDK reads and sends over WS_RPC_URL, the kit's own clients over RPC_URL, and both " +
-        "must name the same node.",
-    );
-  }
+  // With either endpoint overridden, the SDK's public send and session routes
+  // are left out. An override of only one endpoint is allowed here, so work
+  // that uses RPC_URL alone (session-key orders and cleanup) still runs; the
+  // markets SDK refuses it before its first read or write (verifyEndpoints).
   return defineChain({
     ...net.sdkChain,
     rpcUrls: { default: { http: [net.rpcUrl], webSocket: [net.wsRpcUrl] } },

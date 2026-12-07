@@ -155,6 +155,12 @@ describe("verifyEndpoints", () => {
     await expect(verifyEndpoints(ctxWith("0xaa", "0xaa", 5031))).rejects.toThrow(/chain 5031/);
   });
 
+  it("refuses SDK work when only one endpoint is overridden", async () => {
+    const half = { ...NETWORKS.mainnet, rpcUrl: "http://127.0.0.1:8545", wsRpcUrl: NETWORKS.mainnet.sdkChain.rpcUrls.default.webSocket![0]! };
+    const ctx = { net: half, publicClient: {}, markets: { client: {} } } as unknown as ChainContext;
+    await expect(verifyEndpoints(ctx)).rejects.toThrow(/only RPC_URL/);
+  });
+
   it("does nothing on the default endpoints", async () => {
     const ctx = { net: atDefaults(NETWORKS.testnet), publicClient: {}, markets: { client: {} } } as unknown as ChainContext;
     await expect(verifyEndpoints(ctx)).resolves.toBeUndefined();

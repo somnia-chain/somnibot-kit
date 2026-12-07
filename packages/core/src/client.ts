@@ -52,7 +52,16 @@ const verifiedEndpoints = new WeakSet<ChainContext>();
 export async function verifyEndpoints(ctx: ChainContext): Promise<void> {
   if (verifiedEndpoints.has(ctx)) return;
   const d = ctx.net.sdkChain.rpcUrls.default;
-  if (ctx.net.rpcUrl !== d.http[0] || ctx.net.wsRpcUrl !== d.webSocket?.[0]) {
+  const customHttp = ctx.net.rpcUrl !== d.http[0];
+  const customWs = ctx.net.wsRpcUrl !== d.webSocket?.[0];
+  if (customHttp !== customWs) {
+    throw new Error(
+      `Set RPC_URL and WS_RPC_URL together for the markets SDK (now ${customHttp ? "only RPC_URL" : "only WS_RPC_URL"} ` +
+        "is set): it reads and sends over WS_RPC_URL while the kit reads over RPC_URL, and both must name the same " +
+        "node. Work over RPC_URL alone (session-key orders, cleanup by POOL) does not need this.",
+    );
+  }
+  if (customHttp && customWs) {
     const ws = ctx.markets.client.getViemClient();
     const [httpId, wsId] = await Promise.all([ctx.publicClient.getChainId(), ws.getChainId()]);
     if (httpId !== ctx.net.chainId || wsId !== ctx.net.chainId) {

@@ -19,7 +19,7 @@
 // your bot with PRIVATE_KEY=<operator key> and OWNER_ADDRESS=<fund address>.
 import "dotenv/config";
 import { formatUnits, getAddress, parseAbi, parseUnits } from "viem";
-import { createChainContext, closeMarkets, requireSpotMarket, checkKnownPool, Pool, setManualVaultMode, depositVault, grantOperator, isOperatorAuthorized, readWithdrawableBalance, OPERATOR_SELECTOR, SPOT_POOL_ABI } from "@somnibot-kit/core";
+import { createChainContext, closeMarkets, requireSpotMarket, checkKnownPool, Pool, setManualVaultMode, depositVault, depositNativeVault, grantOperator, isOperatorAuthorized, readWithdrawableBalance, OPERATOR_SELECTOR, SPOT_POOL_ABI } from "@somnibot-kit/core";
 
 const POOL_REGISTRY_ABI = parseAbi(["function getOperatorPermissionsRegistry() view returns (address)"]);
 
@@ -58,10 +58,22 @@ async function main() {
   console.log(`owner(fund)=${owner} operator=${operator} market=${meta.symbol} (${fund.net.name})`);
   console.log(`pool=${meta.pool}  ${fund.net.explorer}/address/${meta.pool}`);
 
-  // Each step reads the chain first and does only what is still missing, so a
-  // rerun after a failure or a lost confirmation finishes the setup instead of
-  // repeating it. OP_DEPOSIT_USDSO / OP_DEPOSIT_BASE are the vault balances to
-  // reach, not amounts to add: a rerun tops up only the difference.
+  // Each step reads the chain first and does only what is still missing.
+  // OP_DEPOSIT_USDSO / OP_DEPOSIT_BASE are the vault balances to reach, not
+  // amounts to add: a rerun tops up only the difference. A deposit that was
+  // sent but has not settled is not in the vault balance yet, so the script
+  // refuses to start while the fund key has unconfirmed transactions; wait for
+  // them to settle, then rerun.
+  const [latestNonce, pendingNonce] = await Promise.all([
+    fund.publicClient.getTransactionCount({ address: owner, blockTag: "latest" }),
+    fund.publicClient.getTransactionCount({ address: owner, blockTag: "pending" }),
+  ]);
+  if (pendingNonce > latestNonce) {
+    await closeMarkets(fund.markets);
+    throw new Error(
+      `${owner} has ${pendingNonce - latestNonce} unconfirmed transaction(s); wait for them to settle, then rerun. Nothing was signed.`,
+    );
+  }
   const quoteTarget = parseUnits(process.env.OP_DEPOSIT_USDSO ?? "0", p.quoteDecimals);
   const baseTarget = parseUnits(process.env.OP_DEPOSIT_BASE ?? "0", p.baseDecimals);
   const state = async () => {
@@ -93,11 +105,13 @@ async function main() {
       console.log(`→ deposit ${formatUnits(add, p.quoteDecimals)} USDso:`, await depositVault(fund, meta.pool, p.params.quoteToken, add));
       done.push("quote deposit");
     }
-    if (baseTarget > 0n && p.baseIsNative) {
-      console.log("  (skip base deposit: native base, use depositNative separately)");
-    } else if (before.baseVault < baseTarget) {
+    if (before.baseVault < baseTarget) {
       const add = baseTarget - before.baseVault;
-      console.log(`→ deposit ${formatUnits(add, p.baseDecimals)} base:`, await depositVault(fund, meta.pool, p.params.baseToken, add));
+      // A native base (SOMI, STT) goes in as value through depositNative.
+      const hash = p.baseIsNative
+        ? await depositNativeVault(fund, meta.pool, add)
+        : await depositVault(fund, meta.pool, p.params.baseToken, add);
+      console.log(`→ deposit ${formatUnits(add, p.baseDecimals)} ${meta.symbol.split(":")[0]}:`, hash);
       done.push("base deposit");
     }
     if (!before.place || !before.cancel) {
@@ -113,8 +127,17 @@ async function main() {
   const after = await state();
   show("after ", after);
   await closeMarkets(fund.markets);
-  if (!after.place || !after.cancel) {
-    throw new Error(`the grant did not take on ${meta.pool}; rerun the same command (it will not deposit again)`);
+  // Ready only when every part is in place: manual vault mode, both vault
+  // targets and both grants.
+  const missing = [
+    !after.manual && "manual vault mode",
+    after.quoteVault < quoteTarget && `vault quote below ${formatUnits(quoteTarget, p.quoteDecimals)}`,
+    after.baseVault < baseTarget && `vault base below ${formatUnits(baseTarget, p.baseDecimals)}`,
+    !after.place && "placeOrderFor grant",
+    !after.cancel && "cancelOrderFor grant",
+  ].filter(Boolean);
+  if (missing.length > 0) {
+    throw new Error(`setup is not complete on ${meta.pool}: ${missing.join(", ")}. Rerun the same command.`);
   }
   console.log(`Now run your bot with:  PRIVATE_KEY=<operator key>  OWNER_ADDRESS=${owner}`);
   console.log(`Revoke later with grantOperator(..., false) or setOperatorApprovalForPool(..., false).`);
