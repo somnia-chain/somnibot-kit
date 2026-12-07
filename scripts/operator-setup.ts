@@ -41,14 +41,21 @@ async function main() {
   if (pinned && getAddress(pinned) !== meta.pool) {
     throw new Error(`OP_POOL=${pinned} but ${symbol} resolves to ${meta.pool} on ${fund.net.name}; nothing was signed.`);
   }
-  if (checkKnownPool(fund.net.name, meta.symbol, meta.pool) === "unlisted" && !pinned) {
+  const listed = checkKnownPool(fund.net.name, meta.symbol, meta.pool);
+  if (listed === "unlisted" && !pinned) {
     await closeMarkets(fund.markets);
     throw new Error(
       `${meta.symbol} -> ${meta.pool} is not one of this kit's known pools on ${fund.net.name}. Check it at ` +
         `${fund.net.explorer}/address/${meta.pool}, then rerun with OP_POOL=${meta.pool}; nothing was signed.`,
     );
   }
-  const p = await Pool.fromMarket(fund, meta);
+  // A known pool loads through the market row; an unlisted one you pinned with
+  // OP_POOL loads by that address. Both are checked on chain against the
+  // SpotPoolRegistry and the token contracts, and must be the pair asked for.
+  const p = listed === "known" ? await Pool.fromMarket(fund, meta) : await Pool.fromAddress(fund, meta.pool);
+  if (p.symbol !== meta.symbol || p.address !== meta.pool) {
+    throw new Error(`${meta.pool} is ${p.symbol} on chain, not ${meta.symbol}; nothing was signed.`);
+  }
   // Pool.fromMarket has already checked the pool against the SpotPoolRegistry
   // and its tokens, symbols and decimals against the token contracts.
   const registry = await fund.publicClient.readContract({ address: meta.pool, abi: POOL_REGISTRY_ABI, functionName: "getOperatorPermissionsRegistry" });

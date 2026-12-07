@@ -120,6 +120,12 @@ describe("requireSpotMarket", () => {
     expect(calls).toEqual([{ fn: "listSpotMarkets", opts: { baseSymbol: "WETH", quoteSymbol: "USDso", limit: 2 } }]);
   });
 
+  it("refuses an exact-pair answer for a different pair", async () => {
+    const liar = fakeMarkets([somi]);
+    (liar.markets.client as unknown as { listSpotMarkets: () => Promise<Row[]> }).listSpotMarkets = async () => [weth];
+    await expect(requireSpotMarket(liar.markets, "SOMI:USDso")).rejects.toThrow(/got WETH:USDso; refusing it/);
+  });
+
   it("finds a market past the first 1,000 by a case-insensitive symbol", async () => {
     const { markets } = fakeMarkets([...filler(1203), somi]);
     const m = await requireSpotMarket(markets, "somi:usdso");

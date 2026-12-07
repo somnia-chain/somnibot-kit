@@ -76,7 +76,14 @@ export async function requireSpotMarket(markets: SomniaMarkets, symbol: string):
     if (exact.length > 1) {
       throw new Error(`Spot market "${symbol}" names ${exact.length} pools on this network; refusing to pick one.`);
     }
-    if (exact.length === 1) return toMeta(exact[0]!);
+    if (exact.length === 1) {
+      const meta = toMeta(exact[0]!);
+      // The pair filter runs in the indexer; accept only the pair asked for.
+      if (meta.symbol !== `${baseSymbol}:${quoteSymbol}`) {
+        throw new Error(`Asked the indexer for ${baseSymbol}:${quoteSymbol} and got ${meta.symbol}; refusing it.`);
+      }
+      return meta;
+    }
   }
   const { rows, dropped } = await sweepSpotMarkets(markets);
   const all = rows.map(toMeta).sort((a, b) => a.symbol.localeCompare(b.symbol));

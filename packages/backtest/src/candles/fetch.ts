@@ -65,7 +65,13 @@ async function rowFor(symbol: string, network: NetworkName, signal?: AbortSignal
     const exact = await sdkFor(network).client.listSpotMarkets({ baseSymbol, quoteSymbol, limit: 2 });
     signal?.throwIfAborted();
     if (exact.length > 1) throw new Error(`Spot market "${symbol}" names ${exact.length} pools on ${network}.`);
-    if (exact.length === 1) return exact[0]!;
+    if (exact.length === 1) {
+      // The pair filter runs in the indexer; accept only the pair asked for.
+      if (symbolOf(exact[0]!) !== `${baseSymbol}:${quoteSymbol}`) {
+        throw new Error(`Asked the indexer for ${baseSymbol}:${quoteSymbol} on ${network} and got ${symbolOf(exact[0]!)}.`);
+      }
+      return exact[0]!;
+    }
   }
   const rows = await spotRows(network, signal);
   throw new Error(`Unknown spot market "${symbol}" on ${network}. It lists: ${rows.map(symbolOf).join(", ")}.`);
