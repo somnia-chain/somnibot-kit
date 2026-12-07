@@ -27,10 +27,12 @@ it: `NETWORK=mainnet` is Somnia Tokyo and `NETWORK=testnet` the Somnia Tokyo
 testnet, whose gas coin is STT. Always develop and test on **testnet first**, then
 switch the network for mainnet.
 
-## The gas token: native SOMI
+## The gas token: native SOMI (STT on the testnets)
 
-- The chain's native/gas token is **SOMI** — it pays for gas, exactly like ETH on
-  Ethereum. Keep a SOMI balance in any account that sends transactions.
+- On mainnet and Somnia Tokyo the native/gas token is **SOMI**; on the Shannon
+  testnet and the Somnia Tokyo testnet it is **STT**. It pays for gas, exactly
+  like ETH on Ethereum: keep a balance of the network's coin in any account that
+  sends transactions.
 - SOMI has **no ERC-20 contract**. When a protocol needs to reference "native" as
   a token address, it uses a sentinel, **not** `address(0)`. On SomniaX that
   sentinel is `0x28f34DeFd2b4CB48d9eE6d89f2Be4Bc601694c00`. Read a native balance

@@ -38,8 +38,12 @@ Core: `assertPriceRawNonZero()`, and the strategies add a `crossBps` buffer (see
 `0x782b2567`).
 **Cause:** delivering native SOMI to the buyer runs a gas-headroom guard on the payout path.
 **Fix:** set the tx gas limit to **≥ 5,000,000** on native-base buys, and **simulate with the
-same gas limit you broadcast** (a sim at a higher limit will lie to you). Core: `execute.ts`
-raises the floor to `NATIVE_BASE_BUY_GAS` for native buys automatically. If you build a
+same gas limit you broadcast** (a sim at a higher limit will lie to you). Core: orders placed
+through the markets SDK use its fixed 10,000,000 ceiling, and `execute.ts` raises the floor to
+`NATIVE_BASE_BUY_GAS` for the session-key (`placeOrderFor`) path. The fixed ceiling has a cost:
+Somnia's mempool admits a transaction only when the wallet holds gas ceiling × fee ceiling, 0.6
+SOMI or STT at the SDK defaults, even though unused gas is not charged. `npx tsx
+scripts/doctor.ts` warns when the wallet is below it. If you build a
 high-throughput bot with a fixed gas limit, don't point it at a native-base pair for the same reason.
 
 ### 5. Native SOMI vault balance uses a sentinel address, not `address(0)`

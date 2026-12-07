@@ -55,14 +55,16 @@ back to it — no separate deposit/withdraw step.
 
 Details: [app.somniax.io/docs → Functions → Auto-pull and auto-deliver](https://app.somniax.io/docs).
 
-## Reading state: REST vs WebSocket vs chain
+## Reading state: feed vs snapshot vs chain
 
-- **WebSocket** (`wss://.../v0/ws/public`) for live order book and trade updates — subscribe once,
-  react to pushes. `packages/core`'s `SomniaXWs` handles heartbeat + reconnect.
-- **REST** for one-off snapshots and preparing transactions.
-- **On-chain reads** (`getBookLevels`, `getWithdrawableBalance`, `getOwnOpenOrders`) when you want
-  the canonical state with no intermediary. The strategies read the book on-chain for correctness.
-- **Fills: read from chain.** The REST `/v0/trades` feed can lag or stall. For anything that
+- **Live updates:** `BookFeed` in `packages/core` wraps the markets SDK's `watchOrderBook` and
+  `watchTrades`: subscribe once and react to each update. It backs off and resubscribes on its own.
+- **Snapshots:** `Pool.topOfBook()` reads the book through the SDK's `getSpotOrderBook`, which is
+  an on-chain `getBookLevels` read, so a snapshot is the chain's state, not an indexer copy.
+- **Other on-chain reads** (`getWithdrawableBalance`, `getOwnOpenOrders`) go to the pool directly
+  through viem when you want the canonical state with no intermediary.
+- **Fills: read from chain.** A trade feed (the indexer, `watchTrades`) is a view of the chain and
+  can lag it. For anything that
   depends on knowing your fills (PnL, attribution, inventory), subscribe to the `OrderFilled`
   event on-chain instead. See [24-7-operations.md](24-7-operations.md).
 

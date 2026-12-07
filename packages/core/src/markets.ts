@@ -29,24 +29,47 @@ function toMeta(row: SpotRow): MarketMeta {
   };
 }
 
+/**
+ * The most rows one market-list read asks for. The SDK's own default is 50,
+ * which a growing venue outgrows; a list that comes back this full is reported
+ * rather than silently cut short.
+ */
+export const SPOT_MARKET_LIMIT = 1000;
+
 /** Every spot market on the network, sorted by symbol. */
 export async function spotMarkets(markets: SomniaMarkets): Promise<MarketMeta[]> {
-  const rows = await markets.client.listSpotMarkets();
+  const rows = await markets.client.listSpotMarkets({ limit: SPOT_MARKET_LIMIT });
+  if (rows.length >= SPOT_MARKET_LIMIT) {
+    console.warn(`[markets] the spot market list hit ${SPOT_MARKET_LIMIT} rows; later listings may be missing`);
+  }
   return rows.map(toMeta).sort((a, b) => a.symbol.localeCompare(b.symbol));
 }
 
 /**
- * One spot market by its `BASE:QUOTE` symbol, case-insensitive, or an error
- * that lists the symbols the network has.
+ * One spot market by its `BASE:QUOTE` symbol, or an error that lists the
+ * symbols the network has. The exact pair is asked for by name first, so it is
+ * found however many markets the network lists; a case-insensitive match over
+ * the whole list is the fallback.
  */
 export async function requireSpotMarket(markets: SomniaMarkets, symbol: string): Promise<MarketMeta> {
+  const [baseSymbol, quoteSymbol, ...rest] = symbol.trim().split(":");
+  if (baseSymbol && quoteSymbol && rest.length === 0) {
+    const exact = await markets.client.listSpotMarkets({ baseSymbol, quoteSymbol, limit: 2 });
+    if (exact.length > 1) {
+      throw new Error(`Spot market "${symbol}" names ${exact.length} pools on this network; refusing to pick one.`);
+    }
+    if (exact.length === 1) return toMeta(exact[0]!);
+  }
   const all = await spotMarkets(markets);
   const want = symbol.trim().toLowerCase();
-  const found = all.find((m) => m.symbol.toLowerCase() === want);
-  if (!found) {
+  const found = all.filter((m) => m.symbol.toLowerCase() === want);
+  if (found.length > 1) {
+    throw new Error(`Spot market "${symbol}" names ${found.length} pools on this network; refusing to pick one.`);
+  }
+  if (found.length === 0) {
     throw new Error(
       `Unknown spot market "${symbol}". This network lists: ${all.map((m) => m.symbol).join(", ") || "none"}.`,
     );
   }
-  return found;
+  return found[0]!;
 }

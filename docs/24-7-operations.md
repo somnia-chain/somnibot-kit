@@ -59,17 +59,16 @@ The REST trades feed can stall for a long time. For attribution, PnL, or invento
 
 Core exposes the topics and read helpers in [`contract.ts`](../packages/core/src/contract.ts).
 
-## WebSocket: heartbeat, reconnect, and staleness
+## Live feeds: reconnect and staleness
 
-- **Heartbeat.** The server drops idle connections after 60s — ping every 30s.
-- **Reconnect + replay.** On any disconnect, reconnect with backoff and **re-send your
-  subscriptions**. A feed that goes quiet without erroring is the dangerous case: the bot keeps
-  quoting on a frozen book.
-- **Reconcile against chain.** Periodically compare your WS/REST book against an on-chain
-  `getBookLevels` read; if they diverge, trust the chain. A stale quote that no longer crosses is
+- **Reconnect + replay.** On any failure, resubscribe with backoff. A feed that goes quiet without
+  erroring is the dangerous case: the bot keeps quoting on a frozen book.
+- **Reconcile against chain.** Periodically compare your feed's book against an on-chain
+  `getBookLevels` read (`Pool.topOfBook()`); if they diverge, trust the chain. A stale quote that no longer crosses is
   the #1 cause of no-fills in a volatile market.
 
-Core: `SomniaXWs` handles heartbeat, backoff reconnect, and subscription replay.
+Core: `BookFeed` resubscribes with backoff after a failed watch and exposes `lastMessageAt` for a
+quiet-feed watchdog; the markets SDK reconnects its own socket.
 
 ## Gas management
 

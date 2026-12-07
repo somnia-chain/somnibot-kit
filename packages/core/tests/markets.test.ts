@@ -37,7 +37,21 @@ const rows = [
   },
 ];
 
-const fake = { client: { listSpotMarkets: async () => rows } } as unknown as SomniaMarkets;
+// Answers like the indexer: an exact base/quote filter, then the limit.
+const calls: Array<Record<string, unknown>> = [];
+const fake = {
+  client: {
+    listSpotMarkets: async (opts: { baseSymbol?: string; quoteSymbol?: string; limit?: number } = {}) => {
+      calls.push(opts);
+      const hits = rows.filter(
+        (r) =>
+          (opts.baseSymbol === undefined || r.baseSymbol === opts.baseSymbol) &&
+          (opts.quoteSymbol === undefined || r.quoteSymbol === opts.quoteSymbol),
+      );
+      return hits.slice(0, opts.limit ?? 50);
+    },
+  },
+} as unknown as SomniaMarkets;
 
 describe("spotMarkets", () => {
   it("maps rows to BASE:QUOTE metadata with checksummed addresses, sorted", async () => {
@@ -53,9 +67,22 @@ describe("spotMarkets", () => {
 });
 
 describe("requireSpotMarket", () => {
+  it("asks the indexer for the exact pair rather than scanning a page", async () => {
+    calls.length = 0;
+    const m = await requireSpotMarket(fake, "WETH:USDso");
+    expect(m.symbol).toBe("WETH:USDso");
+    expect(calls).toEqual([{ baseSymbol: "WETH", quoteSymbol: "USDso", limit: 2 }]);
+  });
+
   it("finds a market by symbol, ignoring case", async () => {
     const m = await requireSpotMarket(fake, "somi:usdso");
     expect(m.symbol).toBe("SOMI:USDso");
+  });
+
+  it("lists past the SDK's default page", async () => {
+    calls.length = 0;
+    await spotMarkets(fake);
+    expect(calls[0]).toEqual({ limit: 1000 });
   });
 
   it("names the network's markets when the symbol is not one of them", async () => {

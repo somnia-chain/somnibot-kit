@@ -16,7 +16,7 @@
 // Prices and quantities are human-unit strings. A feed that fails backs off and
 // resumes on its own; a strategy keeps a timer of its own for quiet books.
 
-import { chainMarketRef } from "@somnia-chain/markets-sdk";
+import { chainMarketRef, type ChainMarketRef } from "@somnia-chain/markets-sdk";
 import type { ChainContext } from "./client.js";
 import { requireSpotMarket } from "./markets.js";
 
@@ -35,6 +35,8 @@ export class BookFeed {
   private closed = true;
   private _lastMessageAt = 0;
   private readonly running = new Set<string>();
+  /** Market refs this feed is watching, released on close. */
+  private readonly watched = new Set<ChainMarketRef>();
 
   constructor(
     private readonly ctx: ChainContext,
@@ -62,8 +64,18 @@ export class BookFeed {
     for (const sub of this.subs) this.start(sub);
   }
 
+  /**
+   * Stop the feed and release its SDK watches, which also ends any wait for
+   * the next update. The SDK client itself stays open: Pool still reads and
+   * trades through it. A watch is per market and per SDK client, so a second
+   * feed on the same client and market loses its watch too.
+   */
   close(): void {
     this.closed = true;
+    for (const ref of this.watched) {
+      void this.ctx.markets.unwatchMarket(ref).catch(() => undefined);
+    }
+    this.watched.clear();
   }
 
   private add(sub: Subscription): void {
@@ -88,6 +100,8 @@ export class BookFeed {
         // registry is loaded before the first watch (a no-op once it is).
         await this.ctx.markets.loadMarkets();
         const ref = chainMarketRef(this.ctx.net.chainId, meta.pool);
+        if (this.closed) return;
+        this.watched.add(ref);
         while (!this.closed) {
           const data =
             sub.channel === "orderbook"
@@ -103,6 +117,8 @@ export class BookFeed {
           this.onMessage({ channel: sub.channel, symbol: sub.symbol, data });
         }
       } catch (err) {
+        // A watch released by close() ends its wait with an AbortError.
+        if (this.closed) return;
         // The SDK reconnects its own socket; a failure here is a read that
         // gave up. Say why, wait, then resubscribe, and announce the feed again
         // once it is back.

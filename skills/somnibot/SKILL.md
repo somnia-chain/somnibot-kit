@@ -39,10 +39,10 @@ before acting, which is correct, not broken. They print a throttled status line 
 ## Core API
 
 ```ts
-import { createChainContext, Pool, ORDER_TYPE } from "@somnibot-kit/core";
+import { createChainContext, defaultSpotSymbol, Pool, ORDER_TYPE } from "@somnibot-kit/core";
 
-const ctx = createChainContext();                 // reads PRIVATE_KEY + NETWORK
-const pool = await Pool.load(ctx, "SOMI:USDso");  // mainnet; the testnet's native market is STT:USDso
+const ctx = createChainContext();                      // reads PRIVATE_KEY + NETWORK
+const pool = await Pool.load(ctx, defaultSpotSymbol()); // SOMI:USDso on mainnet, STT:USDso on the testnet
 
 const { bestBid, bestAsk, mid } = await pool.topOfBook();
 

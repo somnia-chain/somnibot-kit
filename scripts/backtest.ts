@@ -17,6 +17,7 @@
 import { resolveNetworkName, type NetworkName } from "@somnibot-kit/core";
 import {
   backtest,
+  closeBacktestMarkets,
   reviewBots,
   formatReviewTable,
   exportCsv,
@@ -314,10 +315,13 @@ async function main(): Promise<void> {
   if (f.csv) await exportCsv(f.csv, [result]);
 }
 
-// Exit explicitly: a live spread calibration leaves the markets SDK's chain
-// socket open, which would otherwise keep the process alive after the report.
+// Release the markets SDK a live calibration opened, then exit once stdout has
+// flushed (the SDK's socket would otherwise keep the process alive).
 main().then(
-  () => process.exit(0),
+  async () => {
+    await closeBacktestMarkets();
+    process.stdout.write("", () => process.exit(0));
+  },
   (e) => {
     console.error(e);
     process.exit(1);

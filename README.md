@@ -138,6 +138,12 @@ that market list at runtime, so don't hard-code them in your own strategy;
 `RPC_URL`, `WS_RPC_URL` and `INDEXER_URL` override the defaults; set the first two together, and
 the bot sends every transaction to that node instead of the public network.
 
+**Moving from an older version of this kit:** `NETWORK=mainnet` used to mean the old SomniaX
+network (chain `5031`) and `NETWORK=testnet` the Shannon testnet (`50312`). This kit no longer
+reaches either, so `inspect-and-clean.ts` and a bot's shutdown cancel only Somnia Tokyo orders.
+Cancel anything still resting on the old network with a client that targets it before you
+switch, and keep `NETWORK` pointed at the network whose orders you mean to manage.
+
 ## License & disclaimer
 
 Licensed under the [MIT License](LICENSE) (© DreamDEX S.A.).

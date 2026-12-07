@@ -45,14 +45,25 @@ export interface NetworkConfig {
   readonly addresses: SdkAddresses;
 }
 
+// The endpoint fields are getters: they read RPC_URL, WS_RPC_URL and
+// INDEXER_URL when used, not when this module loads, so values that loadEnv()
+// reads from a .env file afterwards still apply. A blank value means the default.
+const env = (key: string): string | undefined => process.env[key]?.trim() || undefined;
+
 export const NETWORKS: Record<NetworkName, NetworkConfig> = {
   mainnet: {
     name: "mainnet",
     chainId: 50321,
     nativeSymbol: "SOMI",
-    rpcUrl: process.env.RPC_URL || sdkHttp(somniaTokyo),
-    wsRpcUrl: process.env.WS_RPC_URL || sdkWs(somniaTokyo),
-    indexerUrl: process.env.INDEXER_URL ?? "https://tokyo-prd.smk.somnia.host/v1/graphql",
+    get rpcUrl() {
+      return env("RPC_URL") ?? sdkHttp(somniaTokyo);
+    },
+    get wsRpcUrl() {
+      return env("WS_RPC_URL") ?? sdkWs(somniaTokyo);
+    },
+    get indexerUrl() {
+      return env("INDEXER_URL") ?? "https://tokyo-prd.smk.somnia.host/v1/graphql";
+    },
     explorer: "https://explorer.somnia.network/tokyo",
     operatorRegistry: SOMNIA_TOKYO_ADDRESSES.operatorPermissionsRegistry as `0x${string}`,
     sdkChain: somniaTokyo,
@@ -62,9 +73,15 @@ export const NETWORKS: Record<NetworkName, NetworkConfig> = {
     name: "testnet",
     chainId: 50383,
     nativeSymbol: "STT",
-    rpcUrl: process.env.RPC_URL || sdkHttp(hidekiTestnet),
-    wsRpcUrl: process.env.WS_RPC_URL || sdkWs(hidekiTestnet),
-    indexerUrl: process.env.INDEXER_URL ?? "https://hideki-dev.smk.somnia.host/v1/graphql",
+    get rpcUrl() {
+      return env("RPC_URL") ?? sdkHttp(hidekiTestnet);
+    },
+    get wsRpcUrl() {
+      return env("WS_RPC_URL") ?? sdkWs(hidekiTestnet);
+    },
+    get indexerUrl() {
+      return env("INDEXER_URL") ?? "https://hideki-dev.smk.somnia.host/v1/graphql";
+    },
     explorer: "https://explorer.testnet.somnia.network/tokyo",
     // The SDK's testnet set does not carry the registry; the spot pools name it
     // (getOperatorPermissionsRegistry, read 2026-12-07).

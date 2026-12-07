@@ -12,7 +12,7 @@
 // before setting DRY_RUN=false.
 //
 // Interactive:      npm run quickstart
-// Non-interactive:  node scripts/quickstart.mjs --strategy starter --network testnet --symbol SOMI:USDso --yes
+// Non-interactive:  node scripts/quickstart.mjs --strategy starter --network testnet --symbol STT:USDso --yes
 //
 // When a flag is omitted and you're at a real terminal, it asks; otherwise it uses
 // the default. If a root .env already exists, overwriting needs a "y" (or --yes).

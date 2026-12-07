@@ -66,17 +66,19 @@ function normalizeLevels(raw: unknown[] | undefined): DepthLevel[] {
 }
 
 /**
- * Fetch live orderbook once and return observed spread (bps) + best bid/ask.
- * Uses repeated `symbols=` query keys per OpenAPI explode:true.
+ * Read the live top of book once and return the observed spread (bps) and best
+ * bid/ask, or null when the market is not listed, discovery fails, or a side is
+ * empty, so the caller can fall back to its default spread.
  */
 export async function calibrateLiveSpread(
   symbol: string,
   network: NetworkName = "mainnet",
 ): Promise<{ spreadBps: number; bestBid: number; bestAsk: number; mid: number } | null> {
   // The live top of book, read from the pool through the markets SDK.
-  const ref = await marketRef(symbol, network);
+  let ref: Awaited<ReturnType<typeof marketRef>>;
   let book: Awaited<ReturnType<typeof ref.markets.client.getSpotOrderBook>>;
   try {
+    ref = await marketRef(symbol, network);
     book = await ref.markets.client.getSpotOrderBook(ref.pool, { depth: 1 });
   } catch {
     return null;

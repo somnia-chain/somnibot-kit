@@ -7,7 +7,14 @@
  */
 
 import { afterEach, describe, expect, it } from "vitest";
-import { NETWORKS, defaultSpotSymbol, getNetwork, resolveNetworkName, toViemChain } from "../src/config/networks.js";
+import {
+  NETWORKS,
+  defaultSpotSymbol,
+  getNetwork,
+  resolveNetworkName,
+  toViemChain,
+  type NetworkConfig,
+} from "../src/config/networks.js";
 
 const saved = process.env.NETWORK;
 afterEach(() => {
@@ -51,14 +58,22 @@ describe("network config", () => {
     expect(defaultSpotSymbol()).toBe("STT:USDso");
   });
 
+  // Fixtures name the SDK's own endpoints, so an RPC_URL or WS_RPC_URL in the
+  // test environment cannot change what these cases check.
+  const atDefaults = (net: NetworkConfig): NetworkConfig => ({
+    ...net,
+    rpcUrl: net.sdkChain.rpcUrls.default.http[0]!,
+    wsRpcUrl: net.sdkChain.rpcUrls.default.webSocket![0]!,
+  });
+
   it("keeps the SDK's chain, send routes included, on the default endpoints", () => {
-    const chain = toViemChain(NETWORKS.mainnet);
+    const chain = toViemChain(atDefaults(NETWORKS.mainnet));
     expect(chain).toBe(NETWORKS.mainnet.sdkChain);
     expect(chain.rpcUrls.send).toBeDefined();
   });
 
   it("sends nothing to the public network when both endpoints are overridden", () => {
-    const fork = { ...NETWORKS.mainnet, rpcUrl: "http://127.0.0.1:8545", wsRpcUrl: "ws://127.0.0.1:8545" };
+    const fork = { ...atDefaults(NETWORKS.mainnet), rpcUrl: "http://127.0.0.1:8545", wsRpcUrl: "ws://127.0.0.1:8545" };
     const chain = toViemChain(fork);
     expect(chain.id).toBe(50321);
     expect(Object.keys(chain.rpcUrls)).toEqual(["default"]);
@@ -67,7 +82,22 @@ describe("network config", () => {
   });
 
   it("refuses an override of only one endpoint", () => {
-    expect(() => toViemChain({ ...NETWORKS.testnet, rpcUrl: "http://127.0.0.1:8545" })).toThrow(/only RPC_URL/);
-    expect(() => toViemChain({ ...NETWORKS.testnet, wsRpcUrl: "ws://127.0.0.1:8545" })).toThrow(/only WS_RPC_URL/);
+    expect(() => toViemChain({ ...atDefaults(NETWORKS.testnet), rpcUrl: "http://127.0.0.1:8545" })).toThrow(/only RPC_URL/);
+    expect(() => toViemChain({ ...atDefaults(NETWORKS.testnet), wsRpcUrl: "ws://127.0.0.1:8545" })).toThrow(/only WS_RPC_URL/);
+  });
+
+  it("reads endpoint overrides when used, so a .env loaded later still applies", () => {
+    const saved = { rpc: process.env.RPC_URL, idx: process.env.INDEXER_URL };
+    try {
+      process.env.RPC_URL = "http://127.0.0.1:9545";
+      process.env.INDEXER_URL = "http://127.0.0.1:8080/v1/graphql";
+      expect(NETWORKS.testnet.rpcUrl).toBe("http://127.0.0.1:9545");
+      expect(NETWORKS.testnet.indexerUrl).toBe("http://127.0.0.1:8080/v1/graphql");
+      process.env.RPC_URL = "  ";
+      expect(NETWORKS.testnet.rpcUrl).toBe(NETWORKS.testnet.sdkChain.rpcUrls.default.http[0]);
+    } finally {
+      if (saved.rpc === undefined) delete process.env.RPC_URL; else process.env.RPC_URL = saved.rpc;
+      if (saved.idx === undefined) delete process.env.INDEXER_URL; else process.env.INDEXER_URL = saved.idx;
+    }
   });
 });

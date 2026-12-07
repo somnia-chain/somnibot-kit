@@ -16,7 +16,7 @@
 // `…For` path in execute.ts, which the SDK does not offer for spot.
 
 import type { ChainContext } from "./client.js";
-import { NATIVE_SENTINEL } from "./config/tokens.js";
+import { NATIVE_SENTINEL, type MarketMeta } from "./config/tokens.js";
 import {
   SPOT_POOL_ABI,
   ERC20_ABI,
@@ -67,7 +67,14 @@ export class Pool {
    * value every order is checked against.
    */
   static async load(ctx: ChainContext, symbol: string): Promise<Pool> {
-    const meta = await requireSpotMarket(ctx.markets, symbol);
+    return Pool.fromMarket(ctx, await requireSpotMarket(ctx.markets, symbol));
+  }
+
+  /**
+   * A Pool for a market row already resolved, so a caller that checks the row
+   * (operator setup does) signs against exactly the pool it checked.
+   */
+  static async fromMarket(ctx: ChainContext, meta: MarketMeta): Promise<Pool> {
     const params = await readPoolParams(ctx.publicClient, meta.pool);
     return new Pool(ctx, meta.symbol, meta.pool, meta.baseIsNative, params, meta.baseDecimals, meta.quoteDecimals);
   }
@@ -130,8 +137,13 @@ export class Pool {
       selfMatchingOption: SELF_MATCH.CancelTaker,
       expireTimestampNs: params.expireTimestampNs,
     });
-    // An order that neither rested nor filled did nothing, and saying so beats
-    // a strategy that thinks it quoted.
+    // The SDK sends with a fixed 10M gas ceiling (above the native-buy floor in
+    // NATIVE_BASE_BUY_GAS) and throws on a revert; the status check stays as a
+    // second line. An order that neither rested nor filled did nothing, and
+    // saying so beats a strategy that thinks it quoted.
+    if (res.receipt.status !== "success") {
+      throw new GotchaError("SILENT_REJECTION", `order transaction did not succeed: ${res.hash}`);
+    }
     if (res.orderId === undefined && res.fills.length === 0) {
       throw new GotchaError("SILENT_REJECTION", `order neither rested nor filled: ${res.hash}`);
     }
@@ -140,7 +152,9 @@ export class Pool {
 
   async cancel(orderId: bigint): Promise<`0x${string}`> {
     if (this.ctx.owner) return cancelOrderFor(this.exec, this.address, this.ctx.owner, orderId);
+    // Resolves once the cancel is mined; a cancel that did not land throws.
     const res = await this.ctx.markets.trader.cancelOrder({ pool: this.address, orderId });
+    if (res.receipt.status !== "success") throw new Error(`cancel ${orderId} did not succeed: ${res.hash}`);
     return res.hash;
   }
 

@@ -12,7 +12,7 @@
 // buckets); this module turns them into the human-unit strings and millisecond
 // timestamps the rest of the backtester works in.
 
-import { createReadOnlyMarkets, NETWORKS, type NetworkName } from "@somnibot-kit/core";
+import { closeMarkets, createReadOnlyMarkets, NETWORKS, SPOT_MARKET_LIMIT, type NetworkName } from "@somnibot-kit/core";
 import { formatUnits } from "viem";
 import { INTERVAL_MS, type Candle, type CandleInterval } from "./types.js";
 
@@ -26,7 +26,7 @@ export interface FetchCandlesOptions {
 type Markets = ReturnType<typeof createReadOnlyMarkets>;
 type SpotRow = Awaited<ReturnType<Markets["client"]["listSpotMarkets"]>>[number];
 
-/** One read-only SDK per network for the life of the process. */
+/** One read-only SDK per network, kept until closeBacktestMarkets(). */
 const sdkByNetwork = new Map<NetworkName, Markets>();
 
 function sdkFor(network: NetworkName): Markets {
@@ -42,17 +42,34 @@ function symbolOf(row: SpotRow): string {
   return `${row.baseSymbol}:${row.quoteSymbol}`;
 }
 
-async function spotRows(network: NetworkName): Promise<SpotRow[]> {
-  return sdkFor(network).client.listSpotMarkets();
+/**
+ * Release the SDKs the fetch helpers opened. A live calibration opens the
+ * chain socket, which otherwise keeps the process running after the backtest.
+ */
+export async function closeBacktestMarkets(timeoutMs = 3_000): Promise<void> {
+  const open = [...sdkByNetwork.values()];
+  sdkByNetwork.clear();
+  await Promise.all(open.map((m) => closeMarkets(m, timeoutMs)));
 }
 
-async function rowFor(symbol: string, network: NetworkName): Promise<SpotRow> {
-  const rows = await spotRows(network);
-  const row = rows.find((r) => symbolOf(r) === symbol);
-  if (!row) {
-    throw new Error(`Unknown spot market "${symbol}" on ${network}. It lists: ${rows.map(symbolOf).join(", ")}.`);
+async function spotRows(network: NetworkName, signal?: AbortSignal): Promise<SpotRow[]> {
+  signal?.throwIfAborted();
+  const rows = await sdkFor(network).client.listSpotMarkets({ limit: SPOT_MARKET_LIMIT });
+  signal?.throwIfAborted();
+  return rows;
+}
+
+async function rowFor(symbol: string, network: NetworkName, signal?: AbortSignal): Promise<SpotRow> {
+  signal?.throwIfAborted();
+  // The exact pair first, so a market is found however many are listed.
+  const [baseSymbol, quoteSymbol] = symbol.split(":");
+  if (baseSymbol && quoteSymbol) {
+    const exact = await sdkFor(network).client.listSpotMarkets({ baseSymbol, quoteSymbol, limit: 2 });
+    if (exact.length > 1) throw new Error(`Spot market "${symbol}" names ${exact.length} pools on ${network}.`);
+    if (exact.length === 1) return exact[0]!;
   }
-  return row;
+  const rows = await spotRows(network, signal);
+  throw new Error(`Unknown spot market "${symbol}" on ${network}. It lists: ${rows.map(symbolOf).join(", ")}.`);
 }
 
 /** A raw on-chain amount as a human-unit decimal string. */
@@ -71,7 +88,7 @@ export async function fetchCandles(
   opts: FetchCandlesOptions & { endTime?: number } = {},
 ): Promise<Candle[]> {
   const network = opts.network ?? "mainnet";
-  const row = await rowFor(symbol, network);
+  const row = await rowFor(symbol, network, opts.signal);
   const capped = Math.min(Math.max(1, limit), PAGE_LIMIT);
   // The SDK's `to` is inclusive and in seconds; a bucket that opens at
   // `endTime` must not come back.
@@ -80,6 +97,8 @@ export async function fetchCandles(
     limit: capped,
     to,
   });
+  // The SDK read takes no signal; an abort is honoured before and after it.
+  opts.signal?.throwIfAborted();
   const quoteDp = Number(row.quoteDecimals);
   const baseDp = Number(row.baseDecimals);
   return rows
@@ -111,6 +130,7 @@ export async function fetchCandlesRange(
   const collected: Candle[] = [];
   let endTime: number | undefined = untilMs;
   for (let page = 0; page < 200; page++) {
+    opts.signal?.throwIfAborted();
     const batch = await fetchCandles(symbol, interval, PAGE_LIMIT, { ...opts, endTime });
     if (batch.length === 0) break;
     collected.push(...batch);
@@ -138,7 +158,7 @@ export async function fetchMarkets(opts: FetchCandlesOptions = {}): Promise<
     quoteDecimals: number;
   }>
 > {
-  const rows = await spotRows(opts.network ?? "mainnet");
+  const rows = await spotRows(opts.network ?? "mainnet", opts.signal);
   return rows.map((r) => {
     const baseDecimals = Number(r.baseDecimals);
     const quoteDecimals = Number(r.quoteDecimals);
@@ -161,7 +181,7 @@ export async function fetchTickers(
   symbols: string[] | undefined,
   opts: FetchCandlesOptions = {},
 ): Promise<Array<{ symbol: string; lastTradeAt: number | null; volume: string }>> {
-  const rows = await spotRows(opts.network ?? "mainnet");
+  const rows = await spotRows(opts.network ?? "mainnet", opts.signal);
   return rows
     .filter((r) => !symbols || symbols.includes(symbolOf(r)))
     .map((r) => ({

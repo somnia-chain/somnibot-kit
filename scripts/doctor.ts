@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
 
-const { createChainContext, closeMarkets, spotMarkets, Pool, ERC20_ABI, formatUnits } = await import("@somnibot-kit/core").then(async (m) => ({
+const { createChainContext, closeMarkets, spotMarkets, Pool, ERC20_ABI, SDK_WRITE_ENVELOPE_WEI, formatUnits } = await import("@somnibot-kit/core").then(async (m) => ({
   ...m,
   formatUnits: (await import("viem")).formatUnits,
 }));
@@ -29,7 +29,14 @@ async function main(): Promise<void> {
   const native = await ctx.publicClient.getBalance({ address: ctx.account.address });
   console.log(`\nnetwork : ${ctx.net.name} (chain ${ctx.net.chainId})`);
   console.log(`wallet  : ${ctx.account.address}`);
-  console.log(`gas     : ${formatUnits(native, 18)} ${ctx.net.nativeSymbol}\n`);
+  console.log(`gas     : ${formatUnits(native, 18)} ${ctx.net.nativeSymbol}`);
+  if (native < SDK_WRITE_ENVELOPE_WEI) {
+    console.log(
+      `  ! below ${formatUnits(SDK_WRITE_ENVELOPE_WEI, 18)} ${ctx.net.nativeSymbol}: the node will not accept an order ` +
+        "until the wallet covers the 10M gas x 60 gwei ceiling (unused gas is not charged)",
+    );
+  }
+  console.log("");
 
   for (const { symbol } of await spotMarkets(ctx.markets)) {
     try {

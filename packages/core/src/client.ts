@@ -14,7 +14,7 @@
 // viem clients do what the SDK does not: the `…For` writes of split-key
 // trading (operator.ts), ERC-20 and vault reads.
 
-import { SomniaMarkets } from "@somnia-chain/markets-sdk";
+import { DEFAULT_FEES, SomniaMarkets } from "@somnia-chain/markets-sdk";
 import {
   createPublicClient,
   createWalletClient,
@@ -25,6 +25,19 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { getNetwork, toViemChain, type NetworkConfig } from "./config/networks.js";
+
+/**
+ * The gas ceiling the markets SDK signs every write with: it never estimates,
+ * and its own constant is not exported from the package root.
+ */
+export const SDK_WRITE_GAS = 10_000_000n;
+
+/**
+ * The native balance a wallet must hold before the SDK can submit a write:
+ * Somnia's mempool admits a transaction only when gas ceiling × fee ceiling is
+ * funded (0.6 SOMI or STT at the SDK defaults). Unused gas is not charged.
+ */
+export const SDK_WRITE_ENVELOPE_WEI = SDK_WRITE_GAS * DEFAULT_FEES.maxFeePerGas;
 
 export interface ChainContext {
   net: NetworkConfig;

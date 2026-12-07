@@ -37,10 +37,12 @@ import { fileURLToPath } from "node:url";
 import { writeFileSync } from "node:fs";
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
 
-const { NETWORKS, resolveNetworkName, createReadOnlyMarkets, closeMarkets, spotMarkets } = await import("@somnibot-kit/core");
+const { NETWORKS, resolveNetworkName, createReadOnlyMarkets, closeMarkets, spotMarkets, SPOT_MARKET_LIMIT } = await import(
+  "@somnibot-kit/core"
+);
 
 // History is about the live venue, so a blank NETWORK means mainnet here.
-const NETWORK = resolveNetworkName(process.env.NETWORK ?? "mainnet");
+const NETWORK = resolveNetworkName(process.env.NETWORK?.trim() || "mainnet");
 const INDEXER_URL = NETWORKS[NETWORK].indexerUrl;
 const RPC_URL = NETWORKS[NETWORK].rpcUrl;
 
@@ -103,7 +105,12 @@ async function fetchMarkets(): Promise<{ symbol: string; pool: string; marketId:
   // orders key on `pool` instead.
   const markets = createReadOnlyMarkets(NETWORKS[NETWORK]);
   try {
-    const rows = await markets.client.listSpotMarkets();
+    // One symbol: ask for that pair by name. All markets: the whole list, past
+    // the SDK's default page of 50.
+    const [baseSymbol, quoteSymbol] = SYMBOL ? SYMBOL.split(":") : [];
+    const rows = await markets.client.listSpotMarkets(
+      baseSymbol && quoteSymbol ? { baseSymbol, quoteSymbol, limit: 2 } : { limit: SPOT_MARKET_LIMIT },
+    );
     let pools = rows.map((r) => ({
       symbol: `${r.baseSymbol}:${r.quoteSymbol}`,
       pool: r.poolAddress.toLowerCase(),
