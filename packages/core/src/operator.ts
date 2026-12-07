@@ -42,6 +42,11 @@ export async function depositVault(ctx: ChainContext, pool: `0x${string}`, token
   return send(ctx, await ctx.walletClient.writeContract({ address: pool, abi: SPOT_POOL_ABI, functionName: "deposit", args: [token, amountRaw], account: ctx.account, chain: ctx.walletClient.chain }));
 }
 
+/** Set the owner's ERC-20 allowance to `spender` back to 0. */
+export async function revokeAllowance(ctx: ChainContext, token: `0x${string}`, spender: `0x${string}`): Promise<`0x${string}`> {
+  return send(ctx, await ctx.walletClient.writeContract({ address: token, abi: ERC20_ABI, functionName: "approve", args: [spender, 0n], account: ctx.account, chain: ctx.walletClient.chain }));
+}
+
 /** Deposit the native coin (SOMI or STT) into a native-base pool's vault. */
 export async function depositNativeVault(ctx: ChainContext, pool: `0x${string}`, amountWei: bigint): Promise<`0x${string}`> {
   return send(ctx, await ctx.walletClient.writeContract({ address: pool, abi: SPOT_POOL_ABI, functionName: "depositNative", args: [], value: amountWei, account: ctx.account, chain: ctx.walletClient.chain }));

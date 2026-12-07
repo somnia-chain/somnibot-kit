@@ -36,10 +36,12 @@ pool's `depositNative`, paid from the fund key's balance.) `OP_DEPOSIT_USDSO` an
 `OP_DEPOSIT_BASE` are the least each vault side should hold, not amounts to add. Every step reads
 the chain first and does only what is missing, and the script prints the state before and after.
 It funds the vault and checks manual mode and both targets before it grants the operator, so the
-operator cannot trade the vault while it is being funded. If the operator can already trade the
-pool (a bot may be running), the script will not top up or switch manual vault mode unless
-`OP_BOT_STOPPED=yes` confirms no bot is trading it, because fills during those changes would make
-the result meaningless. Amounts finer than the token's decimals are refused rather than rounded. If a run
+operator cannot trade the vault while it is being funded. If anything may already be trading the
+vault (the operator holds a grant, or the owner has resting orders, whoever placed them), the
+script will not top up or switch manual vault mode unless `OP_BOT_STOPPED=yes` confirms no bot is
+trading it, because fills during those changes would make the result meaningless. It reports the
+setup ready only if manual mode, both targets and both grants all still hold after the grant, and
+it resets any ERC-20 allowance left to the pool (manual vault mode draws from the vault). Amounts finer than the token's decimals are refused rather than rounded. If a run
 stops partway, wait until the fund key has no unconfirmed transactions (the script refuses to
 start while it has any, since a deposit still in flight is not in the vault balance yet), then
 run the same command again. Run one setup at a time for an owner and pool: two runs started
