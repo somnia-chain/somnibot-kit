@@ -85,7 +85,7 @@ describe("Pool.fromMarket", () => {
 });
 
 describe("Pool.cancel", () => {
-  type Opts = { net?: NetworkConfig; sdk?: () => Promise<unknown>; stillOpen?: boolean; wsDead?: boolean; httpBlock?: bigint; atBlockFails?: boolean; rpcDown?: boolean; rpcHangs?: boolean };
+  type Opts = { net?: NetworkConfig; sdk?: () => Promise<unknown>; stillOpen?: boolean; wsDead?: boolean; httpBlock?: bigint; atBlockFails?: boolean; rpcDown?: boolean; rpcHangs?: boolean; directReverts?: boolean };
   async function cancelWith(o: Opts = {}) {
     const ctx = fakeCtx({}, o.net ?? atDefaults(NETWORKS.mainnet)) as unknown as Record<string, unknown>;
     const pc = ctx.publicClient as Record<string, unknown>;
@@ -97,7 +97,10 @@ describe("Pool.cancel", () => {
       if (o.rpcDown) throw new Error("429 Too Many Requests");
       return o.stillOpen ? [7n] : [];
     };
-    pc.simulateContract = vi.fn(async (req: Record<string, unknown>) => ({ request: req }));
+    pc.simulateContract = vi.fn(async (req: Record<string, unknown>) => {
+      if (o.directReverts) throw new Error("execution reverted: OrderNotFound");
+      return { request: req };
+    });
     pc.waitForTransactionReceipt = vi.fn(async () => ({ status: "success" }));
     pc.getChainId = async () => 50321;
     pc.getBlock = async () => ({ number: 100n, hash: "0xaa" });
@@ -186,9 +189,15 @@ describe("Pool.cancel", () => {
     expect(writeContract).toHaveBeenCalledOnce();
   });
 
-  it("keeps the SDK's error when the order is gone from RPC_URL", async () => {
-    const { pool, writeContract } = await cancelWith({ sdk: async () => { throw new Error("already filled"); }, stillOpen: false });
-    await expect(pool.cancel(7n)).rejects.toThrow(/already filled/);
+  it("tries the RPC_URL cancel even when a (possibly stale) list does not show the order", async () => {
+    const { pool, writeContract } = await cancelWith({ sdk: async () => { throw new Error("socket closed"); }, stillOpen: false });
+    expect(await pool.cancel(7n)).toBe("0xdef");
+    expect(writeContract).toHaveBeenCalledOnce();
+  });
+
+  it("reports both failures when the order is really gone", async () => {
+    const { pool, writeContract } = await cancelWith({ sdk: async () => { throw new Error("already filled"); }, directReverts: true });
+    await expect(pool.cancel(7n)).rejects.toThrow(/SDK: already filled; RPC_URL: execution reverted: OrderNotFound/);
     expect(writeContract).not.toHaveBeenCalled();
   });
 

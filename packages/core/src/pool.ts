@@ -211,9 +211,9 @@ export class Pool {
    * over HTTP, 2026-12-07), then one read of the order list on RPC_URL at the
    * cancel's block. Everything else goes to a cancel over RPC_URL with viem's
    * own gas and fee estimate: only RPC_URL overridden, the endpoint check
-   * failing, an SDK call that fails while RPC_URL still lists the order (this
-   * includes a wallet below the SDK's 0.6 native envelope, which the node
-   * refuses before inclusion), or an SDK success that RPC_URL does not see. So
+   * failing, any SDK call that fails (this includes a wallet below the SDK's
+   * 0.6 native envelope, which the node refuses before inclusion), or an SDK
+   * success that RPC_URL, at or past the cancel's block, still lists. So
    * a low wallet, a dead socket or a forked socket never strands an order that
    * a healthy HTTP node can cancel.
    *
@@ -236,17 +236,16 @@ export class Pool {
       res = await this.ctx.markets.trader.cancelOrder({ pool: this.address, orderId });
       if (res.receipt.status !== "success") throw new Error(`cancel ${orderId} did not succeed: ${res.hash}`);
     } catch (err) {
-      // Neither path has confirmed a cancel yet. Still listed on RPC_URL, or
-      // the list cannot be read: cancel over RPC_URL (its own simulation says
-      // whether the order is still there). Read and gone: the SDK's error stands.
-      let listed: boolean | undefined;
+      // Neither path has confirmed a cancel yet. Cancel over RPC_URL whatever
+      // its order list says (a stale list can omit a live order); its own
+      // simulation says whether the order is still there. If that fails too,
+      // report both.
       try {
-        listed = (await this.openOrderIds()).includes(orderId);
-      } catch {
-        listed = undefined;
+        return await direct();
+      } catch (directErr) {
+        const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).split("\n")[0];
+        throw new Error(`cancel ${orderId} failed: SDK: ${msg(err)}; RPC_URL: ${msg(directErr)}`, { cause: err });
       }
-      if (listed !== false) return direct();
-      throw err;
     }
     // The SDK cancel succeeded. Cancel again over RPC_URL only if RPC_URL, at
     // or past the cancel's block, still lists the order; a failed RPC_URL read
