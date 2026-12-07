@@ -136,6 +136,7 @@ export const SPOT_POOL_ABI = [
 export const OPERATOR_REGISTRY_ABI = [
   { type: "function", name: "setOperatorApprovalForPool", stateMutability: "nonpayable", inputs: [{ name: "pool", type: "address" }, { name: "operator", type: "address" }, { name: "selectors", type: "bytes4[]" }, { name: "approved", type: "bool" }], outputs: [] },
   { type: "function", name: "setOperatorApprovalGlobal", stateMutability: "nonpayable", inputs: [{ name: "operator", type: "address" }, { name: "selectors", type: "bytes4[]" }, { name: "approved", type: "bool" }], outputs: [] },
+  { type: "function", name: "isApprovedForPool", stateMutability: "view", inputs: [{ name: "pool", type: "address" }, { name: "owner", type: "address" }, { name: "operator", type: "address" }, { name: "selector", type: "bytes4" }], outputs: [{ name: "", type: "bool" }] },
   { type: "function", name: "setOperatorDenialForPool", stateMutability: "nonpayable", inputs: [{ name: "pool", type: "address" }, { name: "operator", type: "address" }, { name: "selectors", type: "bytes4[]" }, { name: "denied", type: "bool" }], outputs: [] },
 ] as const;
 

@@ -19,7 +19,7 @@
 // your bot with PRIVATE_KEY=<operator key> and OWNER_ADDRESS=<fund address>.
 import "dotenv/config";
 import { formatUnits, getAddress, parseAbi, parseUnits } from "viem";
-import { createChainContext, closeMarkets, requireSpotMarket, checkKnownPool, Pool, setManualVaultMode, depositVault, depositNativeVault, grantOperator, isOperatorAuthorized, readWithdrawableBalance, OPERATOR_SELECTOR, SPOT_POOL_ABI } from "@somnibot-kit/core";
+import { createChainContext, closeMarkets, requireSpotMarket, checkKnownPool, Pool, setManualVaultMode, depositVault, depositNativeVault, grantOperator, isOperatorAuthorized, isPoolGrant, readWithdrawableBalance, OPERATOR_SELECTOR, SPOT_POOL_ABI } from "@somnibot-kit/core";
 
 const POOL_REGISTRY_ABI = parseAbi(["function getOperatorPermissionsRegistry() view returns (address)"]);
 
@@ -85,19 +85,26 @@ async function main() {
   const quoteTarget = parseUnits(process.env.OP_DEPOSIT_USDSO ?? "0", p.quoteDecimals);
   const baseTarget = parseUnits(process.env.OP_DEPOSIT_BASE ?? "0", p.baseDecimals);
   const state = async () => {
-    const [manual, quoteVault, baseVault, place, cancel] = await Promise.all([
+    const placeSel = OPERATOR_SELECTOR.placeOrderFor as `0x${string}`;
+    const cancelSel = OPERATOR_SELECTOR.cancelOrderFor as `0x${string}`;
+    const [manual, quoteVault, baseVault, place, cancel, poolPlace, poolCancel] = await Promise.all([
       fund.publicClient.readContract({ address: meta.pool, abi: SPOT_POOL_ABI, functionName: "getManualVaultMode", args: [owner] }),
       readWithdrawableBalance(fund.publicClient, meta.pool, owner, p.params.quoteToken),
       readWithdrawableBalance(fund.publicClient, meta.pool, owner, p.params.baseToken),
-      isOperatorAuthorized(fund.publicClient, meta.pool, owner, operator, OPERATOR_SELECTOR.placeOrderFor as `0x${string}`),
-      isOperatorAuthorized(fund.publicClient, meta.pool, owner, operator, OPERATOR_SELECTOR.cancelOrderFor as `0x${string}`),
+      isOperatorAuthorized(fund.publicClient, meta.pool, owner, operator, placeSel),
+      isOperatorAuthorized(fund.publicClient, meta.pool, owner, operator, cancelSel),
+      // The per-pool grant itself: an effective yes can also come from a
+      // global grant, which the owner may revoke on its own later.
+      isPoolGrant(fund, meta.pool, owner, operator, placeSel),
+      isPoolGrant(fund, meta.pool, owner, operator, cancelSel),
     ]);
-    return { manual, quoteVault, baseVault, place, cancel };
+    return { manual, quoteVault, baseVault, place, cancel, poolPlace, poolCancel };
   };
   const show = (label: string, st: Awaited<ReturnType<typeof state>>) =>
     console.log(
       `${label}: manualVault=${st.manual} vault quote=${formatUnits(st.quoteVault, p.quoteDecimals)} ` +
-        `base=${formatUnits(st.baseVault, p.baseDecimals)} placeOrderFor=${st.place} cancelOrderFor=${st.cancel}`,
+        `base=${formatUnits(st.baseVault, p.baseDecimals)} placeOrderFor=${st.place} cancelOrderFor=${st.cancel} ` +
+        `(pool grant: place=${st.poolPlace} cancel=${st.poolCancel})`,
     );
 
   const before = await state();
@@ -122,7 +129,7 @@ async function main() {
       console.log(`→ deposit ${formatUnits(add, p.baseDecimals)} ${meta.symbol.split(":")[0]}:`, hash);
       done.push("base deposit");
     }
-    if (!before.place || !before.cancel) {
+    if (!before.poolPlace || !before.poolCancel) {
       console.log("→ grantOperator (placeOrderFor + cancelOrderFor):", await grantOperator(fund, meta.pool, operator));
       done.push("operator grant");
     }
@@ -141,8 +148,10 @@ async function main() {
     !after.manual && "manual vault mode",
     after.quoteVault < quoteTarget && `vault quote below ${formatUnits(quoteTarget, p.quoteDecimals)}`,
     after.baseVault < baseTarget && `vault base below ${formatUnits(baseTarget, p.baseDecimals)}`,
-    !after.place && "placeOrderFor grant",
-    !after.cancel && "cancelOrderFor grant",
+    !after.poolPlace && "per-pool placeOrderFor grant",
+    !after.poolCancel && "per-pool cancelOrderFor grant",
+    !after.place && "placeOrderFor authorization (a denial may override the grant)",
+    !after.cancel && "cancelOrderFor authorization (a denial may override the grant)",
   ].filter(Boolean);
   if (missing.length > 0) {
     throw new Error(`setup is not complete on ${meta.pool}: ${missing.join(", ")}. Rerun the same command.`);

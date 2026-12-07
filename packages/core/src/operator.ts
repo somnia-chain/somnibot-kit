@@ -69,6 +69,16 @@ export function revokeOperator(ctx: ChainContext, pool: `0x${string}`, operator:
   return grantOperator(ctx, pool, operator, selectors, false);
 }
 
+/**
+ * Whether the owner granted this operator `selector` on this pool specifically
+ * (not through a global grant, which the owner may later revoke separately).
+ */
+export async function isPoolGrant(ctx: ChainContext, pool: `0x${string}`, owner: `0x${string}`, operator: `0x${string}`, selector: Selector): Promise<boolean> {
+  return ctx.publicClient.readContract({
+    address: ctx.net.operatorRegistry, abi: OPERATOR_REGISTRY_ABI, functionName: "isApprovedForPool", args: [pool, owner, operator, selector],
+  });
+}
+
 /** The exact yes/no the pool enforces inside placeOrderFor / cancelOrderFor. */
 export async function isOperatorAuthorized(client: PublicClient, pool: `0x${string}`, owner: `0x${string}`, operator: `0x${string}`, selector: Selector): Promise<boolean> {
   return client.readContract({ address: pool, abi: SPOT_POOL_ABI, functionName: "isOperatorAuthorized", args: [owner, operator, selector] });
