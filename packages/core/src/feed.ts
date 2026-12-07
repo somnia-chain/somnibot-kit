@@ -118,7 +118,19 @@ export class BookFeed {
         // on (and the strategy trades).
         if (!sub.pool) {
           const meta = await requireSpotMarket(this.ctx.markets, sub.symbol);
-          checkKnownPool(this.ctx.net.name, meta.symbol, meta.pool);
+          // The same approval rule as Pool.fromMarket: a pool the kit does not
+          // know is not watched (and its data not published under the symbol)
+          // unless TRUST_INDEXER_POOLS=yes. Pass a loaded Pool to watch exactly it.
+          if (
+            checkKnownPool(this.ctx.net.name, meta.symbol, meta.pool) === "unlisted" &&
+            process.env.TRUST_INDEXER_POOLS?.trim().toLowerCase() !== "yes"
+          ) {
+            this.onError?.(
+              new Error(`${meta.pool} is not a known pool for ${sub.symbol}; not watching it (pass a Pool, or set EXTRA_SPOT_POOLS)`),
+              sub,
+            );
+            return held;
+          }
           const key = poolKey(sub.channel, meta.pool);
           if (this.running.has(key)) return held; // already watched under its Pool
           this.running.delete(startKey);

@@ -65,7 +65,20 @@ describe("BookFeed subscriptions", () => {
     expect(markets.unwatchMarket).toHaveBeenCalledTimes(2);
   });
 
+  it("does not watch a bare symbol that resolves to a pool the kit does not know", async () => {
+    const { ctx, markets } = fakeCtx();
+    const errors: string[] = [];
+    const feed = new BookFeed(ctx, () => undefined, undefined, (err) => errors.push(err.message));
+    feed.subscribeOrderbook(["NEW:USDso"]);
+    feed.connect();
+    await vi.waitFor(() => expect(errors).toHaveLength(1));
+    expect(errors[0]).toMatch(/not a known pool for NEW:USDso/);
+    expect(markets.watchOrderBook).not.toHaveBeenCalled();
+    feed.close();
+  });
+
   it("watches a pool once when it is given both as a symbol and as a Pool", async () => {
+    process.env.EXTRA_SPOT_POOLS = "NEW:USDso=0x1111111111111111111111111111111111111111";
     const { ctx, markets } = fakeCtx();
     const feed = new BookFeed(ctx, () => undefined);
     const pool = { symbol: "NEW:USDso", address: "0x1111111111111111111111111111111111111111" as const };
@@ -75,5 +88,6 @@ describe("BookFeed subscriptions", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(markets.watchOrderBook).toHaveBeenCalledTimes(1);
     feed.close();
+    delete process.env.EXTRA_SPOT_POOLS;
   });
 });
