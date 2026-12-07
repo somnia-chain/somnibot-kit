@@ -43,8 +43,8 @@ const verifiedEndpoints = new WeakSet<ChainContext>();
 
 /**
  * With RPC_URL and WS_RPC_URL overridden, check once per context that the two
- * name the same chain state: both report the network's chain id and the same
- * block hash a few blocks below the HTTP head. The kit's own reads (open
+ * name the same chain state: both report the network's chain id, and WS has
+ * the HTTP head's hash at the same height. The kit's own reads (open
  * orders, balances) go over RPC_URL while the markets SDK reads and sends over
  * WS_RPC_URL, so two nodes on different forks would let a cancel land where the
  * kit does not look. On the default endpoints this is a no-op.
@@ -60,11 +60,24 @@ export async function verifyEndpoints(ctx: ChainContext): Promise<void> {
         `RPC_URL reports chain ${httpId} and WS_RPC_URL chain ${wsId}; NETWORK=${ctx.net.name} is chain ${ctx.net.chainId}.`,
       );
     }
-    const head = await ctx.publicClient.getBlockNumber();
-    const n = head > 5n ? head - 5n : head;
-    const [a, b] = await Promise.all([ctx.publicClient.getBlock({ blockNumber: n }), ws.getBlock({ blockNumber: n })]);
-    if (a.hash !== b.hash) {
-      throw new Error(`RPC_URL and WS_RPC_URL disagree on block ${n} (${a.hash} vs ${b.hash}); point both at one node.`);
+    // Compare the current state: the HTTP head against the WS block at the same
+    // height. A block both share further back would not show a fork after it.
+    // WS gets a moment to reach that height; if it does not, refuse.
+    const head = await ctx.publicClient.getBlock();
+    let wsHash: string | undefined;
+    for (let attempt = 0; attempt < 5 && wsHash === undefined; attempt++) {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, 400));
+      try {
+        wsHash = (await ws.getBlock({ blockNumber: head.number })).hash ?? undefined;
+      } catch {
+        // not there yet
+      }
+    }
+    if (wsHash === undefined) {
+      throw new Error(`WS_RPC_URL did not reach RPC_URL's head block ${head.number}; point both at one node.`);
+    }
+    if (wsHash !== head.hash) {
+      throw new Error(`RPC_URL and WS_RPC_URL disagree on block ${head.number} (${head.hash} vs ${wsHash}); point both at one node.`);
     }
   }
   verifiedEndpoints.add(ctx);

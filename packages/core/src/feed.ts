@@ -94,15 +94,21 @@ export class BookFeed {
   }
 
   private start(sub: Subscription): void {
-    // Keyed by pool when the subscription names one, so two pools under one
-    // symbol are both watched and a repeat of the same pool is not.
-    const key = `${sub.channel}:${sub.pool?.toLowerCase() ?? sub.symbol}`;
+    // Keyed by pool, so two pools under one symbol are both watched and one
+    // pool is watched once. A bare symbol is keyed by name until run() resolves
+    // it, then re-keyed by pool (and dropped if that pool is already watched).
+    const key = sub.pool ? poolKey(sub.channel, sub.pool) : `${sub.channel}:symbol:${sub.symbol}`;
     if (this.running.has(key)) return;
     this.running.add(key);
-    void this.run(sub).finally(() => this.running.delete(key));
+    // run() reports the key it ends up holding (its pool key once resolved).
+    void this.run(sub, key).then(
+      (held) => this.running.delete(held),
+      () => this.running.delete(key),
+    );
   }
 
-  private async run(sub: Subscription): Promise<void> {
+  private async run(sub: Subscription, startKey: string): Promise<string> {
+    let held = startKey;
     let backoff = 1_000;
     let announced = false;
     while (!this.closed) {
@@ -113,20 +119,25 @@ export class BookFeed {
         if (!sub.pool) {
           const meta = await requireSpotMarket(this.ctx.markets, sub.symbol);
           checkKnownPool(this.ctx.net.name, meta.symbol, meta.pool);
+          const key = poolKey(sub.channel, meta.pool);
+          if (this.running.has(key)) return held; // already watched under its Pool
+          this.running.delete(startKey);
+          this.running.add(key);
+          held = key;
           sub.pool = meta.pool;
         }
         // The SDK resolves a market ref against its loaded registry, so the
         // registry is loaded before the first watch (a no-op once it is).
         await this.ctx.markets.loadMarkets();
         const ref = chainMarketRef(this.ctx.net.chainId, sub.pool);
-        if (this.closed) return;
+        if (this.closed) return held;
         this.watched.add(ref);
         while (!this.closed) {
           const data =
             sub.channel === "orderbook"
               ? toBook(await this.ctx.markets.watchOrderBook(ref, BOOK_DEPTH))
               : await this.ctx.markets.watchTrades(ref);
-          if (this.closed) return;
+          if (this.closed) return held;
           if (!announced) {
             announced = true;
             this.onReconnect?.();
@@ -137,7 +148,7 @@ export class BookFeed {
         }
       } catch (err) {
         // A watch released by close() ends its wait with an AbortError.
-        if (this.closed) return;
+        if (this.closed) return held;
         // The SDK reconnects its own socket; a failure here is a read that
         // gave up. Say why, wait, then resubscribe, and announce the feed again
         // once it is back.
@@ -147,7 +158,12 @@ export class BookFeed {
         backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
       }
     }
+    return held;
   }
+}
+
+function poolKey(channel: Subscription["channel"], pool: string): string {
+  return `${channel}:${pool.toLowerCase()}`;
 }
 
 function toSubscription(channel: Subscription["channel"], m: FeedMarket): Subscription {

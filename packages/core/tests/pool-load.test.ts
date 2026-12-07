@@ -62,7 +62,7 @@ describe("Pool.fromMarket", () => {
   it("refuses a pool that trades other tokens than the listing says", async () => {
     await expect(
       Pool.fromMarket(fakeCtx({ tokens: ["0x1111111111111111111111111111111111111111", USDSO] }), meta),
-    ).rejects.toThrow(/not the listed/);
+    ).rejects.toThrow(/disagrees with the chain .*tokens 0x/);
   });
 
   it("refuses a pool the network's SpotPoolRegistry does not list", async () => {
@@ -71,38 +71,58 @@ describe("Pool.fromMarket", () => {
 
   it("refuses a listing whose token contracts spell another pair", async () => {
     await expect(Pool.fromMarket(fakeCtx({ symbols: { [WETH]: "WBTC" } }), meta)).rejects.toThrow(
-      /its token contracts are WBTC:USDso/,
+      /symbol WETH:USDso vs WBTC:USDso/,
     );
   });
 
   it("refuses indexer decimals that the token contract contradicts", async () => {
-    await expect(Pool.fromMarket(fakeCtx({ decimals: { [WETH]: 8 } }), meta)).rejects.toThrow(
-      /the token contracts say 8\/18/,
-    );
+    await expect(Pool.fromMarket(fakeCtx({ decimals: { [WETH]: 8 } }), meta)).rejects.toThrow(/decimals 18\/18 vs 8\/18/);
+  });
+
+  it("refuses an indexer row whose native-base flag the chain contradicts", async () => {
+    await expect(Pool.fromMarket(fakeCtx({}), { ...meta, baseIsNative: true })).rejects.toThrow(/native base true vs false/);
+  });
+});
+
+describe("Pool.fromAddress", () => {
+  it("builds a registered pool from the chain alone, symbol and units included", async () => {
+    const pool = await Pool.fromAddress(fakeCtx({ decimals: { [WETH]: 18 } }), POOL.toLowerCase());
+    expect(pool.symbol).toBe("WETH:USDso");
+    expect(pool.address).toBe(POOL);
+    expect(pool.baseIsNative).toBe(false);
+  });
+
+  it("refuses an address the SpotPoolRegistry does not list", async () => {
+    await expect(Pool.fromAddress(fakeCtx({ registered: false }), POOL)).rejects.toThrow(/not in the mainnet SpotPoolRegistry/);
   });
 });
 
 describe("verifyEndpoints", () => {
   const custom = { ...NETWORKS.mainnet, rpcUrl: "http://127.0.0.1:8545", wsRpcUrl: "ws://127.0.0.1:8546" };
-  function ctxWith(httpHash: string, wsHash: string, wsChain = 50321) {
-    const client = (id: number, hash: string) => ({
-      getChainId: async () => id,
-      getBlockNumber: async () => 100n,
-      getBlock: async () => ({ hash }),
-    });
-    return {
-      net: custom,
-      publicClient: client(50321, httpHash),
-      markets: { client: { getViemClient: () => client(wsChain, wsHash) } },
-    } as unknown as ChainContext;
+  // HTTP's head is block 100; WS answers for a block number with `wsHash`, or
+  // has not reached it when `wsHash` is undefined.
+  function ctxWith(httpHash: string, wsHash: string | undefined, wsChain = 50321) {
+    const http = { getChainId: async () => 50321, getBlock: async () => ({ number: 100n, hash: httpHash }) };
+    const ws = {
+      getChainId: async () => wsChain,
+      getBlock: async ({ blockNumber }: { blockNumber: bigint }) => {
+        if (wsHash === undefined) throw new Error(`block ${blockNumber} not found`);
+        return { number: blockNumber, hash: wsHash };
+      },
+    };
+    return { net: custom, publicClient: http, markets: { client: { getViemClient: () => ws } } } as unknown as ChainContext;
   }
 
   it("passes when both endpoints serve the same chain state", async () => {
     await expect(verifyEndpoints(ctxWith("0xaa", "0xaa"))).resolves.toBeUndefined();
   });
 
-  it("refuses endpoints that disagree on a block", async () => {
-    await expect(verifyEndpoints(ctxWith("0xaa", "0xbb"))).rejects.toThrow(/disagree on block 95/);
+  it("refuses endpoints whose heads differ at the same height", async () => {
+    await expect(verifyEndpoints(ctxWith("0xaa", "0xbb"))).rejects.toThrow(/disagree on block 100/);
+  });
+
+  it("refuses a WS endpoint that does not reach the HTTP head", async () => {
+    await expect(verifyEndpoints(ctxWith("0xaa", undefined))).rejects.toThrow(/did not reach RPC_URL's head block 100/);
   });
 
   it("refuses an endpoint on another chain", async () => {

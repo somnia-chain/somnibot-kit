@@ -75,7 +75,8 @@ export class Pool {
 
   /**
    * A Pool for a market row already resolved, so a caller that checks the row
-   * (operator setup does) signs against exactly the pool it checked.
+   * (operator setup does) signs against exactly the pool it checked. The row
+   * must agree with the chain on everything the pool is built from.
    */
   static async fromMarket(ctx: ChainContext, meta: MarketMeta): Promise<Pool> {
     // The indexer picked this pool; check it against the pools the kit knows
@@ -86,44 +87,31 @@ export class Pool {
           `check it at ${ctx.net.explorer}/address/${meta.pool} before trading real funds`,
       );
     }
-    await verifyEndpoints(ctx);
-    // The pool must be one the network's SpotPoolRegistry lists: the on-chain
-    // check that it is a real spot pool, independent of the indexer.
-    const registered = await ctx.publicClient.readContract({
-      address: ctx.net.spotPoolRegistry,
-      abi: SPOT_POOL_REGISTRY_ABI,
-      functionName: "isRegistered",
-      args: [meta.pool],
-    });
-    if (!registered) {
-      throw new Error(`${meta.pool} (${meta.symbol}) is not in the ${ctx.net.name} SpotPoolRegistry ${ctx.net.spotPoolRegistry}.`);
+    const chain = await readVerifiedPool(ctx, meta.pool);
+    const mismatch: string[] = [];
+    if (chain.symbol !== meta.symbol) mismatch.push(`symbol ${meta.symbol} vs ${chain.symbol}`);
+    if (getAddress(chain.params.baseToken) !== meta.baseToken || getAddress(chain.params.quoteToken) !== meta.quoteToken) {
+      mismatch.push(`tokens ${meta.baseToken}/${meta.quoteToken} vs ${chain.params.baseToken}/${chain.params.quoteToken}`);
     }
-    // The pool's own tokens must be the listed ones, their symbols must spell
-    // the market's symbol, and the units every price and quantity is encoded
-    // in come from the token contracts, not the indexer: a mismatch stops
-    // here, before anything is signed.
-    const params = await readPoolParams(ctx.publicClient, meta.pool);
-    if (getAddress(params.baseToken) !== meta.baseToken || getAddress(params.quoteToken) !== meta.quoteToken) {
-      throw new Error(
-        `${meta.pool} trades ${params.baseToken}/${params.quoteToken}, not the listed ${meta.baseToken}/${meta.quoteToken}.`,
-      );
+    if (chain.baseDecimals !== meta.baseDecimals || chain.quoteDecimals !== meta.quoteDecimals) {
+      mismatch.push(`decimals ${meta.baseDecimals}/${meta.quoteDecimals} vs ${chain.baseDecimals}/${chain.quoteDecimals}`);
     }
-    const [baseSym, quoteSym, baseDecimals, quoteDecimals] = await Promise.all([
-      tokenSymbol(ctx, params.baseToken),
-      tokenSymbol(ctx, params.quoteToken),
-      tokenDecimals(ctx, params.baseToken),
-      tokenDecimals(ctx, params.quoteToken),
-    ]);
-    if (`${baseSym}:${quoteSym}` !== meta.symbol) {
-      throw new Error(`${meta.pool} is listed as ${meta.symbol}, but its token contracts are ${baseSym}:${quoteSym}.`);
+    if (chain.baseIsNative !== meta.baseIsNative) mismatch.push(`native base ${meta.baseIsNative} vs ${chain.baseIsNative}`);
+    if (mismatch.length > 0) {
+      throw new Error(`${meta.pool}: the indexer row disagrees with the chain (indexer vs chain): ${mismatch.join("; ")}.`);
     }
-    if (baseDecimals !== meta.baseDecimals || quoteDecimals !== meta.quoteDecimals) {
-      throw new Error(
-        `${meta.symbol}: the indexer lists decimals ${meta.baseDecimals}/${meta.quoteDecimals}, ` +
-          `the token contracts say ${baseDecimals}/${quoteDecimals}.`,
-      );
-    }
-    return new Pool(ctx, meta.symbol, meta.pool, meta.baseIsNative, params, baseDecimals, quoteDecimals);
+    return new Pool(ctx, chain.symbol, meta.pool, chain.baseIsNative, chain.params, chain.baseDecimals, chain.quoteDecimals);
+  }
+
+  /**
+   * A Pool from its address alone, built from the chain without the indexer:
+   * for cleanup and other work on a pool you already know. The pool must still
+   * be in the network's SpotPoolRegistry.
+   */
+  static async fromAddress(ctx: ChainContext, address: string): Promise<Pool> {
+    const pool = getAddress(address);
+    const chain = await readVerifiedPool(ctx, pool);
+    return new Pool(ctx, chain.symbol, pool, chain.baseIsNative, chain.params, chain.baseDecimals, chain.quoteDecimals);
   }
 
   private get exec(): ExecCtx {
@@ -260,4 +248,36 @@ async function tokenSymbol(ctx: ChainContext, token: `0x${string}`): Promise<str
 async function tokenDecimals(ctx: ChainContext, token: `0x${string}`): Promise<number> {
   if (getAddress(token) === NATIVE_SENTINEL) return 18;
   return Number(await ctx.publicClient.readContract({ address: token, abi: ERC20_ABI, functionName: "decimals" }));
+}
+
+/**
+ * Everything a Pool is built from, read from the chain: the pool must be in the
+ * network's SpotPoolRegistry; tokens, symbols, decimals and whether the base is
+ * the native coin come from the pool and the token contracts.
+ */
+async function readVerifiedPool(ctx: ChainContext, pool: `0x${string}`) {
+  await verifyEndpoints(ctx);
+  const registered = await ctx.publicClient.readContract({
+    address: ctx.net.spotPoolRegistry,
+    abi: SPOT_POOL_REGISTRY_ABI,
+    functionName: "isRegistered",
+    args: [pool],
+  });
+  if (!registered) {
+    throw new Error(`${pool} is not in the ${ctx.net.name} SpotPoolRegistry ${ctx.net.spotPoolRegistry}.`);
+  }
+  const params = await readPoolParams(ctx.publicClient, pool);
+  const [baseSym, quoteSym, baseDecimals, quoteDecimals] = await Promise.all([
+    tokenSymbol(ctx, params.baseToken),
+    tokenSymbol(ctx, params.quoteToken),
+    tokenDecimals(ctx, params.baseToken),
+    tokenDecimals(ctx, params.quoteToken),
+  ]);
+  return {
+    params,
+    symbol: `${baseSym}:${quoteSym}`,
+    baseDecimals,
+    quoteDecimals,
+    baseIsNative: getAddress(params.baseToken) === NATIVE_SENTINEL,
+  };
 }

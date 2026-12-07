@@ -62,7 +62,7 @@ async function main() {
   if (quoteAmt > 0) console.log(`→ deposit ${quoteAmt} USDso:`, await depositVault(fund, meta.pool, p.params.quoteToken, parseUnits(String(quoteAmt), p.quoteDecimals)));
 
   const baseAmt = Number(process.env.OP_DEPOSIT_BASE ?? "0");
-  if (baseAmt > 0 && !meta.baseIsNative) console.log(`→ deposit ${baseAmt} base:`, await depositVault(fund, meta.pool, p.params.baseToken, parseUnits(String(baseAmt), p.baseDecimals)));
+  if (baseAmt > 0 && !p.baseIsNative) console.log(`→ deposit ${baseAmt} base:`, await depositVault(fund, meta.pool, p.params.baseToken, parseUnits(String(baseAmt), p.baseDecimals)));
   else if (baseAmt > 0) console.log("  (skip base deposit: native base, use depositNative separately)");
 
   console.log("→ grantOperator (placeOrderFor + cancelOrderFor):", await grantOperator(fund, meta.pool, operator));

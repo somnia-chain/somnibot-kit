@@ -14,6 +14,24 @@ import { BookFeed } from "../src/feed.js";
 function fakeCtx() {
   const watched: string[] = [];
   const markets = {
+    // The exact-pair lookup requireSpotMarket makes for a bare symbol.
+    client: {
+      listSpotMarkets: vi.fn(async () => [
+        {
+          id: "0x1111111111111111111111111111111111111111",
+          marketType: "SPOT",
+          baseSymbol: "NEW",
+          quoteSymbol: "USDso",
+          poolAddress: "0x1111111111111111111111111111111111111111",
+          stopRegistry: null,
+          baseToken: "0x3333333333333333333333333333333333333333",
+          quoteToken: "0x4444444444444444444444444444444444444444",
+          baseDecimals: 18,
+          quoteDecimals: 18,
+          baseIsNative: false,
+        },
+      ]),
+    },
     loadMarkets: vi.fn(async () => undefined),
     // Never resolves: the feed stays on its first watch until closed.
     watchOrderBook: vi.fn((ref: { id: string }) => {
@@ -37,5 +55,17 @@ describe("BookFeed subscriptions", () => {
     expect(watched.sort()).toEqual([a.address, b.address]);
     feed.close();
     expect(markets.unwatchMarket).toHaveBeenCalledTimes(2);
+  });
+
+  it("watches a pool once when it is given both as a symbol and as a Pool", async () => {
+    const { ctx, markets } = fakeCtx();
+    const feed = new BookFeed(ctx, () => undefined);
+    const pool = { symbol: "NEW:USDso", address: "0x1111111111111111111111111111111111111111" as const };
+    feed.subscribeOrderbook(["NEW:USDso", pool]);
+    feed.connect();
+    await vi.waitFor(() => expect(markets.client.listSpotMarkets).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(markets.watchOrderBook).toHaveBeenCalledTimes(1);
+    feed.close();
   });
 });

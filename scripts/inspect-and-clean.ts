@@ -8,6 +8,9 @@
 
 // Debug helper: list + cancel any open orders on a market (cleanup), and decode
 // the revert reason for a given tx hash.  NETWORK + SYMBOL + TXHASH via env.
+// POOL=0x<pool> cleans that pool without asking the indexer for the market:
+// the pool is read from the chain (it must be in the network's
+// SpotPoolRegistry), so cleanup still works if market discovery does not.
 import { config as dotenv } from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,8 +21,9 @@ const { createChainContext, closeMarkets, defaultSpotSymbol, Pool } = core;
 
 async function main() {
   const ctx = createChainContext();
-  const symbol = process.env.SYMBOL ?? defaultSpotSymbol();
-  const pool = await Pool.load(ctx, symbol);
+  const poolAddress = process.env.POOL?.trim();
+  const pool = poolAddress ? await Pool.fromAddress(ctx, poolAddress) : await Pool.load(ctx, process.env.SYMBOL ?? defaultSpotSymbol());
+  const symbol = pool.symbol;
 
   const ids = await pool.openOrderIds();
   console.log(`open orders on ${symbol}: ${ids.length ? ids.map(String).join(", ") : "none"}`);
