@@ -47,9 +47,8 @@ async function main() {
     );
   }
   const p = await Pool.fromMarket(fund, meta);
-  if (getAddress(p.params.baseToken) !== meta.baseToken || getAddress(p.params.quoteToken) !== meta.quoteToken) {
-    throw new Error(`${meta.pool} trades ${p.params.baseToken}/${p.params.quoteToken}, not the listed ${meta.baseToken}/${meta.quoteToken}; nothing was signed.`);
-  }
+  // Pool.fromMarket has already checked the pool's tokens and their decimals
+  // against the token contracts, and that RPC_URL and WS_RPC_URL agree.
   const registry = await fund.publicClient.readContract({ address: meta.pool, abi: POOL_REGISTRY_ABI, functionName: "getOperatorPermissionsRegistry" });
   if (getAddress(registry) !== getAddress(fund.net.operatorRegistry)) {
     throw new Error(`${meta.pool} uses operator registry ${registry}, not ${fund.net.operatorRegistry}; nothing was signed.`);

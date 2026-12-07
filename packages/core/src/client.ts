@@ -39,6 +39,37 @@ export const SDK_WRITE_GAS = 10_000_000n;
  */
 export const SDK_WRITE_ENVELOPE_WEI = SDK_WRITE_GAS * DEFAULT_FEES.maxFeePerGas;
 
+const verifiedEndpoints = new WeakSet<ChainContext>();
+
+/**
+ * With RPC_URL and WS_RPC_URL overridden, check once per context that the two
+ * name the same chain state: both report the network's chain id and the same
+ * block hash a few blocks below the HTTP head. The kit's own reads (open
+ * orders, balances) go over RPC_URL while the markets SDK reads and sends over
+ * WS_RPC_URL, so two nodes on different forks would let a cancel land where the
+ * kit does not look. On the default endpoints this is a no-op.
+ */
+export async function verifyEndpoints(ctx: ChainContext): Promise<void> {
+  if (verifiedEndpoints.has(ctx)) return;
+  const d = ctx.net.sdkChain.rpcUrls.default;
+  if (ctx.net.rpcUrl !== d.http[0] || ctx.net.wsRpcUrl !== d.webSocket?.[0]) {
+    const ws = ctx.markets.client.getViemClient();
+    const [httpId, wsId] = await Promise.all([ctx.publicClient.getChainId(), ws.getChainId()]);
+    if (httpId !== ctx.net.chainId || wsId !== ctx.net.chainId) {
+      throw new Error(
+        `RPC_URL reports chain ${httpId} and WS_RPC_URL chain ${wsId}; NETWORK=${ctx.net.name} is chain ${ctx.net.chainId}.`,
+      );
+    }
+    const head = await ctx.publicClient.getBlockNumber();
+    const n = head > 5n ? head - 5n : head;
+    const [a, b] = await Promise.all([ctx.publicClient.getBlock({ blockNumber: n }), ws.getBlock({ blockNumber: n })]);
+    if (a.hash !== b.hash) {
+      throw new Error(`RPC_URL and WS_RPC_URL disagree on block ${n} (${a.hash} vs ${b.hash}); point both at one node.`);
+    }
+  }
+  verifiedEndpoints.add(ctx);
+}
+
 export interface ChainContext {
   net: NetworkConfig;
   account: Account;

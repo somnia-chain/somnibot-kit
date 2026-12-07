@@ -94,7 +94,9 @@ export class BookFeed {
   }
 
   private start(sub: Subscription): void {
-    const key = `${sub.channel}:${sub.symbol}`;
+    // Keyed by pool when the subscription names one, so two pools under one
+    // symbol are both watched and a repeat of the same pool is not.
+    const key = `${sub.channel}:${sub.pool?.toLowerCase() ?? sub.symbol}`;
     if (this.running.has(key)) return;
     this.running.add(key);
     void this.run(sub).finally(() => this.running.delete(key));

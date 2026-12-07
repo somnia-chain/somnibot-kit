@@ -15,7 +15,8 @@
 // orders. Split-key orders (OWNER_ADDRESS set) go through the kit's own
 // `…For` path in execute.ts, which the SDK does not offer for spot.
 
-import type { ChainContext } from "./client.js";
+import { getAddress } from "viem";
+import { verifyEndpoints, type ChainContext } from "./client.js";
 import { NATIVE_SENTINEL, type MarketMeta } from "./config/tokens.js";
 import { checkKnownPool } from "./config/pools.js";
 import {
@@ -84,8 +85,27 @@ export class Pool {
           `check it at ${ctx.net.explorer}/address/${meta.pool} before trading real funds`,
       );
     }
+    await verifyEndpoints(ctx);
+    // The pool's own tokens must be the listed ones, and the units every price
+    // and quantity is encoded in come from the token contracts, not the
+    // indexer: a mismatch stops here, before anything is signed.
     const params = await readPoolParams(ctx.publicClient, meta.pool);
-    return new Pool(ctx, meta.symbol, meta.pool, meta.baseIsNative, params, meta.baseDecimals, meta.quoteDecimals);
+    if (getAddress(params.baseToken) !== meta.baseToken || getAddress(params.quoteToken) !== meta.quoteToken) {
+      throw new Error(
+        `${meta.pool} trades ${params.baseToken}/${params.quoteToken}, not the listed ${meta.baseToken}/${meta.quoteToken}.`,
+      );
+    }
+    const [baseDecimals, quoteDecimals] = await Promise.all([
+      tokenDecimals(ctx, params.baseToken),
+      tokenDecimals(ctx, params.quoteToken),
+    ]);
+    if (baseDecimals !== meta.baseDecimals || quoteDecimals !== meta.quoteDecimals) {
+      throw new Error(
+        `${meta.symbol}: the indexer lists decimals ${meta.baseDecimals}/${meta.quoteDecimals}, ` +
+          `the token contracts say ${baseDecimals}/${quoteDecimals}.`,
+      );
+    }
+    return new Pool(ctx, meta.symbol, meta.pool, meta.baseIsNative, params, baseDecimals, quoteDecimals);
   }
 
   private get exec(): ExecCtx {
@@ -210,4 +230,10 @@ export class Pool {
     });
     return fromRaw(raw, this.baseDecimals);
   }
+}
+
+/** A token's decimals from its contract; the native coin (the sentinel) has 18. */
+async function tokenDecimals(ctx: ChainContext, token: `0x${string}`): Promise<number> {
+  if (getAddress(token) === NATIVE_SENTINEL) return 18;
+  return Number(await ctx.publicClient.readContract({ address: token, abi: ERC20_ABI, functionName: "decimals" }));
 }

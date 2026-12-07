@@ -136,8 +136,8 @@ swap endpoints on that network.
 **Symptom:** everything mispriced by a factor of 10^12.
 **Cause:** assuming USDso is a 6-decimal USDC-style stablecoin. It's **18**.
 **Fix:** never hard-code decimals; read them from the markets SDK's market list
-(`baseDecimals`, `quoteDecimals`) or the token's `decimals()`. Core: `Pool.load` takes them from
-the market list.
+(`baseDecimals`, `quoteDecimals`) or the token's `decimals()`. Core: `Pool.load` reads them from
+the token contracts and refuses a market whose listed decimals disagree.
 
 ### 16. Indexer data can lag the chain
 
