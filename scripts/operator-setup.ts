@@ -12,11 +12,15 @@
 //   OP_SYMBOL=USDC.e:USDso  OP_DEPOSIT_USDSO=50  [OP_DEPOSIT_BASE=0] \
 //   npx tsx scripts/operator-setup.ts
 //
-// It puts the pool in manual vault mode, tops the pool's vault up to the
-// working capital you ask for, and grants the operator the place + cancel
-// selectors. Each step checks the chain first, so a rerun only finishes
-// what an earlier run left undone. After this, run
-// your bot with PRIVATE_KEY=<operator key> and OWNER_ADDRESS=<fund address>.
+// It puts the pool in manual vault mode, tops the pool's vault up to at least
+// the working capital you ask for, checks both, and only then grants the
+// operator the place + cancel selectors, so the operator cannot trade the
+// vault while it is being funded. Each step checks the chain first, so a rerun
+// only finishes what an earlier run left undone. If the operator can already
+// trade the pool (a bot may be running), the script will not top up or switch
+// vault mode unless OP_BOT_STOPPED=yes confirms no bot is trading it: fills
+// during those changes would make the result meaningless. After this, run your bot with
+// PRIVATE_KEY=<operator key> and OWNER_ADDRESS=<fund address>.
 import "dotenv/config";
 import { formatUnits, getAddress, parseAbi, parseUnits } from "viem";
 import { createChainContext, closeMarkets, requireSpotMarket, checkKnownPool, Pool, setManualVaultMode, depositVault, depositNativeVault, grantOperator, isOperatorAuthorized, isPoolGrant, readWithdrawableBalance, OPERATOR_SELECTOR, SPOT_POOL_ABI } from "@somnibot-kit/core";
@@ -24,12 +28,30 @@ import { createChainContext, closeMarkets, requireSpotMarket, checkKnownPool, Po
 const POOL_REGISTRY_ABI = parseAbi(["function getOperatorPermissionsRegistry() view returns (address)"]);
 
 async function main() {
-  const operator = process.env.OPERATOR_ADDRESS as `0x${string}` | undefined;
-  if (!operator) throw new Error("Set OPERATOR_ADDRESS to the hot bot key's address.");
+  // Every input is checked before anything is read or signed.
+  const rawOperator = process.env.OPERATOR_ADDRESS?.trim();
+  if (!rawOperator) throw new Error("Set OPERATOR_ADDRESS to the hot bot key's address.");
+  let operator: `0x${string}`;
+  try {
+    operator = getAddress(rawOperator);
+  } catch {
+    throw new Error(`OPERATOR_ADDRESS=${rawOperator} is not an address; nothing was signed.`);
+  }
+  const targetOf = (name: string): string => {
+    const raw = (process.env[name] ?? "0").trim() || "0";
+    if (!/^\d+(\.\d+)?$/.test(raw)) throw new Error(`${name}=${raw} is not a non-negative amount; nothing was signed.`);
+    return raw;
+  };
+  const quoteRaw = targetOf("OP_DEPOSIT_USDSO");
+  const baseRaw = targetOf("OP_DEPOSIT_BASE");
+  const botStopped = process.env.OP_BOT_STOPPED?.trim().toLowerCase() === "yes";
 
   const fund = createChainContext(process.env.PRIVATE_KEY); // fund/owner key
   const symbol = process.env.OP_SYMBOL ?? "USDC.e:USDso";
   const owner = fund.account.address;
+  if (getAddress(owner) === operator) {
+    throw new Error("OPERATOR_ADDRESS is the fund key itself; use a separate hot key for the bot. Nothing was signed.");
+  }
 
   // Resolve the market ONCE and sign every step against that one pool. The
   // pool's identity comes from outside the indexer: the kit's known pools
@@ -67,11 +89,11 @@ async function main() {
   console.log(`pool=${meta.pool}  ${fund.net.explorer}/address/${meta.pool}`);
 
   // Each step reads the chain first and does only what is still missing.
-  // OP_DEPOSIT_USDSO / OP_DEPOSIT_BASE are the vault balances to reach, not
-  // amounts to add: a rerun tops up only the difference. A deposit that was
-  // sent but has not settled is not in the vault balance yet, so the script
-  // refuses to start while the fund key has unconfirmed transactions; wait for
-  // them to settle, then rerun.
+  // OP_DEPOSIT_USDSO / OP_DEPOSIT_BASE are the least each vault side should
+  // hold, not amounts to add: a rerun tops up only the difference. A deposit
+  // that was sent but has not settled is not in the vault balance yet, so the
+  // script refuses to start while the fund key has unconfirmed transactions;
+  // wait for them to settle, then rerun.
   const [latestNonce, pendingNonce] = await Promise.all([
     fund.publicClient.getTransactionCount({ address: owner, blockTag: "latest" }),
     fund.publicClient.getTransactionCount({ address: owner, blockTag: "pending" }),
@@ -82,8 +104,15 @@ async function main() {
       `${owner} has ${pendingNonce - latestNonce} unconfirmed transaction(s); wait for them to settle, then rerun. Nothing was signed.`,
     );
   }
-  const quoteTarget = parseUnits(process.env.OP_DEPOSIT_USDSO ?? "0", p.quoteDecimals);
-  const baseTarget = parseUnits(process.env.OP_DEPOSIT_BASE ?? "0", p.baseDecimals);
+  // An amount finer than the token's decimals would be rounded; refuse it.
+  const unitsOf = (name: string, raw: string, decimals: number): bigint => {
+    if ((raw.split(".")[1] ?? "").length > decimals) {
+      throw new Error(`${name}=${raw} has more than the token's ${decimals} decimals; nothing was signed.`);
+    }
+    return parseUnits(raw, decimals);
+  };
+  const quoteTarget = unitsOf("OP_DEPOSIT_USDSO", quoteRaw, p.quoteDecimals);
+  const baseTarget = unitsOf("OP_DEPOSIT_BASE", baseRaw, p.baseDecimals);
   const state = async () => {
     const placeSel = OPERATOR_SELECTOR.placeOrderFor as `0x${string}`;
     const cancelSel = OPERATOR_SELECTOR.cancelOrderFor as `0x${string}`;
@@ -109,19 +138,42 @@ async function main() {
 
   const before = await state();
   show("before", before);
+
+  // While the operator can already trade this pool, changing the vault (a
+  // top-up, or switching manual vault mode, which moves where fills settle)
+  // races a running bot. Refuse it unless the owner confirms no bot is trading.
+  const vaultChange = !before.manual || before.quoteVault < quoteTarget || before.baseVault < baseTarget;
+  const operatorLive = before.place || before.cancel;
+  if (vaultChange && operatorLive && !botStopped) {
+    await closeMarkets(fund.markets);
+    throw new Error(
+      "the operator can already trade this pool, so changing its vault could race a running bot. Stop the bot, " +
+        "then rerun with OP_BOT_STOPPED=yes. Nothing was signed.",
+    );
+  }
+
   const done: string[] = [];
+  const fail = async (e: unknown): Promise<never> => {
+    console.error(`stopped after: ${done.join(", ") || "nothing"}. Rerun the same command; it checks the chain and does only what is missing.`);
+    await closeMarkets(fund.markets);
+    throw e;
+  };
+
+  // 1. Vault mode and funding, each side read again right before its deposit.
   try {
     if (!before.manual) {
       console.log("→ setManualVaultMode(true):", await setManualVaultMode(fund, meta.pool, true));
       done.push("manual vault mode");
     }
-    if (before.quoteVault < quoteTarget) {
-      const add = quoteTarget - before.quoteVault;
+    const quoteNow = await readWithdrawableBalance(fund.publicClient, meta.pool, owner, p.params.quoteToken);
+    if (quoteNow < quoteTarget) {
+      const add = quoteTarget - quoteNow;
       console.log(`→ deposit ${formatUnits(add, p.quoteDecimals)} USDso:`, await depositVault(fund, meta.pool, p.params.quoteToken, add));
       done.push("quote deposit");
     }
-    if (before.baseVault < baseTarget) {
-      const add = baseTarget - before.baseVault;
+    const baseNow = await readWithdrawableBalance(fund.publicClient, meta.pool, owner, p.params.baseToken);
+    if (baseNow < baseTarget) {
+      const add = baseTarget - baseNow;
       // A native base (SOMI, STT) goes in as value through depositNative.
       const hash = p.baseIsNative
         ? await depositNativeVault(fund, meta.pool, add)
@@ -129,25 +181,39 @@ async function main() {
       console.log(`→ deposit ${formatUnits(add, p.baseDecimals)} ${meta.symbol.split(":")[0]}:`, hash);
       done.push("base deposit");
     }
-    if (!before.poolPlace || !before.poolCancel) {
+  } catch (e) {
+    await fail(e);
+  }
+
+  // 2. Check mode and funding before the operator can trade: a grant comes
+  // only after the vault is ready.
+  const funded = await state();
+  const unfunded = [
+    !funded.manual && "manual vault mode",
+    funded.quoteVault < quoteTarget && `vault quote below ${formatUnits(quoteTarget, p.quoteDecimals)}`,
+    funded.baseVault < baseTarget && `vault base below ${formatUnits(baseTarget, p.baseDecimals)}`,
+  ].filter(Boolean);
+  if (unfunded.length > 0) {
+    await fail(new Error(`the vault is not ready on ${meta.pool}: ${unfunded.join(", ")}; no grant was made. Rerun the same command.`));
+  }
+
+  // 3. The per-pool grant.
+  try {
+    if (!funded.poolPlace || !funded.poolCancel) {
       console.log("→ grantOperator (placeOrderFor + cancelOrderFor):", await grantOperator(fund, meta.pool, operator));
       done.push("operator grant");
     }
   } catch (e) {
-    console.error(`stopped after: ${done.join(", ") || "nothing"}. Rerun the same command; it checks the chain and does only what is missing.`);
-    await closeMarkets(fund.markets);
-    throw e;
+    await fail(e);
   }
 
   const after = await state();
   show("after ", after);
   await closeMarkets(fund.markets);
-  // Ready only when every part is in place: manual vault mode, both vault
-  // targets and both grants.
+  // Ready when the grants are in place too. The vault was checked before the
+  // grant; a bot that starts trading the moment it lands may already have
+  // moved it, which is trading, not a setup gap.
   const missing = [
-    !after.manual && "manual vault mode",
-    after.quoteVault < quoteTarget && `vault quote below ${formatUnits(quoteTarget, p.quoteDecimals)}`,
-    after.baseVault < baseTarget && `vault base below ${formatUnits(baseTarget, p.baseDecimals)}`,
     !after.poolPlace && "per-pool placeOrderFor grant",
     !after.poolCancel && "per-pool cancelOrderFor grant",
     !after.place && "placeOrderFor authorization (a denial may override the grant)",
