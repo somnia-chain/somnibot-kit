@@ -17,7 +17,7 @@
 // your bot with PRIVATE_KEY=<operator key> and OWNER_ADDRESS=<fund address>.
 import "dotenv/config";
 import { getAddress, parseAbi, parseUnits } from "viem";
-import { createChainContext, closeMarkets, requireSpotMarket, Pool, setManualVaultMode, depositVault, grantOperator, isOperatorAuthorized, OPERATOR_SELECTOR } from "@somnibot-kit/core";
+import { createChainContext, closeMarkets, requireSpotMarket, checkKnownPool, Pool, setManualVaultMode, depositVault, grantOperator, isOperatorAuthorized, OPERATOR_SELECTOR } from "@somnibot-kit/core";
 
 const POOL_REGISTRY_ABI = parseAbi(["function getOperatorPermissionsRegistry() view returns (address)"]);
 
@@ -29,16 +29,24 @@ async function main() {
   const symbol = process.env.OP_SYMBOL ?? "USDC.e:USDso";
   const owner = fund.account.address;
 
-  // Resolve the market ONCE and sign every step against that one pool. Before
-  // the fund key signs anything, check the indexer's row against the chain:
-  // the pool's own tokens must be the row's, and the pool must answer to the
-  // network's operator registry. OP_POOL pins the expected address.
+  // Resolve the market ONCE and sign every step against that one pool. The
+  // pool's identity comes from outside the indexer: either the kit's known
+  // pools (config/pools.ts) or an OP_POOL you set after checking the address
+  // yourself. A pool that is neither is refused before the fund key signs.
+  // The chain checks below then confirm the pool's tokens and registry.
   const meta = await requireSpotMarket(fund.markets, symbol);
-  const p = await Pool.fromMarket(fund, meta);
   const pinned = process.env.OP_POOL?.trim();
   if (pinned && getAddress(pinned) !== meta.pool) {
     throw new Error(`OP_POOL=${pinned} but ${symbol} resolves to ${meta.pool} on ${fund.net.name}; nothing was signed.`);
   }
+  if (checkKnownPool(fund.net.name, meta.symbol, meta.pool) === "unlisted" && !pinned) {
+    await closeMarkets(fund.markets);
+    throw new Error(
+      `${meta.symbol} -> ${meta.pool} is not one of this kit's known pools on ${fund.net.name}. Check it at ` +
+        `${fund.net.explorer}/address/${meta.pool}, then rerun with OP_POOL=${meta.pool}; nothing was signed.`,
+    );
+  }
+  const p = await Pool.fromMarket(fund, meta);
   if (getAddress(p.params.baseToken) !== meta.baseToken || getAddress(p.params.quoteToken) !== meta.quoteToken) {
     throw new Error(`${meta.pool} trades ${p.params.baseToken}/${p.params.quoteToken}, not the listed ${meta.baseToken}/${meta.quoteToken}; nothing was signed.`);
   }
@@ -48,7 +56,6 @@ async function main() {
   }
   console.log(`owner(fund)=${owner} operator=${operator} market=${meta.symbol} (${fund.net.name})`);
   console.log(`pool=${meta.pool}  ${fund.net.explorer}/address/${meta.pool}`);
-  if (!pinned) console.log(`(set OP_POOL=${meta.pool} to pin this pool on later runs)`);
 
   console.log("→ setManualVaultMode(true):", await setManualVaultMode(fund, meta.pool, true));
 

@@ -12,7 +12,7 @@
 // buckets); this module turns them into the human-unit strings and millisecond
 // timestamps the rest of the backtester works in.
 
-import { closeMarkets, createReadOnlyMarkets, NETWORKS, SPOT_MARKET_LIMIT, type NetworkName } from "@somnibot-kit/core";
+import { closeMarkets, createReadOnlyMarkets, listAllSpotRows, NETWORKS, type NetworkName } from "@somnibot-kit/core";
 import { formatUnits } from "viem";
 import { INTERVAL_MS, type Candle, type CandleInterval } from "./types.js";
 
@@ -52,11 +52,9 @@ export async function closeBacktestMarkets(timeoutMs = 3_000): Promise<void> {
   await Promise.all(open.map((m) => closeMarkets(m, timeoutMs)));
 }
 
+/** Every spot market row on the network, all pages. */
 async function spotRows(network: NetworkName, signal?: AbortSignal): Promise<SpotRow[]> {
-  signal?.throwIfAborted();
-  const rows = await sdkFor(network).client.listSpotMarkets({ limit: SPOT_MARKET_LIMIT });
-  signal?.throwIfAborted();
-  return rows;
+  return listAllSpotRows(sdkFor(network), signal);
 }
 
 async function rowFor(symbol: string, network: NetworkName, signal?: AbortSignal): Promise<SpotRow> {
@@ -65,6 +63,7 @@ async function rowFor(symbol: string, network: NetworkName, signal?: AbortSignal
   const [baseSymbol, quoteSymbol] = symbol.split(":");
   if (baseSymbol && quoteSymbol) {
     const exact = await sdkFor(network).client.listSpotMarkets({ baseSymbol, quoteSymbol, limit: 2 });
+    signal?.throwIfAborted();
     if (exact.length > 1) throw new Error(`Spot market "${symbol}" names ${exact.length} pools on ${network}.`);
     if (exact.length === 1) return exact[0]!;
   }

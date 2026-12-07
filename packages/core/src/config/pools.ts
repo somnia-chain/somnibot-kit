@@ -1,0 +1,69 @@
+/**
+ * @license
+ * Copyright DreamDEX S.A.
+ *
+ * Use of this source code is governed by an MIT-style license that can be
+ * found in the LICENSE file at https://github.com/somnia-chain/somnibot-kit/blob/main/LICENSE
+ */
+
+// The spot pools this kit knows, as a check on the indexer. Market discovery
+// reads the indexer, and nothing on chain lists the spot pools, so a wrong
+// indexer row would otherwise decide which contract a bot trades against or a
+// fund key deposits into. Every entry was read from the network's indexer on
+// 2026-12-07 and checked on chain the same day: the pool's own base and quote
+// tokens match the listing and it answers to the network's operator registry.
+//
+// A listed symbol that the indexer maps to another pool is refused. A symbol
+// not listed here (a newer market) is allowed with a warning; operator setup
+// refuses it unless OP_POOL names the pool. TRUST_INDEXER_POOLS=yes turns the
+// refusal into a warning, for a pool that has really moved.
+
+import { getAddress } from "viem";
+import type { NetworkName } from "./networks.js";
+
+export const KNOWN_SPOT_POOLS: Readonly<Record<NetworkName, Readonly<Record<string, `0x${string}`>>>> = {
+  mainnet: {
+    "SOMI:USDso": "0xE2bEE2309Eec9C67754c306b5e070a158c99773A",
+    "USDC.e:USDso": "0x7fF6542BAf5afD01AeAB8d5eED0F1598EBc33677",
+    "USDT:USDso": "0x84E2e5D6D55Bd327BC9835441621d657C29826b4",
+    "WBTC:USDso": "0xdbe4760c5BB086aE15D2Bf8cC9B0CaF3A22f7902",
+    "WETH:USDso": "0xC517171260D7968ae9e8fEc54F71372A7bFb65c6",
+  },
+  testnet: {
+    "STT:USDso": "0xbE6c45bF96E1B4e5Ec4655BdaE0F23C0410DB35d",
+    "WBTC:USDso": "0xD61bb202984E4c02DD6dbF51489A7ec6144e7AA0",
+    "WETH:USDso": "0xFd87D984Bcdd276C3C411C2590acB6a7fF8aB4fF",
+  },
+};
+
+export type PoolCheck = "known" | "unlisted";
+
+/**
+ * Check an indexer row against the known pools: "known" when the symbol maps
+ * to the pool this kit lists for it, "unlisted" when the kit lists neither the
+ * symbol nor the pool. A listed symbol on another pool, or a listed pool under
+ * another symbol, throws (or warns, with TRUST_INDEXER_POOLS=yes).
+ */
+export function checkKnownPool(network: NetworkName, symbol: string, pool: string): PoolCheck {
+  const known = KNOWN_SPOT_POOLS[network];
+  const address = getAddress(pool);
+  const expected = known[symbol];
+  const listedAs = Object.entries(known).find(([, a]) => a === address)?.[0];
+  let problem: string | undefined;
+  if (expected && expected !== address) {
+    problem = `the indexer maps ${symbol} to ${address}, but this kit knows ${symbol} on ${network} as ${expected}`;
+  } else if (!expected && listedAs) {
+    problem = `the indexer lists ${address} as ${symbol}, but this kit knows that pool as ${listedAs}`;
+  }
+  if (problem) {
+    if (process.env.TRUST_INDEXER_POOLS?.trim().toLowerCase() === "yes") {
+      console.warn(`[pools] ${problem}; trusting the indexer (TRUST_INDEXER_POOLS=yes)`);
+      return "unlisted";
+    }
+    throw new Error(
+      `Refusing to use ${symbol}: ${problem}. If the pool really moved, check it on the explorer and set ` +
+        "TRUST_INDEXER_POOLS=yes, or update KNOWN_SPOT_POOLS.",
+    );
+  }
+  return expected ? "known" : "unlisted";
+}

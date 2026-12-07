@@ -17,6 +17,7 @@
 
 import type { ChainContext } from "./client.js";
 import { NATIVE_SENTINEL, type MarketMeta } from "./config/tokens.js";
+import { checkKnownPool } from "./config/pools.js";
 import {
   SPOT_POOL_ABI,
   ERC20_ABI,
@@ -75,6 +76,14 @@ export class Pool {
    * (operator setup does) signs against exactly the pool it checked.
    */
   static async fromMarket(ctx: ChainContext, meta: MarketMeta): Promise<Pool> {
+    // The indexer picked this pool; check it against the pools the kit knows
+    // before anything trades against it (config/pools.ts).
+    if (checkKnownPool(ctx.net.name, meta.symbol, meta.pool) === "unlisted") {
+      console.warn(
+        `[pool] ${meta.symbol} -> ${meta.pool} is not in this kit's known pools for ${ctx.net.name}; ` +
+          `check it at ${ctx.net.explorer}/address/${meta.pool} before trading real funds`,
+      );
+    }
     const params = await readPoolParams(ctx.publicClient, meta.pool);
     return new Pool(ctx, meta.symbol, meta.pool, meta.baseIsNative, params, meta.baseDecimals, meta.quoteDecimals);
   }

@@ -18,13 +18,23 @@
 
 import { chainMarketRef, type ChainMarketRef } from "@somnia-chain/markets-sdk";
 import type { ChainContext } from "./client.js";
+import { checkKnownPool } from "./config/pools.js";
 import { requireSpotMarket } from "./markets.js";
 
 export type WsMessage = Record<string, unknown> & { channel?: string; type?: string };
 
+/**
+ * What to watch: a loaded Pool (or anything with its symbol and address), so
+ * the feed follows exactly the pool the strategy trades; or a bare symbol,
+ * which the feed resolves once and then keeps.
+ */
+export type FeedMarket = string | { readonly symbol: string; readonly address: `0x${string}` };
+
 interface Subscription {
   channel: "orderbook" | "trades";
   symbol: string;
+  /** Fixed on subscribe for a Pool, on first resolution for a symbol. */
+  pool?: `0x${string}`;
 }
 
 const BOOK_DEPTH = 10;
@@ -51,12 +61,12 @@ export class BookFeed {
     return this._lastMessageAt;
   }
 
-  subscribeOrderbook(symbols: string[]): void {
-    for (const symbol of symbols) this.add({ channel: "orderbook", symbol });
+  subscribeOrderbook(markets: FeedMarket[]): void {
+    for (const m of markets) this.add(toSubscription("orderbook", m));
   }
 
-  subscribeTrades(symbols: string[]): void {
-    for (const symbol of symbols) this.add({ channel: "trades", symbol });
+  subscribeTrades(markets: FeedMarket[]): void {
+    for (const m of markets) this.add(toSubscription("trades", m));
   }
 
   connect(): void {
@@ -95,11 +105,18 @@ export class BookFeed {
     let announced = false;
     while (!this.closed) {
       try {
-        const meta = await requireSpotMarket(this.ctx.markets, sub.symbol);
+        // Resolve a bare symbol once and keep the pool: a retry after a failed
+        // watch must not move the feed to another pool than the one it started
+        // on (and the strategy trades).
+        if (!sub.pool) {
+          const meta = await requireSpotMarket(this.ctx.markets, sub.symbol);
+          checkKnownPool(this.ctx.net.name, meta.symbol, meta.pool);
+          sub.pool = meta.pool;
+        }
         // The SDK resolves a market ref against its loaded registry, so the
         // registry is loaded before the first watch (a no-op once it is).
         await this.ctx.markets.loadMarkets();
-        const ref = chainMarketRef(this.ctx.net.chainId, meta.pool);
+        const ref = chainMarketRef(this.ctx.net.chainId, sub.pool);
         if (this.closed) return;
         this.watched.add(ref);
         while (!this.closed) {
@@ -129,6 +146,10 @@ export class BookFeed {
       }
     }
   }
+}
+
+function toSubscription(channel: Subscription["channel"], m: FeedMarket): Subscription {
+  return typeof m === "string" ? { channel, symbol: m } : { channel, symbol: m.symbol, pool: m.address };
 }
 
 function toBook(book: { bids: [number, number][]; asks: [number, number][] }) {

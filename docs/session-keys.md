@@ -32,6 +32,13 @@ This puts the pool in manual vault mode, deposits the capital into the vault, an
 operator the `placeOrderFor` + `cancelOrderFor` selectors. (Deposit `OP_DEPOSIT_BASE` too if your
 strategy also sells the base, e.g. a two-sided market maker.)
 
+Before the fund key signs anything, the script checks which pool it is about to fund. The
+market list comes from the indexer, so the pool must also be one of the kit's known pools
+(`KNOWN_SPOT_POOLS` in `packages/core/src/config/pools.ts`, checked on chain) or one you name
+with `OP_POOL=0x<pool>` after checking it on the explorer. It then confirms on chain that the pool
+trades the listed tokens and answers to the network's operator registry. Any mismatch stops the
+script with nothing signed.
+
 ## Run any strategy in operator mode
 
 Set `OWNER_ADDRESS` and use the **operator** key as `PRIVATE_KEY` — every strategy in this kit then

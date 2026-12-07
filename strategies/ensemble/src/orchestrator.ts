@@ -85,8 +85,9 @@ export class Orchestrator {
     this.ws = new BookFeed(this.ctx, (msg) => {
       void this.onWs(msg);
     });
-    this.ws.subscribeOrderbook([config.symbol]);
-    this.ws.subscribeTrades([config.symbol]);
+    // The feed follows the pool loaded above, not a fresh symbol lookup.
+    this.ws.subscribeOrderbook([this.pool]);
+    this.ws.subscribeTrades([this.pool]);
     this.ws.connect();
 
     this.running = true;

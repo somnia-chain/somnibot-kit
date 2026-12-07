@@ -57,7 +57,7 @@ async function main(): Promise<void> {
   wsRef = ws;
 
   ws.connect();
-  ws.subscribeOrderbook([config.symbol]);
+  ws.subscribeOrderbook([pool]);
 
   const interval = setInterval(() => {
     bot.onBook().catch((e) => log("tick error", (e as Error).message));

@@ -14,8 +14,6 @@ import type { SomniaMarkets } from "@somnia-chain/markets-sdk";
 import { getAddress } from "viem";
 import type { MarketMeta } from "./config/tokens.js";
 
-type SpotRow = Awaited<ReturnType<SomniaMarkets["client"]["listSpotMarkets"]>>[number];
-
 function toMeta(row: SpotRow): MarketMeta {
   return {
     symbol: `${row.baseSymbol}:${row.quoteSymbol}`,
@@ -29,19 +27,33 @@ function toMeta(row: SpotRow): MarketMeta {
   };
 }
 
+/** A spot market row as the markets SDK returns it. */
+export type SpotRow = Awaited<ReturnType<SomniaMarkets["client"]["listSpotMarkets"]>>[number];
+
+/** Rows per indexer page when reading the whole market list. */
+const MARKET_PAGE = 500;
+
 /**
- * The most rows one market-list read asks for. The SDK's own default is 50,
- * which a growing venue outgrows; a list that comes back this full is reported
- * rather than silently cut short.
+ * Every spot market row on the network, read page by page until the indexer
+ * returns an empty page, so the list is complete however many markets there
+ * are. (The SDK's listSpotMarkets has a limit but no offset; listMarkets has
+ * both.)
  */
-export const SPOT_MARKET_LIMIT = 1000;
+export async function listAllSpotRows(markets: SomniaMarkets, signal?: AbortSignal): Promise<SpotRow[]> {
+  const byId = new Map<string, SpotRow>();
+  for (let offset = 0; ; offset += MARKET_PAGE) {
+    signal?.throwIfAborted();
+    const page = await markets.client.listMarkets({ marketType: "SPOT", limit: MARKET_PAGE, offset });
+    if (page.length === 0) break;
+    for (const m of page) if (m.marketType === "SPOT") byId.set(m.id, m as SpotRow);
+  }
+  signal?.throwIfAborted();
+  return [...byId.values()];
+}
 
 /** Every spot market on the network, sorted by symbol. */
 export async function spotMarkets(markets: SomniaMarkets): Promise<MarketMeta[]> {
-  const rows = await markets.client.listSpotMarkets({ limit: SPOT_MARKET_LIMIT });
-  if (rows.length >= SPOT_MARKET_LIMIT) {
-    console.warn(`[markets] the spot market list hit ${SPOT_MARKET_LIMIT} rows; later listings may be missing`);
-  }
+  const rows = await listAllSpotRows(markets);
   return rows.map(toMeta).sort((a, b) => a.symbol.localeCompare(b.symbol));
 }
 

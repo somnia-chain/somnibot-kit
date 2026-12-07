@@ -53,7 +53,7 @@ async function main(): Promise<void> {
     () => log("book feed connected"),
   );
   ws.connect();
-  ws.subscribeOrderbook([config.symbol]);
+  ws.subscribeOrderbook([pool]);
 
   const interval = setInterval(() => {
     runRefill().then(() => bot.onBook().catch((e) => log("tick error", (e as Error).message)));

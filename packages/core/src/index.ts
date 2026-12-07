@@ -18,6 +18,7 @@
 export * from "./env.js";
 export * from "./config/networks.js";
 export * from "./config/tokens.js";
+export * from "./config/pools.js";
 export * from "./client.js";
 export * from "./feed.js";
 export * from "./markets.js";

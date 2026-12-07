@@ -37,7 +37,7 @@ import { fileURLToPath } from "node:url";
 import { writeFileSync } from "node:fs";
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
 
-const { NETWORKS, resolveNetworkName, createReadOnlyMarkets, closeMarkets, spotMarkets, SPOT_MARKET_LIMIT } = await import(
+const { NETWORKS, resolveNetworkName, createReadOnlyMarkets, closeMarkets, spotMarkets, listAllSpotRows } = await import(
   "@somnibot-kit/core"
 );
 
@@ -105,12 +105,12 @@ async function fetchMarkets(): Promise<{ symbol: string; pool: string; marketId:
   // orders key on `pool` instead.
   const markets = createReadOnlyMarkets(NETWORKS[NETWORK]);
   try {
-    // One symbol: ask for that pair by name. All markets: the whole list, past
-    // the SDK's default page of 50.
+    // One symbol: ask for that pair by name. All markets: every page.
     const [baseSymbol, quoteSymbol] = SYMBOL ? SYMBOL.split(":") : [];
-    const rows = await markets.client.listSpotMarkets(
-      baseSymbol && quoteSymbol ? { baseSymbol, quoteSymbol, limit: 2 } : { limit: SPOT_MARKET_LIMIT },
-    );
+    const rows =
+      baseSymbol && quoteSymbol
+        ? await markets.client.listSpotMarkets({ baseSymbol, quoteSymbol, limit: 2 })
+        : await listAllSpotRows(markets);
     let pools = rows.map((r) => ({
       symbol: `${r.baseSymbol}:${r.quoteSymbol}`,
       pool: r.poolAddress.toLowerCase(),
