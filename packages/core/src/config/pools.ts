@@ -15,9 +15,9 @@
 // under the same pair in Somnia's contract registry.
 //
 // A listed symbol that the indexer maps to another pool is refused, and so is
-// a symbol not listed here (a newer market): Pool.fromMarket trades it only
-// with TRUST_INDEXER_POOLS=yes, and operator setup only with OP_POOL naming
-// it. TRUST_INDEXER_POOLS=yes also turns a moved-pool refusal into a warning.
+// a symbol not listed here (a newer market) unless EXTRA_SPOT_POOLS names its
+// pool: operator setup and the strategies both read that list.
+// TRUST_INDEXER_POOLS=yes turns either refusal into a warning.
 
 import { getAddress } from "viem";
 import type { NetworkName } from "./networks.js";
@@ -37,6 +37,22 @@ export const KNOWN_SPOT_POOLS: Readonly<Record<NetworkName, Readonly<Record<stri
   },
 };
 
+/**
+ * Pools you add yourself, for a market newer than KNOWN_SPOT_POOLS:
+ * EXTRA_SPOT_POOLS="NEW:USDso=0x...,OTHER:USDso=0x...". Operator setup and the
+ * strategies both read it, so the pool you approve for setup is the pool the
+ * bot trades. Each one still has to pass the on-chain checks in Pool.
+ */
+export function extraSpotPools(): Record<string, `0x${string}`> {
+  const out: Record<string, `0x${string}`> = {};
+  for (const entry of (process.env.EXTRA_SPOT_POOLS ?? "").split(",")) {
+    const [symbol, address] = entry.split("=").map((s) => s.trim());
+    if (!symbol || !address) continue;
+    out[symbol] = getAddress(address);
+  }
+  return out;
+}
+
 export type PoolCheck = "known" | "unlisted";
 
 /**
@@ -46,7 +62,7 @@ export type PoolCheck = "known" | "unlisted";
  * another symbol, throws (or warns, with TRUST_INDEXER_POOLS=yes).
  */
 export function checkKnownPool(network: NetworkName, symbol: string, pool: string): PoolCheck {
-  const known = KNOWN_SPOT_POOLS[network];
+  const known = { ...KNOWN_SPOT_POOLS[network], ...extraSpotPools() };
   const address = getAddress(pool);
   const expected = known[symbol];
   const listedAs = Object.entries(known).find(([, a]) => a === address)?.[0];

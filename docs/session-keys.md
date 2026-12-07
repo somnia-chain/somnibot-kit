@@ -43,8 +43,9 @@ started together can both see the same shortfall and both top it up.
 
 Before the fund key signs anything, the script checks which pool it is about to fund. The
 market list comes from the indexer, so the pool must also be one of the kit's known pools
-(`KNOWN_SPOT_POOLS` in `packages/core/src/config/pools.ts`) or one you name with
-`OP_POOL=0x<pool>` after checking it on the explorer. On chain, the pool must be listed in the
+(`KNOWN_SPOT_POOLS` in `packages/core/src/config/pools.ts`) or one you add with
+`EXTRA_SPOT_POOLS=<SYMBOL>=0x<pool>` after checking it on the explorer; keep the same setting for
+the bot, which reads that list too. `OP_POOL=0x<pool>` pins the address you expect. On chain, the pool must be listed in the
 network's SpotPoolRegistry, its token contracts must spell the market's symbol, their decimals
 come from those contracts, and the pool must answer to the network's operator registry. Any
 mismatch stops the script with nothing signed. Every strategy runs the same pool checks when it

@@ -38,6 +38,15 @@ describe("checkKnownPool", () => {
     expect(() => checkKnownPool("testnet", "WETH:USDso", KNOWN_SPOT_POOLS.mainnet["WETH:USDso"]!)).toThrow();
   });
 
+  it("treats a pool named in EXTRA_SPOT_POOLS as known, for setup and strategies alike", () => {
+    const saved = process.env.EXTRA_SPOT_POOLS;
+    process.env.EXTRA_SPOT_POOLS = "NEW:USDso=0x5555555555555555555555555555555555555555";
+    expect(checkKnownPool("mainnet", "NEW:USDso", "0x5555555555555555555555555555555555555555")).toBe("known");
+    expect(() => checkKnownPool("mainnet", "NEW:USDso", "0x6666666666666666666666666666666666666666")).toThrow(/Refusing/);
+    if (saved === undefined) delete process.env.EXTRA_SPOT_POOLS;
+    else process.env.EXTRA_SPOT_POOLS = saved;
+  });
+
   it("calls a new symbol on a new pool unlisted", () => {
     expect(checkKnownPool("mainnet", "NEW:USDso", "0x5555555555555555555555555555555555555555")).toBe("unlisted");
   });

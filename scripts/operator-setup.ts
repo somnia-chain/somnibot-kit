@@ -32,27 +32,28 @@ async function main() {
   const owner = fund.account.address;
 
   // Resolve the market ONCE and sign every step against that one pool. The
-  // pool's identity comes from outside the indexer: either the kit's known
-  // pools (config/pools.ts) or an OP_POOL you set after checking the address
-  // yourself. A pool that is neither is refused before the fund key signs.
-  // The chain checks below then confirm the pool's tokens and registry.
+  // pool's identity comes from outside the indexer: the kit's known pools
+  // (config/pools.ts) or EXTRA_SPOT_POOLS, which you set after checking the
+  // address yourself. A pool that is neither is refused before the fund key
+  // signs. OP_POOL optionally pins the address you expect.
   const meta = await requireSpotMarket(fund.markets, symbol);
   const pinned = process.env.OP_POOL?.trim();
   if (pinned && getAddress(pinned) !== meta.pool) {
     throw new Error(`OP_POOL=${pinned} but ${symbol} resolves to ${meta.pool} on ${fund.net.name}; nothing was signed.`);
   }
-  const listed = checkKnownPool(fund.net.name, meta.symbol, meta.pool);
-  if (listed === "unlisted" && !pinned) {
+  // A pool not in KNOWN_SPOT_POOLS must be in EXTRA_SPOT_POOLS, the list the
+  // strategies read too, so the bot later trades the pool you approve here.
+  if (checkKnownPool(fund.net.name, meta.symbol, meta.pool) === "unlisted") {
     await closeMarkets(fund.markets);
     throw new Error(
       `${meta.symbol} -> ${meta.pool} is not one of this kit's known pools on ${fund.net.name}. Check it at ` +
-        `${fund.net.explorer}/address/${meta.pool}, then rerun with OP_POOL=${meta.pool}; nothing was signed.`,
+        `${fund.net.explorer}/address/${meta.pool}, then set EXTRA_SPOT_POOLS=${meta.symbol}=${meta.pool} for this ` +
+        "setup and for the bot; nothing was signed.",
     );
   }
-  // A known pool loads through the market row; an unlisted one you pinned with
-  // OP_POOL loads by that address. Both are checked on chain against the
-  // SpotPoolRegistry and the token contracts, and must be the pair asked for.
-  const p = listed === "known" ? await Pool.fromMarket(fund, meta) : await Pool.fromAddress(fund, meta.pool);
+  // Checked on chain against the SpotPoolRegistry and the token contracts,
+  // and it must be the pair asked for.
+  const p = await Pool.fromMarket(fund, meta);
   if (p.symbol !== meta.symbol || p.address !== meta.pool) {
     throw new Error(`${meta.pool} is ${p.symbol} on chain, not ${meta.symbol}; nothing was signed.`);
   }
