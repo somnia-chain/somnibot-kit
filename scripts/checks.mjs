@@ -177,24 +177,36 @@ async function headroomGate() {
     : ok("headroom-gate", `${placers.length} placers`);
 }
 
-/** The published contracts table: app.somniax.io/docs/developers/event-contracts/contracts-and-addresses */
-const PUBLISHED_ADDRESSES = {
+/**
+ * The protocol core is CREATE3, so it has one address on every network: the
+ * published contracts table (app.somniax.io/docs/developers/event-contracts/contracts-and-addresses)
+ * lists it, and on 2026-12-08 the same four had code on both Somnia Tokyo
+ * networks. ec-core takes its addresses from the markets SDK's Somnia Tokyo
+ * sets, so this checks that it still does and that those sets carry the
+ * published core. A miss means the SDK, the docs or ec-core moved.
+ */
+const PUBLISHED_CORE = {
   binaryModule: "0x3ecC694Cef705358864a646142ac17A90E29e388",
   marketsCore: "0x2802504314685D89bF6C992CA5a8e7cC78bc0294",
   binarySettlement: "0xbF4a49e0Dfd092e5FBE8E5761064C49533e6Ed23",
   oracleHub: "0xe40db387cC98601Dd11bd634fF2f3AD5686dE32b",
-  collateralRouter: "0xbC0C9834B15ACE38bB50dDaa7d7f7C7CC4DC183C",
-  usdso: "0x00000022dA000002656c64D9eA6011ea952D008A",
 };
 
 async function ecAddresses() {
   const text = await read("packages/ec-core/src/addresses.ts");
-  const missing = Object.entries(PUBLISHED_ADDRESSES)
-    .filter(([, addr]) => !text.includes(addr))
-    .map(([name]) => name);
-  return missing.length
-    ? bad("ec-addresses", `drifted from the docs: ${missing.join(", ")}`)
-    : ok("ec-addresses", `${Object.keys(PUBLISHED_ADDRESSES).length} match`);
+  const sdkSets = ["SOMNIA_TOKYO_ADDRESSES", "SOMNIA_HIDEKI_TESTNET_ADDRESSES"];
+  const unread = sdkSets.filter((name) => !text.includes(name));
+  if (unread.length) return bad("ec-addresses", `addresses.ts no longer reads ${unread.join(", ")}`);
+  const sdk = await import("@somnia-chain/markets-sdk");
+  const drift = [];
+  for (const name of sdkSets) {
+    for (const [key, addr] of Object.entries(PUBLISHED_CORE)) {
+      if (String(sdk[name]?.[key] ?? "").toLowerCase() !== addr.toLowerCase()) drift.push(`${name}.${key}`);
+    }
+  }
+  return drift.length
+    ? bad("ec-addresses", `drifted from the published core: ${drift.join(", ")}`)
+    : ok("ec-addresses", `${Object.keys(PUBLISHED_CORE).length} core addresses on both networks`);
 }
 
 /**

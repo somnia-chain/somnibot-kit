@@ -9,7 +9,7 @@ below the target it does nothing. Passive by design, not guaranteed execution.
 npm start -w ec-passive        # DRY_RUN=true by default
 ```
 
-Env: `PRIVATE_KEY` (funded), `DEPLOY_ENV` (`testnet` default), `EC_SIDE`
+Env: `PRIVATE_KEY` (funded), `NETWORK` (`testnet` default), `EC_SIDE`
 (`up`|`down`), `EC_TARGET` (default 0.40), `EC_SIZE` (per-order shares),
 `EC_MAX_POSITION` (stop accumulating, per window), `EC_UNDERLYING` (e.g.
 `BTC`, empty = any), `EC_REFRESH_MS`, `EC_MIN_LEFT_S` (pins the

@@ -14,7 +14,7 @@
 import { config as dotenv } from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { formatUnits } from "viem";
+import { createPublicClient, formatUnits, http, webSocket } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
@@ -68,13 +68,58 @@ async function printWallet(
   );
 }
 
+/**
+ * The chain each endpoint is on, or the reason it could not say.
+ *
+ * Event Contracts moved from chains 50312 and 5031 to Somnia Tokyo, so an
+ * RPC_URL or WS_RPC_URL left over in a .env from before would quietly point
+ * the bot at the old network. Ask both endpoints rather than trust the config.
+ */
+async function endpointChains(cfg: { chainId: number; rpcUrl: string; wsRpcUrl: string }): Promise<string[]> {
+  const problems: string[] = [];
+  const probes: Array<[string, string, () => Promise<number>]> = [
+    ["RPC_URL", cfg.rpcUrl, () => createPublicClient({ transport: http(cfg.rpcUrl, { timeout: 15_000 }) }).getChainId()],
+    ["WS_RPC_URL", cfg.wsRpcUrl, async () => {
+      const transport = webSocket(cfg.wsRpcUrl, { timeout: 15_000 });
+      const client = createPublicClient({ transport });
+      try {
+        return await client.getChainId();
+      } finally {
+        await client.transport.getRpcClient().then((c) => c.close()).catch(() => undefined);
+      }
+    }],
+  ];
+  for (const [name, url, read] of probes) {
+    try {
+      const id = await read();
+      if (id !== cfg.chainId) problems.push(`${name} ${url} is on chain ${id}, not ${cfg.chainId}`);
+    } catch (e) {
+      problems.push(`${name} ${url} did not answer: ${(e as Error).message.split("\n")[0]}`);
+    }
+  }
+  return problems;
+}
+
 async function main(): Promise<void> {
   const cfg = loadConfig();
+
+  console.log(`\nnetwork   : ${cfg.network} (chain ${cfg.chainId})`);
+  const chainProblems = await endpointChains(cfg);
+  if (chainProblems.length) {
+    for (const p of chainProblems) console.log(`chain     : ERROR ${p}`);
+    console.log(
+      "hint      : Event Contracts run on Somnia Tokyo (testnet 50383, mainnet 50321). Unset RPC_URL, " +
+        "WS_RPC_URL and CHAIN_ID to use the defaults, or point them at a Somnia Tokyo node.",
+    );
+    process.exit(1);
+  }
+  console.log(`rpc       : ${cfg.rpcUrl} · ws ${cfg.wsRpcUrl} (both on chain ${cfg.chainId})`);
+
   const ctx = createExchange({ withSigner: false });
   await ctx.exchange.loadMarkets(true);
 
-  console.log(`\nnetwork   : ${cfg.network} (chain ${cfg.chainId})`);
   console.log(`indexer   : ${cfg.indexerUrl}`);
+  console.log(`priceFeed : ${cfg.priceFeed?.url ?? "(none)"}`);
   console.log(`dryRun    : ${cfg.dryRun} (doctor ignores this)`);
   console.log(
     `book grid : decimals=${cfg.decimals} tick=${cfg.tick.toString()} lot=${cfg.lot.toString()} ` +

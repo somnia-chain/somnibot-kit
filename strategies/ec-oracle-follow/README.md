@@ -217,9 +217,9 @@ Repo-root `.env` (EC bots read it via `loadEnv`; there's no per-bot example file
 | `OF_COOLDOWN_MS` | `30000` | minimum gap between takes on one market |
 | `OF_NEAR_EXPIRY_STOP_MS` | 40% of the window | stop taking this long before expiry; set a number to fix it |
 | `OF_MAX_SPOT_AGE_MS` | `15000` | reject spot older than this (stalled feed) |
-| `PRICE_FEED_URL` | bundled on testnet | underlying price-feed endpoint |
+| `PRICE_FEED_URL` | built in on both networks | underlying price-feed endpoint |
 | `VENUE_ID` / `OPERATOR_ID` | (unset) | **usually required** — see below |
-| `DEPLOY_ENV` | `testnet` | `testnet` or `mainnet` |
+| `NETWORK` | `testnet` | `testnet` (Somnia Tokyo testnet) or `mainnet` (Somnia Tokyo) |
 | `DRY_RUN` | `true` | true logs intended takes and signs nothing |
 | `PRIVATE_KEY` | (unset) | funded signer; must DIFFER from any quoter key (self-match is blocked) |
 
@@ -243,10 +243,12 @@ than one venue, `activeMarkets` refuses to guess and throws — set `VENUE_ID` o
 `OPERATOR_ID` to pick yours. Don't hardcode it anywhere else: the venue moves on
 relaunches.
 
-### Mainnet
+### The price feed
 
-No price-feed endpoint is bundled for mainnet yet, so set `PRICE_FEED_URL`
-explicitly there. Without it the bot refuses to start rather than trading blind.
+Each network has the feed that indexes its own `PriceFeedScheduler` built in
+(see [`docs/event-contracts.md`](../../docs/event-contracts.md#the-underlying-price-feed)),
+so the bot runs on both without configuration. `PRICE_FEED_URL` points it at
+another feed.
 
 ## Handoff
 

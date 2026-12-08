@@ -15,6 +15,7 @@ export {
   envNum,
   loadEnv,
   makeChain,
+  resolveEcNetwork,
   type EcConfig,
   type EcAddresses,
   type Network,

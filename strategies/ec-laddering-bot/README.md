@@ -53,7 +53,7 @@ Repo-root `.env` (same as other EC bots).
 | `VENUE_ID` / `OPERATOR_ID` | (unset) | scope venue when multiple operators list markets |
 | `DRY_RUN` | `true` | log ladder only |
 | `PRIVATE_KEY` | (unset) | funded signer for live |
-| `DEPLOY_ENV` | `testnet` | **`testnet` or `mainnet`** — EC config key (not `NETWORK`) |
+| `NETWORK` | `testnet` | `testnet` (Somnia Tokyo testnet) or `mainnet` (Somnia Tokyo); `DEPLOY_ENV` is read when it is unset |
 
 Keep **`GRID_LEVELS * GRID_SIZE ≤ MM_INVENTORY`** so sell rungs stay within minted
 YES (default inventory 200 on testnet).
@@ -63,8 +63,8 @@ YES (default inventory 200 on testnet).
 The bot only runs when the indexer lists **active** binary markets and on-chain
 status is **Trading**. Common fixes:
 
-- **Testnet has no live windows** — indexer returns 0 active binaries; wait for
-  markets or use `DEPLOY_ENV=mainnet` if you trade there.
+- **No live windows**: the indexer returns 0 active binaries; wait for the
+  next window, and run `npm run ec:doctor` to see what the network lists.
 - **Multiple venues** — set `VENUE_ID` or `OPERATOR_ID` in `.env` (same as
   `ec-oracle-follow` / `ec-maker`).
 - **Wrong filter** — clear `EC_UNDERLYING` / `EC_MARKET` if you set them too narrow.

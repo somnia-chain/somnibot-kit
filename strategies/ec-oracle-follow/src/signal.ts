@@ -37,7 +37,7 @@ export interface SpotReader {
  * EMA oracle's spot + mark per asset. `m.info.asset` ("BTC"/"ETH") is already
  * the feed's key, so the market row hands us the lookup for free.
  *
- * Needs `config.priceFeed` (ec-core sets it from the bundled testnet endpoint
+ * Needs `config.priceFeed` (ec-core sets it from the network's bundled feed
  * or PRICE_FEED_URL). Without it the SDK throws on the first read.
  */
 export function sdkSpotReader(ctx: EcContext): SpotReader {
@@ -52,8 +52,8 @@ export function sdkSpotReader(ctx: EcContext): SpotReader {
 
 /**
  * Fallback reader: any public REST ticker. Kept as a seam for running against a
- * network with no price-feed endpoint bundled (mainnet today), and as the
- * obvious place to plug a different source. The oracle write time isn't
+ * network with no price-feed endpoint, and as the obvious place to plug a
+ * different source. The oracle write time isn't
  * knowable here, so it stamps read time instead.
  */
 export function restSpotReader(cfg: {

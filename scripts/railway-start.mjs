@@ -70,9 +70,8 @@ function main() {
 
   process.env.PRIVATE_KEY = privateKey;
 
-  // The spot and perp bots read NETWORK=testnet as the Somnia Tokyo testnet
-  // and NETWORK=mainnet as Somnia Tokyo; the ec-* bots still read them as the
-  // old Event Contracts networks. A live mainnet perp run also needs
+  // Every bot family reads NETWORK=testnet as the Somnia Tokyo testnet and
+  // NETWORK=mainnet as Somnia Tokyo. A live mainnet perp run also needs
   // MAINNET_CONFIRM=yes.
 
   const network = process.env.NETWORK ?? "testnet";

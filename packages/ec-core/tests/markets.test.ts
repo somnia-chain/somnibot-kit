@@ -10,7 +10,7 @@
 // registry so the multi-venue path is exercised deterministically, whatever
 // the live testnet happens to be running (see issue #22).
 import { describe, expect, it } from "vitest";
-import { activeMarkets, type VenueScope } from "../src/markets.js";
+import { activeMarkets, explainEmptyScope, type VenueScope } from "../src/markets.js";
 import type { EcContext } from "../src/exchange.js";
 
 const VENUE_A = "0x1a1e6821cde7d0159c0d293177871e09677b4e42307c7db3ba94f8648a5a050f";
@@ -25,7 +25,7 @@ function ctxWith(
   config: Partial<{ venueId: string; operatorId: number }> = {},
 ): EcContext {
   return {
-    config: { venueId: config.venueId, operatorId: config.operatorId },
+    config: { network: "testnet", venueId: config.venueId, operatorId: config.operatorId },
     exchange: { loadMarkets: async () => markets },
   } as unknown as EcContext;
 }
@@ -57,5 +57,24 @@ describe("activeMarkets venue scoping", () => {
     await expect(activeMarkets(ctxWith(TWO_VENUES), { scope: {} })).rejects.toThrow(
       /Live markets span 2 venues/,
     );
+  });
+});
+
+describe("explainEmptyScope", () => {
+  it("does not blame the venue id when markets in scope appeared since the caller's read", async () => {
+    const why = await explainEmptyScope(ctxWith(TWO_VENUES, { venueId: VENUE_A }));
+    expect(why).toMatch(/^2 market\(s\) in this venue scope went live after the previous read/);
+    expect(why).not.toMatch(/VENUE_ID/);
+  });
+
+  it("points at the venue id when live markets exist but none are in scope", async () => {
+    const other = "0x" + "11".repeat(32);
+    const why = await explainEmptyScope(ctxWith(TWO_VENUES, { venueId: other }));
+    expect(why).toMatch(/3 active binary market\(s\) exist, but none matched this venue scope/);
+  });
+
+  it("says the indexer has none when nothing is live", async () => {
+    const why = await explainEmptyScope(ctxWith({}, { venueId: VENUE_A }));
+    expect(why).toMatch(/indexer shows 0 active binary markets on testnet/);
   });
 });

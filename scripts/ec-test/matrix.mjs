@@ -85,10 +85,10 @@ export const CASES = [
     ],
   },
   {
-    id: "g1-fail-oracle-mainnet-feed",
+    id: "g1-oracle-mainnet-feed",
     gate: 1,
     bot: "ec-oracle-follow",
-    durationMs: 10_000,
+    durationMs: 30_000,
     env: {
       NETWORK: "mainnet",
       DRY_RUN: "true",
@@ -96,8 +96,11 @@ export const CASES = [
       TAKER_PRIVATE_KEY: "",
       PRICE_FEED_URL: "",
     },
-    must: [{ pattern: /No price feed configured/i, label: "documented mainnet feed failure" }],
-    note: "Expect non-zero exit — startup throws before loop",
+    must: [
+      { pattern: /oracle-follow up as/, label: "starts on the built-in mainnet feed" },
+      { pattern: /No price feed configured/i, label: "no feed error", invert: true },
+    ],
+    note: "Somnia Tokyo has a price feed, so a blank PRICE_FEED_URL falls back to it",
   },
 
   {
@@ -202,7 +205,7 @@ export const CASES = [
     durationMs: 120_000,
     env: {
       NETWORK: "mainnet",
-      VENUE_ID: "0x458b30c2d72bfd2c6317304a4594ecbafe5f729d3111b65fdc3a33bd48e5432d",
+      VENUE_ID: "0xcc69885fda6bcc1a4ace058b4a62bf5e179ea78fd58a1ccd71c22cc9b688792f",
       DRY_RUN: "false",
       // Real money, so keep it small: seeding is per market and the bots walk
       // up to MM_MAX_MARKETS of them. At 1 share each a smoke run costs more
@@ -221,15 +224,6 @@ export const CASES = [
     should: [{ pattern: /quote |ladder |buy |sell /, label: "mainnet write activity" }],
     note: "Requires funded mainnet key + EC_ALLOW_MAINNET=1 + mainnet VENUE_ID",
   })),
-  {
-    id: "g3-oracle-no-feed",
-    gate: 3,
-    bot: "ec-oracle-follow",
-    durationMs: 10_000,
-    env: { NETWORK: "mainnet", DRY_RUN: "true", PRICE_FEED_URL: "" },
-    must: [{ pattern: /No price feed configured/i, label: "mainnet feed guard" }],
-  },
-
   {
     id: "g2-ec-laddering-long",
     gate: 2,
