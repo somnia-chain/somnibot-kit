@@ -49,25 +49,60 @@ is also why you should not run two bots on one key.
 `ec-settlement` still exists for a one-shot sweep (`CLAIM=1 npm start -w
 ec-settlement`), useful after a bot has been off for a while.
 
+## Networks
+
+Event Contracts trade on Somnia Tokyo, like the spot and perp bots, and
+`NETWORK=testnet|mainnet` picks the network the same way:
+
+| | `NETWORK=testnet` | `NETWORK=mainnet` |
+|---|---|---|
+| Network | Somnia Tokyo testnet, chain `50383` | Somnia Tokyo, chain `50321` |
+| Collateral | tUSDC, 6 decimals, `faucet(uint256)` mints up to 10,000 per call | USDso, 18 decimals, no faucet |
+| Gas | STT | SOMI |
+
+The contract addresses are the markets SDK's own sets for these networks
+(`SOMNIA_HIDEKI_TESTNET_ADDRESSES` and `SOMNIA_TOKYO_ADDRESSES`), so they move
+with the SDK version the kit pins. Every `ec-*` bot checks at startup that
+your RPC and WebSocket are on the network's chain, and refuses to run if
+either is not. `npm run ec:doctor` runs the same check and also flags an
+address override with no code on the chain and a `DECIMALS` that disagrees
+with the collateral.
+
+**Moving from an older version of this kit:** the `ec-*` bots used to read
+`NETWORK=testnet` as the Shannon testnet (chain `50312`) and `NETWORK=mainnet`
+as chain `5031`. They no longer reach either. Before you switch:
+
+1. With the version you ran before, redeem anything settled and cancel
+   anything still resting: `DRY_RUN=false CLAIM=1 npm start -w ec-settlement`
+   sweeps the claims. Without `DRY_RUN=false` it only logs what it would
+   redeem. Check that its log lists a `redeemed` line for each holding you
+   expect.
+2. Replace `VENUE_ID` with the value below.
+3. Remove every setting that named the old networks: `RPC_URL`, `WS_RPC_URL`,
+   `INDEXER_URL`, `PRICE_FEED_URL`, `PRICE_FEED_QUOTE`, `CHAIN_ID`, `DECIMALS`,
+   `MM_TICK`, `MM_LOT`, and any contract-address override (`COLLATERAL`,
+   `TEST_USDC`, `BINARY_MODULE`, `MARKETS_CORE`, `MARKET_CREATOR`,
+   `CLOB_FACTORY`, `BINARY_POOL_IMPL`, `BINARY_SETTLEMENT`,
+   `COLLATERAL_ROUTER`, `MARKET_CREATOR_FACTORY`, `ORACLE_HUB`).
+4. Run `npm run ec:doctor` and fix anything it reports as an `ERROR`. A
+   `CHAIN_ID` that disagrees with `NETWORK` is refused outright.
+
 ## Configure the venue
 
-One deployment hosts several venues, and markets from all of them sit side by
-side in the indexer. Set `VENUE_ID` or the bots will refuse to guess — and note
-it **differs per network**:
+One deployment can host several venues, and markets from all of them sit side
+by side in the indexer. Set `VENUE_ID` or the bots refuse to guess when the
+live markets span more than one. On Somnia Tokyo the live markets of both
+networks sit on the same venue id (read off the market rows on 2026-12-08):
 
 ```bash
-# testnet
-VENUE_ID=0x679795a0195a1b76cdebb7c51d74e058aee92919b8c3389af86ef24535e8a28c
-# mainnet
-VENUE_ID=0x458b30c2d72bfd2c6317304a4594ecbafe5f729d3111b65fdc3a33bd48e5432d
+VENUE_ID=0xcc69885fda6bcc1a4ace058b4a62bf5e179ea78fd58a1ccd71c22cc9b688792f
 ```
 
-**These move.** Both networks changed venue three times in the first week of
-August, and for a while they shared one id before diverging again. Treat the
-values above as a starting point: if a bot reports no markets, or errors that
-live markets span several venues, read the venueId off a live market row.
-
-`NETWORK=testnet|mainnet` picks the deployment, the same as the spot side.
+**These move.** On the old networks the venue changed three times in one
+week. Treat the value above as a starting point: if a bot reports no markets,
+or errors that live markets span several venues, run `npm run ec:doctor`. It
+lists every venue the live markets sit on, in full and whatever `VENUE_ID`
+says, and marks the one `VENUE_ID` names.
 
 ## Sharp edges
 
@@ -139,10 +174,18 @@ covers each in more depth.
 12. **Do not parse the question text.** Its wording has changed several times.
     Read the `strike` and `intervalSec` fields instead.
 
-## Known limitation
+## The underlying price feed
 
 `ec-oracle-follow` needs the underlying BTC/ETH price, which no market row
-carries. The SDK bundles a price-feed endpoint for testnet only, so on mainnet
-the strategy exits at startup until either a mainnet feed exists or you wire
-`restSpotReader` in `signal.ts` to an exchange ticker of your choice. The other
-four strategies run on both networks.
+carries. It reads it from the price feed that indexes the network's own
+`PriceFeedScheduler`, and each network has one built in:
+
+| Network | Feed |
+|---|---|
+| testnet | `https://price-feed.hideki-dev.oracle.somnia.host/v1/graphql` |
+| mainnet | `https://price-feed.tokyo-prd.oracle.somnia.host/v1/graphql` (the SDK's `SOMNIA_TOKYO_PRICE_FEED`) |
+
+The SDK's `SOMNIA_TESTNET_PRICE_FEED` indexes the old testnet (chain `50312`),
+not the Somnia Tokyo testnet, so do not point a testnet bot at it.
+`PRICE_FEED_URL` overrides the built-in feed; to read an exchange ticker
+instead, wire `restSpotReader` in `signal.ts`.

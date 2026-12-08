@@ -54,9 +54,6 @@ function evaluateCase(log, testCase, exitCode) {
   for (const a of testCase.should ?? []) {
     results.should.push(evaluateAssertion(log, a, exitCode));
   }
-  if (testCase.id === "g1-fail-oracle-mainnet-feed" || testCase.id === "g3-oracle-no-feed") {
-    if (exitCode !== 0 && /No price feed configured/.test(log)) results.pass = true;
-  }
   return results;
 }
 

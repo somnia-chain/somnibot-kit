@@ -147,6 +147,9 @@ set only `RPC_URL` to trade through its own node now needs `WS_RPC_URL` for the 
 orders go through the markets SDK, which uses the WebSocket, and the kit refuses to send them
 to the public endpoint instead. With `RPC_URL` alone, session-key orders, cancels and cleanup by
 `POOL` still work.
+The `ec-*` Event Contracts bots made the same move, and their `VENUE_ID` changed with it;
+[docs/event-contracts.md](docs/event-contracts.md#networks) says what to do with positions on the
+old networks.
 
 ## License & disclaimer
 

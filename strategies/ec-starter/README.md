@@ -8,7 +8,7 @@ seeds inventory once via mint-a-pair, and crosses a resting quote.
 npm start -w ec-starter        # DRY_RUN=true by default
 ```
 
-Env: `PRIVATE_KEY` (funded, testnet STT + tUSDC via faucet), `DEPLOY_ENV`
-(`testnet` default), `TAKE_INTERVAL_MS`, `TAKE_MAX_SHARES`, `DRY_RUN`.
+Env: `PRIVATE_KEY` (funded, testnet STT + tUSDC via faucet), `NETWORK`
+(`testnet` default, the Somnia Tokyo testnet), `TAKE_INTERVAL_MS`, `TAKE_MAX_SHARES`, `DRY_RUN`.
 
 Read the sharp edges in [`docs/event-contracts.md`](../../docs/event-contracts.md) before going live.

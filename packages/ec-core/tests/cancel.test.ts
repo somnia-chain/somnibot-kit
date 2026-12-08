@@ -34,12 +34,18 @@ describe("isOrderGone", () => {
   });
 });
 
-function unifiedCtx(cancel: (id: string) => Promise<unknown>, openIds: string[] = []): EcContext {
+function unifiedCtx(
+  cancel: (id: string) => Promise<unknown>,
+  openIds: string[] = [],
+  noLegIds: string[] = [],
+): EcContext {
   return {
     config: {},
     exchange: {
       cancelOrder: vi.fn(cancel),
-      fetchOpenOrders: async () => openIds.map((id) => ({ id })),
+      // The SDK scopes an outcome symbol to that leg's orders.
+      fetchOpenOrders: async (symbol: string) =>
+        (symbol.endsWith("#NO") ? noLegIds : openIds).map((id) => ({ id })),
       loadMarkets: async () => ({
         m: { symbol: "BTC/tUSDC", type: "binary", active: true, info: { marketType: "BINARY" } },
       }),
@@ -66,6 +72,14 @@ describe("cancelVenueOrders", () => {
     const ctx = unifiedCtx((id) => outcomes[id]!(), ["a", "b", "c", "d"]);
     expect(await cancelVenueOrders(ctx)).toBe(2);
     expect(ctx.exchange.cancelOrder).toHaveBeenCalledTimes(4);
+  });
+
+  it("sweeps the NO leg too, on the NO symbol", async () => {
+    const ctx = unifiedCtx(async () => ({}), ["yes-ask"], ["no-sell", "no-buy"]);
+    expect(await cancelVenueOrders(ctx)).toBe(3);
+    expect(ctx.exchange.cancelOrder).toHaveBeenCalledWith("yes-ask", "BTC/tUSDC#YES");
+    expect(ctx.exchange.cancelOrder).toHaveBeenCalledWith("no-sell", "BTC/tUSDC#NO");
+    expect(ctx.exchange.cancelOrder).toHaveBeenCalledWith("no-buy", "BTC/tUSDC#NO");
   });
 });
 

@@ -15,12 +15,15 @@ export {
   envNum,
   loadEnv,
   makeChain,
+  resolveEcNetwork,
+  defaultEndpoints,
   type EcConfig,
   type EcAddresses,
   type Network,
   type PriceFeedConfig,
 } from "./config.js";
 export { DEPLOYMENTS, type NetworkDeployment } from "./addresses.js";
+export { endpointProblems, assertEndpoints, redactUrl } from "./endpoints.js";
 export {
   activeMarkets,
   marketOnchain,
@@ -47,6 +50,8 @@ export {
   tryCancel,
   isOrderGone,
   netPosition,
+  holdings,
+  netRange,
   untrackOrder,
   sellableSize,
   cancelById,
@@ -55,6 +60,7 @@ export {
   type Outcome,
   type PlaceLimitArgs,
   type PlacedOrder,
+  type Holdings,
 } from "./orders.js";
 
 export {

@@ -33,6 +33,7 @@
 //   npm start -w ec-oracle-follow
 
 import {
+  assertEndpoints,
   placeLimit,
   createExchange,
   envNum,
@@ -172,7 +173,7 @@ function marketInfo(
   const interval = Number(m.info.intervalSec);
   return {
     asset: m.info.asset,
-    strike: m.info.strike,
+    strike: m.info.strike ?? undefined,
     marketId: m.info.marketId,
     expiryMs: Number.isFinite(expiry) && expiry > 0 ? expiry * 1000 : null,
     intervalSec: Number.isFinite(interval) && interval > 0 ? interval : null,
@@ -460,6 +461,8 @@ async function main() {
   // A signer is only needed to send orders. In DRY_RUN you can watch the bot
   // reason about live books and a live feed with no key at all.
   const ctx = createExchange({ withSigner: !loadConfig().dryRun });
+  // Refuse an RPC or WebSocket on another chain before reading or sending anything.
+  await assertEndpoints(ctx.config);
 
   if (SPOT_SOURCE !== "sdk") {
     throw new Error(
@@ -469,8 +472,8 @@ async function main() {
   }
   if (!ctx.config.priceFeed) {
     throw new Error(
-      "No price feed configured — this bot needs the UNDERLYING price, which no market row carries. " +
-        "Set PRICE_FEED_URL in .env (testnet has a bundled default; mainnet does not yet).",
+      "No price feed configured: this bot needs the UNDERLYING price, which no market row carries. " +
+        "Both networks have a feed built in, so check that PRICE_FEED_URL in .env names a working one.",
     );
   }
   const spot = sdkSpotReader(ctx);

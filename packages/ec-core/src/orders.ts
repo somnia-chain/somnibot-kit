@@ -26,7 +26,7 @@
 // write does not throw (check the receipt), and orders must carry an expiry
 // capped at the market's own.
 
-import { ORDER_TYPE, type BinarySide, type MarketOnchain, type UnifiedMarket } from "@somnia-chain/markets-sdk";
+import { ORDER_TYPE, erc6909Abi, type BinarySide, type MarketOnchain, type UnifiedMarket } from "@somnia-chain/markets-sdk";
 import { assertTxOk, type EcContext } from "./exchange.js";
 
 /** Which leg of the market an order is on. */
@@ -147,7 +147,10 @@ export async function placeLimit(ctx: EcContext, args: PlaceLimitArgs): Promise<
 
   const filledRaw = (res.fills ?? []).reduce((acc, f) => acc + f.quantityFilled, 0n);
   const rested = res.orderId !== undefined && filledRaw < quantity;
-  if (rested) restingOrders.set(String(res.orderId), onchain);
+  if (rested) {
+    restingOrders.set(String(res.orderId), onchain);
+    placedSides.set(orderKey(onchain.pool, res.orderId!), SIDES[`${outcome}-${side}`]);
+  }
   return {
     rested,
     orderId: res.orderId,
@@ -258,6 +261,16 @@ async function assertFunded(
 const restingOrders = new Map<string, MarketOnchain>();
 
 /**
+ * The leg of each order this process placed that rested, keyed by pool and id.
+ *
+ * A binary pool's own order struct says only bid or ask: a bid can be BUY_YES
+ * or SELL_NO, and an ask SELL_YES or BUY_NO. So the chain cannot say which of
+ * our resting orders hold outcome tokens in escrow, and the placement can.
+ */
+const placedSides = new Map<string, BinarySide>();
+const orderKey = (pool: string, orderId: bigint | string) => `${pool.toLowerCase()}:${String(orderId)}`;
+
+/**
  * Forget an order we pulled by another route — the unified `cancelOrder`, say,
  * which a requoting loop uses every cycle. Without this the record only grows,
  * and the shutdown line reads "cancelled 13 of 34" when 21 of those were pulled
@@ -339,21 +352,129 @@ export async function cancelTracked(
   return { cancelled, tracked, failed };
 }
 
+/** What the wallet holds on one market, in human units. */
+export interface Holdings {
+  /** YES and NO in the wallet. Only these can be sold again, burned or redeemed now. */
+  yes: number;
+  no: number;
+  /** YES and NO our own resting sells hold in escrow. Still ours: a cancel returns them. */
+  yesInOrders: number;
+  noInOrders: number;
+  /**
+   * Resting orders of ours whose leg nothing could name yet, in shares. An ask
+   * is a YES sell (YES in escrow) or a NO buy (collateral in escrow); a bid is
+   * a NO sell (NO in escrow) or a YES buy. See {@link netRange}.
+   */
+  unknownAsks: number;
+  unknownBids: number;
+}
+
 /**
- * Net position on a market, in human units: YES held minus NO held.
+ * The wallet's YES and NO on a market, and what its resting sells hold.
+ *
+ * A resting sell takes its tokens out of the wallet until it fills or is
+ * pulled, so a wallet read alone sees a resting YES ask as a short. Measured on
+ * the Somnia Tokyo testnet: with a 1-share YES ask resting, the wallet read net
+ * -1, and cancelling it brought the share back.
+ *
+ * Balances and resting orders are read at one block, so an order that fills or
+ * is pulled between the reads cannot count twice or not at all. The remaining
+ * quantity of each order comes from the chain. Its leg comes from the placement
+ * for orders this process sent, and from the indexer for any other (a previous
+ * run, another process on the key). What the indexer cannot name yet is
+ * reported in `unknownAsks` and `unknownBids` rather than guessed.
+ */
+export async function holdings(ctx: EcContext, onchain: MarketOnchain): Promise<Holdings> {
+  const me = ctx.exchange.walletAddress;
+  if (!me) return { yes: 0, no: 0, yesInOrders: 0, noInOrders: 0, unknownAsks: 0, unknownBids: 0 };
+  const { client } = ctx.exchange;
+  const chain = client.getViemClient();
+  const blockNumber = await chain.getBlockNumber();
+  const balanceAt = (id: bigint) =>
+    chain.readContract({
+      address: onchain.outcomeToken,
+      abi: erc6909Abi,
+      functionName: "balanceOf",
+      args: [me, id],
+      blockNumber,
+    }) as Promise<bigint>;
+  const [yes, no, open] = await Promise.all([
+    balanceAt(onchain.yesId),
+    balanceAt(onchain.noId),
+    client.getOpenOrdersOnchain([onchain.pool], me, { blockNumber }),
+  ]);
+
+  let yesInOrders = 0n;
+  let noInOrders = 0n;
+  let unknownAsks = 0n;
+  let unknownBids = 0n;
+  const count = (side: BinarySide | null | undefined, o: { quantityRemaining: bigint; isBid: boolean }) => {
+    if (side === "SELL_YES") yesInOrders += o.quantityRemaining;
+    else if (side === "SELL_NO") noInOrders += o.quantityRemaining;
+    else if (!side) {
+      if (o.isBid) unknownBids += o.quantityRemaining;
+      else unknownAsks += o.quantityRemaining;
+    }
+  };
+
+  const resting = new Set<string>();
+  const unnamed: { orderId: bigint; quantityRemaining: bigint; isBid: boolean }[] = [];
+  for (const o of open.orders) {
+    const key = orderKey(onchain.pool, o.orderId);
+    resting.add(key);
+    const side = placedSides.get(key);
+    if (side) count(side, o);
+    else unnamed.push(o);
+  }
+  // Forget orders on this pool that are no longer resting: filled or pulled.
+  const prefix = orderKey(onchain.pool, "");
+  for (const key of [...placedSides.keys()]) {
+    if (key.startsWith(prefix) && !resting.has(key)) placedSides.delete(key);
+  }
+
+  if (unnamed.length > 0) {
+    // An indexer outage leaves these unknown, which the caller can see.
+    const rows = await client.getOpenOrders(me, { pool: onchain.pool.toLowerCase() }).catch(() => []);
+    const sides = new Map(rows.map((r) => [r.orderId, r.side]));
+    for (const o of unnamed) count(sides.get(String(o.orderId)), o);
+  }
+
+  const one = Number(10n ** BigInt(ctx.config.decimals));
+  return {
+    yes: Number(yes) / one,
+    no: Number(no) / one,
+    yesInOrders: Number(yesInOrders) / one,
+    noInOrders: Number(noInOrders) / one,
+    unknownAsks: Number(unknownAsks) / one,
+    unknownBids: Number(unknownBids) / one,
+  };
+}
+
+/**
+ * Net position as a point and a range: YES held minus NO held, counting what
+ * our resting sells hold in escrow.
+ *
+ * `net` counts an order of unknown leg as holding nothing, as a wallet read
+ * does. The true position lies in `[low, high]`: an unknown ask may hold YES
+ * (raising it), an unknown bid may hold NO (lowering it). Check a cap on the
+ * side it guards: `high` before adding YES exposure, `low` before adding NO
+ * exposure. When every order is named the three agree.
+ */
+export function netRange(h: Holdings): { net: number; low: number; high: number } {
+  const net = h.yes + h.yesInOrders - (h.no + h.noInOrders);
+  return { net, low: net - h.unknownBids, high: net + h.unknownAsks };
+}
+
+/**
+ * Net position on a market, in human units: YES held minus NO held, counting
+ * what our own resting sells hold in escrow (see {@link holdings} and, for
+ * caps, {@link netRange}).
  *
  * A complete set (one of each) is worth exactly one collateral whatever the
  * outcome, so the risk a bot carries is the IMBALANCE, not the gross holding.
  */
 export async function netPosition(ctx: EcContext, onchain: MarketOnchain): Promise<number> {
-  const me = ctx.exchange.walletAddress;
-  if (!me) return 0;
-  const one = Number(10n ** BigInt(ctx.config.decimals));
-  const [yes, no] = await Promise.all([
-    ctx.exchange.client.getOutcomeBalance({ outcomeToken: onchain.outcomeToken, account: me, id: onchain.yesId }),
-    ctx.exchange.client.getOutcomeBalance({ outcomeToken: onchain.outcomeToken, account: me, id: onchain.noId }),
-  ]);
-  return (Number(yes) - Number(no)) / one;
+  return netRange(await holdings(ctx, onchain)).net;
 }
 
 /**
@@ -363,14 +484,20 @@ export async function netPosition(ctx: EcContext, onchain: MarketOnchain): Promi
  * and perp portfolios — the whole wallet. Using it to tidy up on the way out
  * means a bot sharing a key with anything else pulls that other thing's orders
  * too. Ask per market instead, over the venue scope the bot actually trades.
+ *
+ * Ask for both legs. On an outcome symbol the SDK returns that leg's orders
+ * only, so asking for YES alone left every resting NO-leg order (a SELL_NO, a
+ * BUY_NO) on the book; measured on the Somnia Tokyo testnet.
  */
 export async function cancelVenueOrders(ctx: EcContext): Promise<number> {
   const { activeMarkets, outcomeSymbols } = await import("./markets.js");
   let cancelled = 0;
   for (const m of await activeMarkets(ctx, { max: 100 })) {
-    const { yes } = outcomeSymbols(m);
-    for (const o of await ctx.exchange.fetchOpenOrders(yes).catch(() => [])) {
-      if ((await tryCancel(ctx, o.id, yes)) === "cancelled") cancelled++;
+    const { yes, no } = outcomeSymbols(m);
+    for (const symbol of [yes, no]) {
+      for (const o of await ctx.exchange.fetchOpenOrders(symbol).catch(() => [])) {
+        if ((await tryCancel(ctx, o.id, symbol)) === "cancelled") cancelled++;
+      }
     }
   }
   return cancelled;

@@ -30,6 +30,7 @@
 //   npm start -w ec-maker
 
 import {
+  assertEndpoints,
   createExchange,
   envNum,
   maybeClaim,
@@ -40,7 +41,8 @@ import {
   marketOnchain,
   isTradable,
   minLeftSec,
-  netPosition,
+  holdings,
+  netRange,
   outcomeSymbols,
   seedInventory,
   quantize,
@@ -136,10 +138,12 @@ async function quoteOne(ctx: EcContext, market: UnifiedMarket): Promise<void> {
   // two-sided quote does not keep a maker flat on its own. Computed before the
   // dry-run branch: a dry run that advertises a quote the live path would skip
   // is worse than no dry run.
-  const net = await netPosition(ctx, onchain);
-  const skipBid = net >= MAX_NET;
-  const skipAsk = net <= -MAX_NET;
-  const capNote = (skip: boolean) => (skip ? `none (net ${net.toFixed(2)} at cap)` : null);
+  // Each side checks the end of the range it would push further: an order whose
+  // leg the indexer cannot name yet may be holding YES or NO.
+  const pos = netRange(await holdings(ctx, onchain));
+  const skipBid = pos.high >= MAX_NET;
+  const skipAsk = pos.low <= -MAX_NET;
+  const capNote = (skip: boolean) => (skip ? `none (net ${pos.net.toFixed(2)} at cap)` : null);
 
   if (ctx.config.dryRun) {
     log(
@@ -176,6 +180,8 @@ async function main() {
   // A signer is only needed to actually send orders. In DRY_RUN you can watch
   // the bot reason about live books with no key at all.
   const ctx = createExchange({ withSigner: !loadConfig().dryRun });
+  // Refuse an RPC or WebSocket on another chain before reading or sending anything.
+  await assertEndpoints(ctx.config);
   log(`maker-bot up as ${ctx.exchange.walletAddress ?? "(no key, dry run)"} · dryRun=${ctx.config.dryRun} · spread=±${HALF_SPREAD} size=${QUOTE_SIZE}`);
 
   let stop = false;

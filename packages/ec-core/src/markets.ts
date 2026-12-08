@@ -292,6 +292,18 @@ export async function explainEmptyScope(ctx: EcContext): Promise<string> {
       `Check NETWORK=testnet|mainnet in .env, and read VENUE_ID off a live market row (docs/event-contracts.md).`
     );
   }
+  // This read is a second one, made after the caller's came back empty. When a
+  // window rolls over between the two, the new markets are here and in scope,
+  // and blaming the venue id would send the operator to fix a setting that is
+  // right (seen on the Somnia Tokyo testnet at a 5-minute rollover).
+  const scope: VenueScope = venueId ? { venueId } : operatorId !== undefined ? { operatorId } : {};
+  const scoped = scope.venueId || scope.operatorId !== undefined ? live.filter((m) => inVenue(scope, m)) : live;
+  if (scoped.length > 0) {
+    return (
+      `${scoped.length} market(s) in this venue scope went live after the previous read, ` +
+      `which happens when a window rolls over; the next cycle picks them up.`
+    );
+  }
   return (
     `${live.length} active binary market(s) exist, but none matched this venue scope ` +
     `(venueId=${venueId ?? "unset"} operatorId=${operatorId ?? "unset"}). ` +

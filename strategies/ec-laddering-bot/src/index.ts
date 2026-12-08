@@ -15,7 +15,10 @@
 //   npm start -w ec-laddering-bot
 
 import {
+  assertEndpoints,
   assertTxOk,
+  holdings,
+  netRange,
   placeLimit,
   cancelTracked,
   cancelVenueOrders,
@@ -35,7 +38,6 @@ import {
   snapshot,
   quantize,
   toRawUnits,
-  toHuman,
   assertProbability,
   clampProbability,
   assertInventoryForSell,
@@ -79,20 +81,22 @@ let flattenLogged = false;
 let lastHeartbeat = 0;
 
 interface Balances {
+  /** YES and NO in the wallet: what a sell, a burn or an IOC can use right now. */
   yes: number;
   no: number;
+  /** YES minus NO, counting what our resting sells hold in escrow. */
   net: number;
+  /** Where net can be, given resting orders whose leg is not known yet. */
+  low: number;
+  high: number;
 }
 
 async function readBalances(ctx: EcContext, onchain: MarketOnchain): Promise<Balances> {
-  const addr = ctx.exchange.walletAddress;
-  if (!addr) return { yes: 0, no: 0, net: 0 };
-  const dp = onchain.decimals;
-  const yesRaw = await ctx.exchange.client.getOutcomeBalance({ outcomeToken: onchain.outcomeToken, account: addr, id: onchain.yesId });
-  const noRaw = await ctx.exchange.client.getOutcomeBalance({ outcomeToken: onchain.outcomeToken, account: addr, id: onchain.noId });
-  const yes = toHuman(yesRaw, dp);
-  const no = toHuman(noRaw, dp);
-  return { yes, no, net: yes - no };
+  // A resting ask holds its YES in escrow. Reading the wallet alone, the ladder
+  // saw its own ask as a short (net -1 on the Somnia Tokyo testnet with one
+  // 1-share ask resting) and capped the wrong side.
+  const h = await holdings(ctx, onchain);
+  return { yes: h.yes, no: h.no, ...netRange(h) };
 }
 
 async function cancelOpenOn(ctx: EcContext, symbol: string): Promise<number> {
@@ -192,8 +196,11 @@ function buildRungs(center: number, size: number): Rung[] {
 
 function filterRungs(rungs: Rung[], bal: Balances, size: number): Rung[] {
   return rungs.filter((r) => {
-    if (r.side === "buy" && bal.net >= MAX_NET) return false;
-    if (r.side === "sell" && bal.net <= -MAX_NET) return false;
+    // Each cap checks the end of the range its side pushes further.
+    if (r.side === "buy" && bal.high >= MAX_NET) return false;
+    if (r.side === "sell" && bal.low <= -MAX_NET) return false;
+    // Read after the stale rungs were pulled: YES still held by an ask whose
+    // cancel failed is not in the wallet, so it cannot back a new sell.
     if (r.side === "sell" && bal.yes < size - 1e-9) return false;
     return true;
   });
@@ -303,11 +310,14 @@ async function cycleGrid(
     return;
   }
 
-  const bal = await readBalances(ctx, onchain);
-  const rungs = filterRungs(buildRungs(center, size), bal, size);
-
+  // Pull the stale rungs first. They are what this refresh replaces, a failed
+  // position read must not leave them resting, and with them gone the wallet
+  // holds what the new sells may use.
   const canceled = await cancelOpenOn(ctx, yes);
   if (canceled > 0) log(`${yes}: refreshed ladder (canceled ${canceled} stale order(s))`);
+
+  const bal = await readBalances(ctx, onchain);
+  const rungs = filterRungs(buildRungs(center, size), bal, size);
 
   const bidParts: string[] = [];
   const askParts: string[] = [];
@@ -362,6 +372,8 @@ async function main() {
   }
 
   const ctx = createExchange({ withSigner: !loadConfig().dryRun });
+  // Refuse an RPC or WebSocket on another chain before reading or sending anything.
+  await assertEndpoints(ctx.config);
   log(
     `ec-laddering-bot up as ${ctx.exchange.walletAddress ?? "(no key, dry run)"} · dryRun=${ctx.config.dryRun} · ` +
       `network=${ctx.config.network} · levels=${LEVELS} spacing=${SPACING} size=${RUNG_SIZE} maxNet=${MAX_NET} flatten=${FLATTEN_OVERRIDE_MS ? FLATTEN_OVERRIDE_MS / 1000 + "s" : "40% of window"}`,
