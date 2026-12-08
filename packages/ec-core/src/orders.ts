@@ -442,14 +442,20 @@ export async function netPosition(ctx: EcContext, onchain: MarketOnchain): Promi
  * and perp portfolios — the whole wallet. Using it to tidy up on the way out
  * means a bot sharing a key with anything else pulls that other thing's orders
  * too. Ask per market instead, over the venue scope the bot actually trades.
+ *
+ * Ask for both legs. On an outcome symbol the SDK returns that leg's orders
+ * only, so asking for YES alone left every resting NO-leg order (a SELL_NO, a
+ * BUY_NO) on the book; measured on the Somnia Tokyo testnet.
  */
 export async function cancelVenueOrders(ctx: EcContext): Promise<number> {
   const { activeMarkets, outcomeSymbols } = await import("./markets.js");
   let cancelled = 0;
   for (const m of await activeMarkets(ctx, { max: 100 })) {
-    const { yes } = outcomeSymbols(m);
-    for (const o of await ctx.exchange.fetchOpenOrders(yes).catch(() => [])) {
-      if ((await tryCancel(ctx, o.id, yes)) === "cancelled") cancelled++;
+    const { yes, no } = outcomeSymbols(m);
+    for (const symbol of [yes, no]) {
+      for (const o of await ctx.exchange.fetchOpenOrders(symbol).catch(() => [])) {
+        if ((await tryCancel(ctx, o.id, symbol)) === "cancelled") cancelled++;
+      }
     }
   }
   return cancelled;
