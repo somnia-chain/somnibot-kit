@@ -10,7 +10,7 @@
 // each resting order's remaining quantity but only bid or ask, so the leg comes
 // from the placement (this process) or the indexer (anything else).
 import { describe, expect, it } from "vitest";
-import { holdings, netPosition, placeLimit } from "../src/orders.js";
+import { holdings, netPosition, netRange, placeLimit } from "../src/orders.js";
 import type { EcContext } from "../src/exchange.js";
 
 const ONE = 10n ** 6n;
@@ -34,7 +34,11 @@ interface Book {
   indexed: { orderId: string; side: string | null }[];
   indexerDown?: boolean;
   nextId: bigint;
+  /** The block each read was pinned to, in call order. */
+  reads?: bigint[];
 }
+
+const BLOCK = 1234n;
 
 function ctxFor(book: Book): EcContext {
   return {
@@ -42,14 +46,21 @@ function ctxFor(book: Book): EcContext {
     exchange: {
       walletAddress: "0x0000000000000000000000000000000000000001",
       client: {
-        getViemClient: () => ({ getBalance: async () => 1n }),
+        getViemClient: () => ({
+          getBalance: async () => 1n,
+          getBlockNumber: async () => BLOCK,
+          readContract: async ({ args, blockNumber }: { args: [string, bigint]; blockNumber: bigint }) => {
+            (book.reads ??= []).push(blockNumber);
+            return args[1] === 1n ? book.yes : book.no;
+          },
+        }),
         getErc20Balance: async () => 10n ** 12n,
         getVaultBalance: async () => 0n,
         getOutcomeBalance: async ({ id }: { id: bigint }) => (id === 1n ? book.yes : book.no),
-        getOpenOrdersOnchain: async () => ({
-          orders: book.resting.map((o) => ({ ...o, pool: POOL })),
-          blockNumber: 1n,
-        }),
+        getOpenOrdersOnchain: async (_pools: string[], _owner: string, opts: { blockNumber: bigint }) => {
+          (book.reads ??= []).push(opts.blockNumber);
+          return { orders: book.resting.map((o) => ({ ...o, pool: POOL })), blockNumber: opts.blockNumber };
+        },
         getOpenOrders: async () => {
           if (book.indexerDown) throw new Error("indexer unavailable");
           return book.indexed;
@@ -85,7 +96,23 @@ describe("netPosition", () => {
     // What the wallet alone says: one YES gone.
     expect(Number(book.yes - book.no) / Number(ONE)).toBe(-1);
     expect(await netPosition(ctx, ONCHAIN)).toBe(0);
-    expect(await holdings(ctx, ONCHAIN)).toEqual({ yes: 1, no: 2, yesInOrders: 1, noInOrders: 0 });
+    expect(await holdings(ctx, ONCHAIN)).toEqual({
+      yes: 1,
+      no: 2,
+      yesInOrders: 1,
+      noInOrders: 0,
+      unknownAsks: 0,
+      unknownBids: 0,
+    });
+  });
+
+  it("reads both balances and the resting orders at one block", async () => {
+    const book: Book = { yes: 2n * ONE, no: 2n * ONE, resting: [], indexed: [], nextId: 150n };
+    const ctx = ctxFor(book);
+    await rest(ctx, book, "YES", "sell", 1, 0.55);
+    book.reads = [];
+    await holdings(ctx, ONCHAIN);
+    expect(book.reads).toEqual([BLOCK, BLOCK, BLOCK]);
   });
 
   it("counts a resting NO sell on the NO leg, and nothing for buys", async () => {
@@ -95,7 +122,14 @@ describe("netPosition", () => {
     // A NO buy rests as an ask, like a YES sell, but escrows collateral.
     await rest(ctx, book, "NO", "buy", 1, 0.2);
     await rest(ctx, book, "YES", "buy", 1, 0.3);
-    expect(await holdings(ctx, ONCHAIN)).toEqual({ yes: 2, no: 1, yesInOrders: 0, noInOrders: 1 });
+    expect(await holdings(ctx, ONCHAIN)).toEqual({
+      yes: 2,
+      no: 1,
+      yesInOrders: 0,
+      noInOrders: 1,
+      unknownAsks: 0,
+      unknownBids: 0,
+    });
     expect(await netPosition(ctx, ONCHAIN)).toBe(0);
   });
 
@@ -119,7 +153,8 @@ describe("netPosition", () => {
     expect(await netPosition(ctxFor(book), ONCHAIN)).toBe(0);
   });
 
-  it("counts an order it cannot classify as holding nothing, as the wallet read did", async () => {
+  it("reports an order it cannot name, and widens the range on the side it may hold", async () => {
+    // An ask of unknown leg: a YES sell (YES in escrow) or a NO buy (none).
     const lagging: Book = {
       yes: 1n * ONE,
       no: 2n * ONE,
@@ -127,8 +162,22 @@ describe("netPosition", () => {
       indexed: [],
       nextId: 500n,
     };
-    expect(await netPosition(ctxFor(lagging), ONCHAIN)).toBe(-1);
-    expect(await netPosition(ctxFor({ ...lagging, indexerDown: true }), ONCHAIN)).toBe(-1);
+    for (const book of [lagging, { ...lagging, indexerDown: true }]) {
+      const h = await holdings(ctxFor(book), ONCHAIN);
+      expect(h.unknownAsks).toBe(1);
+      expect(netRange(h)).toEqual({ net: -1, low: -1, high: 0 });
+      expect(await netPosition(ctxFor(book), ONCHAIN)).toBe(-1);
+    }
+
+    // A bid of unknown leg: a NO sell (NO in escrow) or a YES buy (none).
+    const bid: Book = {
+      yes: 2n * ONE,
+      no: 1n * ONE,
+      resting: [{ orderId: 9n, quantityRemaining: 1n * ONE, isBid: true }],
+      indexed: [{ orderId: "9", side: null }],
+      nextId: 550n,
+    };
+    expect(netRange(await holdings(ctxFor(bid), ONCHAIN))).toEqual({ net: 1, low: 0, high: 1 });
   });
 
   it("forgets the leg of an order once it stops resting, so a reused id is asked about again", async () => {

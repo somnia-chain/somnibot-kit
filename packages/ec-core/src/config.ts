@@ -166,6 +166,22 @@ const INDEXERS: Record<Network, string> = {
   mainnet: "https://tokyo-prd.smk.somnia.host/v1/graphql",
 };
 
+/** The built-in endpoints of a network, before RPC_URL, WS_RPC_URL, INDEXER_URL or PRICE_FEED_URL. */
+export function defaultEndpoints(network: Network): {
+  rpcUrl: string;
+  wsRpcUrl: string;
+  indexerUrl: string;
+  priceFeedUrl: string;
+} {
+  const chain = SDK_CHAINS[network];
+  return {
+    rpcUrl: sdkHttp(chain),
+    wsRpcUrl: sdkWs(chain),
+    indexerUrl: INDEXERS[network],
+    priceFeedUrl: PRICE_FEEDS[network].url,
+  };
+}
+
 /** Old NETWORK values that still name a network. */
 const NETWORK_ALIASES: Record<string, Network> = { hideki: "testnet", tokyo: "mainnet" };
 
@@ -193,13 +209,26 @@ export function loadConfig(): EcConfig {
   loadEnv();
   // NETWORK first: the Railway entrypoint prints it in its banner, so reading a
   // different variable here would let the log say mainnet while the bot traded
-  // testnet.
-  const fromNetwork = env("NETWORK");
-  const network = fromNetwork
-    ? resolveEcNetwork(fromNetwork)
-    : resolveEcNetwork(env("DEPLOY_ENV"), "DEPLOY_ENV");
+  // testnet. A NETWORK that is set but blank still means the testnet, as it
+  // always has; only an unset one falls back to DEPLOY_ENV.
+  const network =
+    process.env.NETWORK !== undefined
+      ? resolveEcNetwork(process.env.NETWORK)
+      : resolveEcNetwork(process.env.DEPLOY_ENV, "DEPLOY_ENV");
   const deployment = DEPLOYMENTS[network];
   const chain = SDK_CHAINS[network];
+
+  // A fork keeps the chain id of the network it forks (anvil does by default),
+  // so CHAIN_ID can only agree with NETWORK or be a leftover. A leftover from
+  // the old Event Contracts networks (50312, 5031), next to old endpoints, would
+  // otherwise pass every endpoint check while the addresses are Somnia Tokyo's.
+  const chainIdRaw = env("CHAIN_ID");
+  if (chainIdRaw !== undefined && Number(chainIdRaw) !== deployment.chainId) {
+    throw new Error(
+      `CHAIN_ID=${chainIdRaw} does not match NETWORK=${network} (chain ${deployment.chainId}). ` +
+        "Unset CHAIN_ID; a fork keeps the chain id of the network it forks.",
+    );
+  }
 
   const pk = (process.env.PRIVATE_KEY ?? process.env.TAKER_PRIVATE_KEY ?? "").trim();
   const venueId = (process.env.VENUE_ID ?? "").trim();
@@ -207,7 +236,7 @@ export function loadConfig(): EcConfig {
 
   return {
     network,
-    chainId: num("CHAIN_ID", deployment.chainId),
+    chainId: deployment.chainId,
     rpcUrl: env("RPC_URL") ?? sdkHttp(chain),
     wsRpcUrl: env("WS_RPC_URL") ?? sdkWs(chain),
     indexerUrl: env("INDEXER_URL") ?? INDEXERS[network],
@@ -229,8 +258,9 @@ export function loadConfig(): EcConfig {
     lot: BigInt(num("MM_LOT", network === "mainnet" ? 1_000_000_000_000_000 : 1_000)),
     inventory: num("MM_INVENTORY", network === "mainnet" ? 1 : 200),
     maxMarkets: num("MM_MAX_MARKETS", 8),
+    // Blank means the default, like every other setting here.
     faucetEnabled:
-      process.env.FAUCET_ENABLED !== undefined ? process.env.FAUCET_ENABLED !== "false" : network !== "mainnet",
+      env("FAUCET_ENABLED") !== undefined ? env("FAUCET_ENABLED") !== "false" : network !== "mainnet",
     dryRun: (process.env.DRY_RUN ?? "true") !== "false" && process.env.DRY_RUN !== "0",
   };
 }
@@ -240,9 +270,9 @@ export function loadConfig(): EcConfig {
  *
  * On the default endpoints it is the SDK's own chain, whose `send` and
  * `session` routes take the SDK's transactions straight to a validator. With
- * RPC_URL, WS_RPC_URL or CHAIN_ID set (a fork, a private node) those routes are
- * left out, so every request, sends included, goes to the configured endpoints
- * and nothing reaches the public network.
+ * RPC_URL or WS_RPC_URL set (a fork, a private node) those routes are left
+ * out, so every request, sends included, goes to the configured endpoints and
+ * nothing reaches the public network.
  */
 export function makeChain(cfg: Pick<EcConfig, "network" | "chainId" | "rpcUrl" | "wsRpcUrl">): Chain {
   const sdk = SDK_CHAINS[cfg.network];
@@ -254,3 +284,9 @@ export function makeChain(cfg: Pick<EcConfig, "network" | "chainId" | "rpcUrl" |
     rpcUrls: { default: { http: [cfg.rpcUrl], webSocket: [cfg.wsRpcUrl] } },
   });
 }
+
+// Load .env as soon as the kit is imported. Every ec-* strategy reads its knobs
+// (OF_MAX_SHARES, MM_MAX_INVENTORY and the rest) into constants at module load,
+// before main() reaches createExchange; without this a value set only in .env
+// was ignored and the default applied. Existing variables still win.
+loadEnv();

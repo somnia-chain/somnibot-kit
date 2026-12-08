@@ -62,16 +62,30 @@ Event Contracts trade on Somnia Tokyo, like the spot and perp bots, and
 
 The contract addresses are the markets SDK's own sets for these networks
 (`SOMNIA_HIDEKI_TESTNET_ADDRESSES` and `SOMNIA_TOKYO_ADDRESSES`), so they move
-with the SDK version the kit pins. `npm run ec:doctor` checks that your RPC
-and WebSocket are on the network's chain before it reads anything else.
+with the SDK version the kit pins. Every `ec-*` bot checks at startup that
+your RPC and WebSocket are on the network's chain, and refuses to run if
+either is not. `npm run ec:doctor` runs the same check and also flags an
+address override with no code on the chain and a `DECIMALS` that disagrees
+with the collateral.
 
 **Moving from an older version of this kit:** the `ec-*` bots used to read
 `NETWORK=testnet` as the Shannon testnet (chain `50312`) and `NETWORK=mainnet`
-as chain `5031`. They no longer reach either. Before you switch, redeem
-anything settled there and cancel anything still resting with the version you
-ran before (`CLAIM=1 npm start -w ec-settlement` sweeps the claims). Then
-replace `VENUE_ID` with the value below and drop any `RPC_URL`, `WS_RPC_URL`,
-`INDEXER_URL`, `PRICE_FEED_URL` or `CHAIN_ID` that named the old networks.
+as chain `5031`. They no longer reach either. Before you switch:
+
+1. With the version you ran before, redeem anything settled and cancel
+   anything still resting: `DRY_RUN=false CLAIM=1 npm start -w ec-settlement`
+   sweeps the claims. Without `DRY_RUN=false` it only logs what it would
+   redeem. Check that its log lists a `redeemed` line for each holding you
+   expect.
+2. Replace `VENUE_ID` with the value below.
+3. Remove every setting that named the old networks: `RPC_URL`, `WS_RPC_URL`,
+   `INDEXER_URL`, `PRICE_FEED_URL`, `PRICE_FEED_QUOTE`, `CHAIN_ID`, `DECIMALS`,
+   `MM_TICK`, `MM_LOT`, and any contract-address override (`COLLATERAL`,
+   `TEST_USDC`, `BINARY_MODULE`, `MARKETS_CORE`, `MARKET_CREATOR`,
+   `CLOB_FACTORY`, `BINARY_POOL_IMPL`, `BINARY_SETTLEMENT`,
+   `COLLATERAL_ROUTER`, `MARKET_CREATOR_FACTORY`, `ORACLE_HUB`).
+4. Run `npm run ec:doctor` and fix anything it reports as an `ERROR`. A
+   `CHAIN_ID` that disagrees with `NETWORK` is refused outright.
 
 ## Configure the venue
 
@@ -86,8 +100,9 @@ VENUE_ID=0xcc69885fda6bcc1a4ace058b4a62bf5e179ea78fd58a1ccd71c22cc9b688792f
 
 **These move.** On the old networks the venue changed three times in one
 week. Treat the value above as a starting point: if a bot reports no markets,
-or errors that live markets span several venues, run `npm run ec:doctor` and
-read the venueId off a live market row.
+or errors that live markets span several venues, run `npm run ec:doctor`. It
+lists every venue the live markets sit on, in full and whatever `VENUE_ID`
+says, and marks the one `VENUE_ID` names.
 
 ## Sharp edges
 

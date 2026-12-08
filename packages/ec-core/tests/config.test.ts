@@ -16,11 +16,12 @@ import {
   SOMNIA_TOKYO_PRICE_FEED,
 } from "@somnia-chain/markets-sdk";
 import { hidekiTestnet, somniaTokyo } from "@somnia-chain/markets-sdk/chains";
-import { loadConfig, makeChain, resolveEcNetwork } from "../src/config.js";
+import { loadConfig, loadEnv, makeChain, resolveEcNetwork } from "../src/config.js";
 
-// Every variable loadConfig reads for these cases. Set blank rather than
-// deleted, so a developer's own .env cannot fill them in (dotenv never
-// overrides a variable that exists).
+// Every variable loadConfig reads that these cases assert on, the address
+// overrides included. The kit loads .env once, on import; loading it here
+// first means a developer's own .env has already been read when the fixture
+// unsets these, and cannot fill them back in.
 const KEYS = [
   "NETWORK",
   "DEPLOY_ENV",
@@ -30,16 +31,28 @@ const KEYS = [
   "CHAIN_ID",
   "PRICE_FEED_URL",
   "PRICE_FEED_QUOTE",
-  "BINARY_MODULE",
   "DECIMALS",
   "MM_TICK",
   "MM_LOT",
+  "FAUCET_ENABLED",
+  "COLLATERAL",
+  "TEST_USDC",
+  "BINARY_MODULE",
+  "MARKETS_CORE",
+  "MARKET_CREATOR",
+  "CLOB_FACTORY",
+  "BINARY_POOL_IMPL",
+  "BINARY_SETTLEMENT",
+  "COLLATERAL_ROUTER",
+  "MARKET_CREATOR_FACTORY",
+  "ORACLE_HUB",
 ];
 let saved: Record<string, string | undefined> = {};
 
 beforeEach(() => {
+  loadEnv();
   saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
-  for (const k of KEYS) process.env[k] = "";
+  for (const k of KEYS) delete process.env[k];
 });
 afterEach(() => {
   for (const k of KEYS) {
@@ -96,14 +109,38 @@ describe("loadConfig", () => {
     expect(cfg.priceFeed).toEqual({ url: SOMNIA_TOKYO_PRICE_FEED.url, quote: "USDC" });
   });
 
-  it("falls back to DEPLOY_ENV when NETWORK is blank", () => {
+  it("falls back to DEPLOY_ENV only when NETWORK is unset", () => {
     process.env.DEPLOY_ENV = "mainnet";
     expect(loadConfig().network).toBe("mainnet");
+    // Set but blank still means the testnet, as it always has: only an unset
+    // NETWORK falls back, which is also what the Railway banner prints.
+    process.env.NETWORK = "";
+    expect(loadConfig().network).toBe("testnet");
   });
 
   it("refuses an unknown DEPLOY_ENV rather than trade the testnet", () => {
     process.env.DEPLOY_ENV = "mainnet-production";
     expect(() => loadConfig()).toThrow(/^DEPLOY_ENV="mainnet-production" is not a network/);
+  });
+
+  it("refuses a CHAIN_ID that disagrees with NETWORK, and accepts one that agrees", () => {
+    process.env.NETWORK = "testnet";
+    process.env.CHAIN_ID = "50312";
+    expect(() => loadConfig()).toThrow(/^CHAIN_ID=50312 does not match NETWORK=testnet \(chain 50383\)/);
+    process.env.CHAIN_ID = "50383";
+    expect(loadConfig().chainId).toBe(50383);
+    process.env.CHAIN_ID = " ";
+    expect(loadConfig().chainId).toBe(50383);
+  });
+
+  it("reads a blank FAUCET_ENABLED as the network default", () => {
+    process.env.FAUCET_ENABLED = "";
+    process.env.NETWORK = "mainnet";
+    expect(loadConfig().faucetEnabled).toBe(false);
+    process.env.NETWORK = "testnet";
+    expect(loadConfig().faucetEnabled).toBe(true);
+    process.env.FAUCET_ENABLED = "false";
+    expect(loadConfig().faucetEnabled).toBe(false);
   });
 
   it("takes PRICE_FEED_URL and per-address overrides from the environment", () => {
@@ -133,14 +170,5 @@ describe("makeChain", () => {
     expect(chain.rpcUrls.default.webSocket).toEqual(["ws://127.0.0.1:8546"]);
     expect(Object.keys(chain.rpcUrls)).toEqual(["default"]);
     expect(chain.nativeCurrency.symbol).toBe("STT");
-  });
-
-  it("drops them too when only CHAIN_ID differs", () => {
-    process.env.NETWORK = "mainnet";
-    process.env.CHAIN_ID = "31337";
-    const chain = makeChain(loadConfig());
-    expect(chain.id).toBe(31337);
-    expect(Object.keys(chain.rpcUrls)).toEqual(["default"]);
-    expect(chain.nativeCurrency.symbol).toBe("SOMI");
   });
 });

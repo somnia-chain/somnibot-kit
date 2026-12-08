@@ -72,9 +72,11 @@ function main() {
 
   // Every bot family reads NETWORK=testnet as the Somnia Tokyo testnet and
   // NETWORK=mainnet as Somnia Tokyo. A live mainnet perp run also needs
-  // MAINNET_CONFIRM=yes.
+  // MAINNET_CONFIRM=yes. The ec-* bots fall back to DEPLOY_ENV when NETWORK is
+  // unset (packages/ec-core/src/config.ts), so the banner does too.
 
-  const network = process.env.NETWORK ?? "testnet";
+  const network =
+    process.env.NETWORK ?? (strategy.startsWith("ec-") ? process.env.DEPLOY_ENV : undefined) ?? "testnet";
   const dryRun = process.env.DRY_RUN ?? "true";
   console.log(
     `[railway-start] strategy=${strategy} network=${network} dryRun=${dryRun} wallet=derived-from-key`,

@@ -35,6 +35,7 @@
 //   npm start -w ec-passive
 
 import {
+  assertEndpoints,
   createExchange,
   envNum,
   maybeClaim,
@@ -118,6 +119,8 @@ async function pickMarket(
 async function main() {
   if (SIDE !== "up" && SIDE !== "down") throw new Error(`EC_SIDE must be "up" or "down", got "${SIDE}"`);
   const ctx = createExchange({ withSigner: !loadConfig().dryRun });
+  // Refuse an RPC or WebSocket on another chain before reading or sending anything.
+  await assertEndpoints(ctx.config);
   log(
     `ec-passive up as ${ctx.exchange.walletAddress ?? "(no key, dry run)"} · dryRun=${ctx.config.dryRun}` +
       ` · side=${SIDE} target=${TARGET} size=${SIZE} max=${MAX_POSITION}${UNDERLYING ? ` underlying=${UNDERLYING}` : ""}`,

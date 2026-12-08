@@ -14,7 +14,7 @@
 import { config as dotenv } from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createPublicClient, formatUnits, http, webSocket } from "viem";
+import { createPublicClient, formatUnits, http, parseAbi } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
 dotenv({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
@@ -31,16 +31,31 @@ const {
   snapshot,
   MARKET_STATUS,
   toHuman,
+  venueOf,
+  operatorOf,
+  endpointProblems,
+  redactUrl,
+  defaultEndpoints,
+  DEPLOYMENTS,
 } = await import("@somnibot-kit/ec-core");
 
 const statusName = (s: number) =>
   Object.keys(MARKET_STATUS).find((k) => MARKET_STATUS[k as keyof typeof MARKET_STATUS] === s) ?? String(s);
 
-function shortVenue(scope: { venueId?: string; operatorId?: number }): string {
-  if (scope.venueId) return scope.venueId.slice(0, 10) + "…";
+function describeScope(scope: { venueId?: string; operatorId?: number }): string {
+  if (scope.venueId) return scope.venueId;
   if (scope.operatorId !== undefined) return `operatorId=${scope.operatorId}`;
   return "(all binary on deployment)";
 }
+
+/** An endpoint for printing: credentials redacted, and whether it is the built-in one. */
+const endpoint = (url: string, builtIn: string) => `${redactUrl(url)} (${url === builtIn ? "default" : "override"})`;
+
+let failures = 0;
+const fail = (label: string, msg: string) => {
+  failures++;
+  console.log(`${label.padEnd(10)}: ERROR ${msg}`);
+};
 
 async function printWallet(
   label: string,
@@ -69,63 +84,96 @@ async function printWallet(
 }
 
 /**
- * The chain each endpoint is on, or the reason it could not say.
- *
- * Event Contracts moved from chains 50312 and 5031 to Somnia Tokyo, so an
- * RPC_URL or WS_RPC_URL left over in a .env from before would quietly point
- * the bot at the old network. Ask both endpoints rather than trust the config.
+ * Address overrides from .env, each checked for code on this chain, and the
+ * collateral's own decimals against DECIMALS. A COLLATERAL or DECIMALS left
+ * over from the old networks would otherwise price every order and balance on
+ * the wrong token or scale.
  */
-async function endpointChains(cfg: { chainId: number; rpcUrl: string; wsRpcUrl: string }): Promise<string[]> {
-  const problems: string[] = [];
-  const probes: Array<[string, string, () => Promise<number>]> = [
-    ["RPC_URL", cfg.rpcUrl, () => createPublicClient({ transport: http(cfg.rpcUrl, { timeout: 15_000 }) }).getChainId()],
-    ["WS_RPC_URL", cfg.wsRpcUrl, async () => {
-      const transport = webSocket(cfg.wsRpcUrl, { timeout: 15_000 });
-      const client = createPublicClient({ transport });
-      try {
-        return await client.getChainId();
-      } finally {
-        await client.transport.getRpcClient().then((c) => c.close()).catch(() => undefined);
-      }
-    }],
-  ];
-  for (const [name, url, read] of probes) {
-    try {
-      const id = await read();
-      if (id !== cfg.chainId) problems.push(`${name} ${url} is on chain ${id}, not ${cfg.chainId}`);
-    } catch (e) {
-      problems.push(`${name} ${url} did not answer: ${(e as Error).message.split("\n")[0]}`);
-    }
+async function checkAddresses(cfg: ReturnType<typeof loadConfig>): Promise<void> {
+  const pc = createPublicClient({ transport: http(cfg.rpcUrl, { timeout: 20_000, retryCount: 1 }) });
+  const defaults = DEPLOYMENTS[cfg.network].addresses as Record<string, string | undefined>;
+  const current = cfg.addresses as Record<string, string | undefined>;
+  const overridden = Object.keys(current).filter(
+    (k) => typeof current[k] === "string" && current[k]!.toLowerCase() !== (defaults[k] ?? "").toLowerCase(),
+  );
+  if (overridden.length === 0) console.log("addresses : SDK defaults for this network (no overrides)");
+  for (const key of overridden) {
+    const addr = current[key] as `0x${string}`;
+    const code = await pc.getCode({ address: addr }).catch(() => undefined);
+    if (!code || code === "0x") fail("addresses", `${key} override ${addr} has no code on chain ${cfg.chainId}`);
+    else console.log(`addresses : ${key} override ${addr} (has code)`);
   }
-  return problems;
+  const collateral = cfg.addresses.collateral ?? cfg.addresses.testUsdc;
+  if (!collateral) return;
+  const erc20 = parseAbi(["function decimals() view returns (uint8)", "function symbol() view returns (string)"]);
+  try {
+    const [decimals, symbol] = await Promise.all([
+      pc.readContract({ address: collateral, abi: erc20, functionName: "decimals" }),
+      pc.readContract({ address: collateral, abi: erc20, functionName: "symbol" }),
+    ]);
+    if (Number(decimals) !== cfg.decimals) {
+      fail("collateral", `${symbol} ${collateral} has ${decimals} decimals, but the kit uses ${cfg.decimals} (DECIMALS)`);
+    } else {
+      console.log(`collateral: ${symbol} ${collateral} (${decimals} decimals)`);
+    }
+  } catch (e) {
+    fail("collateral", `${collateral} could not be read: ${(e as Error).message.split("\n")[0]}`);
+  }
+}
+
+/**
+ * Every venue the live binary markets sit on, in full, whatever VENUE_ID says.
+ * A stale VENUE_ID scopes the rest of the report to nothing; this is where the
+ * replacement id is.
+ */
+function printLiveVenues(all: Record<string, unknown>, venueId?: string): void {
+  const live = Object.values(all).filter(
+    (m) => (m as { type?: string }).type === "binary" && (m as { active?: boolean }).active,
+  ) as Parameters<typeof venueOf>[0][];
+  const byVenue = new Map<string, { operatorId: number | null; count: number }>();
+  for (const m of live) {
+    const v = String(venueOf(m) ?? "(none)").toLowerCase();
+    const row = byVenue.get(v) ?? { operatorId: operatorOf(m), count: 0 };
+    row.count++;
+    byVenue.set(v, row);
+  }
+  if (byVenue.size === 0) console.log("live venues: none (the indexer lists no active binary market)");
+  for (const [v, row] of byVenue) {
+    const mark = venueId && v === venueId.toLowerCase() ? "  <- VENUE_ID" : "";
+    console.log(`live venue: ${v} · operatorId ${row.operatorId ?? "?"} · ${row.count} active market(s)${mark}`);
+  }
 }
 
 async function main(): Promise<void> {
   const cfg = loadConfig();
+  const builtIn = defaultEndpoints(cfg.network);
 
   console.log(`\nnetwork   : ${cfg.network} (chain ${cfg.chainId})`);
-  const chainProblems = await endpointChains(cfg);
+  const chainProblems = await endpointProblems(cfg);
   if (chainProblems.length) {
     for (const p of chainProblems) console.log(`chain     : ERROR ${p}`);
     console.log(
-      "hint      : Event Contracts run on Somnia Tokyo (testnet 50383, mainnet 50321). Unset RPC_URL, " +
-        "WS_RPC_URL and CHAIN_ID to use the defaults, or point them at a Somnia Tokyo node.",
+      "hint      : Event Contracts run on Somnia Tokyo (testnet 50383, mainnet 50321). Unset RPC_URL and " +
+        "WS_RPC_URL to use the defaults, or point both at a Somnia Tokyo node.",
     );
     process.exit(1);
   }
-  console.log(`rpc       : ${cfg.rpcUrl} · ws ${cfg.wsRpcUrl} (both on chain ${cfg.chainId})`);
+  console.log(`rpc       : ${endpoint(cfg.rpcUrl, builtIn.rpcUrl)}, on chain ${cfg.chainId}`);
+  console.log(`ws        : ${endpoint(cfg.wsRpcUrl, builtIn.wsRpcUrl)}, on chain ${cfg.chainId}`);
+  await checkAddresses(cfg);
 
   const ctx = createExchange({ withSigner: false });
-  await ctx.exchange.loadMarkets(true);
+  const all = await ctx.exchange.loadMarkets(true);
 
-  console.log(`indexer   : ${cfg.indexerUrl}`);
-  console.log(`priceFeed : ${cfg.priceFeed?.url ?? "(none)"}`);
+  console.log(`indexer   : ${endpoint(cfg.indexerUrl, builtIn.indexerUrl)}`);
+  console.log(`priceFeed : ${cfg.priceFeed ? endpoint(cfg.priceFeed.url, builtIn.priceFeedUrl) : "(none)"}`);
   console.log(`dryRun    : ${cfg.dryRun} (doctor ignores this)`);
   console.log(
     `book grid : decimals=${cfg.decimals} tick=${cfg.tick.toString()} lot=${cfg.lot.toString()} ` +
       `(MM_TICK/MM_LOT overrides)`,
   );
   console.log(`venue env : ${cfg.venueId ?? "(unset — may infer or error on multi-venue)"}`);
+  printLiveVenues(all as Record<string, unknown>, cfg.venueId);
 
   let resolved: Awaited<ReturnType<typeof resolveVenue>>;
   try {
@@ -137,7 +185,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `\nvenue     : ${shortVenue(resolved.scope)} · source=${resolved.source} · scoped active=${resolved.markets}`,
+    `\nvenue     : ${describeScope(resolved.scope)} · source=${resolved.source} · scoped active=${resolved.markets}`,
   );
 
   await printWallet("PRIVATE_KEY", process.env.PRIVATE_KEY, ctx);
@@ -148,7 +196,14 @@ async function main(): Promise<void> {
 
   const nowSec = Math.floor(Date.now() / 1000);
   for (const m of markets) {
-    const onchain = await marketOnchain(ctx, m);
+    // One slow read is a row's problem, not the report's: say so and go on.
+    let onchain: Awaited<ReturnType<typeof marketOnchain>>;
+    try {
+      onchain = await marketOnchain(ctx, m);
+    } catch (e) {
+      console.log(`${m.symbol.padEnd(28)} (on-chain read failed: ${((e as Error).message.split("\n")[0] ?? "").slice(0, 80)})`);
+      continue;
+    }
     if (!onchain) {
       console.log(`${m.symbol.padEnd(28)} (no on-chain snapshot)`);
       continue;
@@ -171,13 +226,17 @@ async function main(): Promise<void> {
 
   if (markets.length === 0) {
     console.log(
-      "\nhint      : if scoped active=0 but indexer has binaries, set VENUE_ID from a live market row " +
+      "\nhint      : if scoped active=0 but a live venue is listed above, set VENUE_ID to it " +
         "(see docs/event-contracts.md).",
     );
   }
 
   console.log();
   await shutdown(ctx);
+  if (failures > 0) {
+    console.log(`${failures} check(s) failed; see the ERROR lines above.`);
+    process.exit(1);
+  }
 }
 
 // Exit explicitly. `shutdown()` races the exchange's close against a 3s timeout,

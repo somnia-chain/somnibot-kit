@@ -33,6 +33,7 @@
 //   npm start -w ec-oracle-follow
 
 import {
+  assertEndpoints,
   placeLimit,
   createExchange,
   envNum,
@@ -460,6 +461,8 @@ async function main() {
   // A signer is only needed to send orders. In DRY_RUN you can watch the bot
   // reason about live books and a live feed with no key at all.
   const ctx = createExchange({ withSigner: !loadConfig().dryRun });
+  // Refuse an RPC or WebSocket on another chain before reading or sending anything.
+  await assertEndpoints(ctx.config);
 
   if (SPOT_SOURCE !== "sdk") {
     throw new Error(

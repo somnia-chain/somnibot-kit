@@ -26,6 +26,7 @@
 //   CLAIM=1 npm start -w ec-settlement
 
 import {
+  assertEndpoints,
   createExchange,
   envNum,
   loadConfig,
@@ -61,6 +62,8 @@ async function pickMarket(ctx: EcContext): Promise<UnifiedMarket | null> {
 
 async function main() {
   const ctx = createExchange({ withSigner: Boolean(loadConfig().privateKey) });
+  // Refuse an RPC or WebSocket on another chain before reading or sending anything.
+  await assertEndpoints(ctx.config);
 
   if (process.env.CLAIM === "1") {
     await claimSettled(ctx, { scan: envNum("CLAIM_SCAN", 25), verbose: true });

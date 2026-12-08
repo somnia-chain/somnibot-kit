@@ -178,6 +178,25 @@ async function headroomGate() {
 }
 
 /**
+ * Every ec-* bot asks its RPC and WebSocket for their chain id before it reads
+ * or sends anything. A Railway deploy never runs ec:doctor, and the markets SDK
+ * does not compare chain ids, so a bot without the call would run on whatever
+ * chain a leftover RPC_URL names.
+ */
+async function ecEndpointCheck() {
+  const bots = (await dirsIn("strategies")).filter((d) => d.startsWith("ec-"));
+  const missing = [];
+  for (const dir of bots) {
+    let src = "";
+    for (const f of await sourcesIn(`strategies/${dir}/src`)) src += await read(f);
+    if (!/await assertEndpoints\(/.test(src)) missing.push(dir);
+  }
+  return missing.length
+    ? bad("ec-endpoint-check", missing.join(", "), "Call assertEndpoints(ctx.config) after createExchange.")
+    : ok("ec-endpoint-check", `${bots.length} bots`);
+}
+
+/**
  * The protocol core is CREATE3, so it has one address on every network: the
  * published contracts table (app.somniax.io/docs/developers/event-contracts/contracts-and-addresses)
  * lists it, and on 2026-12-08 the same four had code on both Somnia Tokyo
@@ -284,6 +303,7 @@ const CHECKS = [
   marketStatusEnum,
   noTakerLimit,
   headroomGate,
+  ecEndpointCheck,
   ecAddresses,
   sdkFloor,
   sharedKnobs,

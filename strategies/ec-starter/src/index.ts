@@ -21,6 +21,7 @@
 //   npm start -w ec-starter
 
 import {
+  assertEndpoints,
   createExchange,
   envNum,
   cancelTracked,
@@ -33,7 +34,8 @@ import {
   marketOnchain,
   isTradable,
   minLeftSec,
-  netPosition,
+  holdings,
+  netRange,
   outcomeSymbols,
   seedInventory,
   quantize,
@@ -100,8 +102,10 @@ async function takeOne(ctx: EcContext, market: UnifiedMarket): Promise<void> {
   const canSell = ob.bids.length > 0;
   if (!canBuy && !canSell) return;
 
-  const net = await netPosition(ctx, onchain);
-  if (Math.abs(net) >= MAX_POSITION) return; // at the cap on this market
+  // At the cap on this market, either way. The range covers resting orders
+  // whose leg the indexer cannot name yet.
+  const pos = netRange(await holdings(ctx, onchain));
+  if (pos.high >= MAX_POSITION || pos.low <= -MAX_POSITION) return;
   const buy = canBuy && (!canSell || Math.random() < 0.5);
   const top = buy ? ob.asks[0] : ob.bids[0];
   if (!top) return;
@@ -147,6 +151,8 @@ async function main() {
   // A signer is only needed to actually send orders. In DRY_RUN you can watch
   // the bot reason about live books with no key at all.
   const ctx = createExchange({ withSigner: !loadConfig().dryRun });
+  // Refuse an RPC or WebSocket on another chain before reading or sending anything.
+  await assertEndpoints(ctx.config);
   log(`starter-bot up as ${ctx.exchange.walletAddress ?? "(no key, dry run)"} · dryRun=${ctx.config.dryRun} · interval=${INTERVAL_MS}ms`);
 
   let stop = false;
