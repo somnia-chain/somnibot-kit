@@ -48,6 +48,7 @@ export {
   tryCancel,
   isOrderGone,
   netPosition,
+  holdings,
   untrackOrder,
   sellableSize,
   cancelById,
@@ -56,6 +57,7 @@ export {
   type Outcome,
   type PlaceLimitArgs,
   type PlacedOrder,
+  type Holdings,
 } from "./orders.js";
 
 export {

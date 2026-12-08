@@ -16,6 +16,7 @@
 
 import {
   assertTxOk,
+  holdings,
   placeLimit,
   cancelTracked,
   cancelVenueOrders,
@@ -35,7 +36,6 @@ import {
   snapshot,
   quantize,
   toRawUnits,
-  toHuman,
   assertProbability,
   clampProbability,
   assertInventoryForSell,
@@ -79,20 +79,26 @@ let flattenLogged = false;
 let lastHeartbeat = 0;
 
 interface Balances {
+  /** YES and NO in the wallet: what a burn or an IOC can use right now. */
   yes: number;
   no: number;
+  /** YES held, counting what our resting asks hold; the cycle cancels those first. */
+  yesTotal: number;
+  /** YES minus NO, counting what our resting sells hold in escrow. */
   net: number;
 }
 
 async function readBalances(ctx: EcContext, onchain: MarketOnchain): Promise<Balances> {
-  const addr = ctx.exchange.walletAddress;
-  if (!addr) return { yes: 0, no: 0, net: 0 };
-  const dp = onchain.decimals;
-  const yesRaw = await ctx.exchange.client.getOutcomeBalance({ outcomeToken: onchain.outcomeToken, account: addr, id: onchain.yesId });
-  const noRaw = await ctx.exchange.client.getOutcomeBalance({ outcomeToken: onchain.outcomeToken, account: addr, id: onchain.noId });
-  const yes = toHuman(yesRaw, dp);
-  const no = toHuman(noRaw, dp);
-  return { yes, no, net: yes - no };
+  // A resting ask holds its YES in escrow. Reading the wallet alone, the ladder
+  // saw its own ask as a short (net -1 on the Somnia Tokyo testnet with one
+  // 1-share ask resting) and capped the wrong side.
+  const h = await holdings(ctx, onchain);
+  return {
+    yes: h.yes,
+    no: h.no,
+    yesTotal: h.yes + h.yesInOrders,
+    net: h.yes + h.yesInOrders - (h.no + h.noInOrders),
+  };
 }
 
 async function cancelOpenOn(ctx: EcContext, symbol: string): Promise<number> {
@@ -194,7 +200,8 @@ function filterRungs(rungs: Rung[], bal: Balances, size: number): Rung[] {
   return rungs.filter((r) => {
     if (r.side === "buy" && bal.net >= MAX_NET) return false;
     if (r.side === "sell" && bal.net <= -MAX_NET) return false;
-    if (r.side === "sell" && bal.yes < size - 1e-9) return false;
+    // The stale asks are cancelled before the rungs go out, so their YES counts.
+    if (r.side === "sell" && bal.yesTotal < size - 1e-9) return false;
     return true;
   });
 }
