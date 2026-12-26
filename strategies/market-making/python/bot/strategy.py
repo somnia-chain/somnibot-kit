@@ -29,6 +29,7 @@ class MarketMaker:
         self.ask = None
         self.last_mid: float | None = None
         self.last_requote_at = 0.0
+        self.cancel_pending = False  # a cancel failed: retry even if the mid has not moved
 
     def requote(self) -> None:
         tob = self.pool.top_of_book()
@@ -42,10 +43,11 @@ class MarketMaker:
                 self.log(f"book spread {book_bps:.1f}bps > max — skipping")
                 return
 
-        if self.last_mid is not None and self.bid and self.ask:
+        if not self.cancel_pending and self.last_mid is not None and self.bid and self.ask:
             drift = abs((tob.mid - self.last_mid) / self.last_mid) * 10_000
             if drift < self.cfg.requote_trigger_bps:
                 return
+        self.cancel_pending = False
         self.last_mid = tob.mid
 
         # Read the WALLET balance, not the vault: in the default auto-pull/auto-
@@ -80,11 +82,9 @@ class MarketMaker:
                 self.ask = rec
             return
 
-        if existing and existing[0]:
-            try:
-                self.pool.cancel(existing[0])
-            except Exception as err:
-                self.log(f"cancel {side} failed: {err}")
+        if existing and existing[0] and self.pool.try_cancel(existing[0], self.log) == "failed":
+            self.cancel_pending = True
+            return  # keep the leg: a second quote would leave this one untracked
 
         try:
             res = self.pool.place(is_bid=(side == "bid"), price=price, qty=qty, order_type=OrderType.POST_ONLY)
@@ -102,11 +102,8 @@ class MarketMaker:
                 self.ask = None
 
     def cancel_all(self) -> None:
-        for o in (self.bid, self.ask):
-            if o and o[0]:
-                try:
-                    self.pool.cancel(o[0])
-                except Exception:
-                    pass
-        self.bid = None
-        self.ask = None
+        for side in ("bid", "ask"):
+            o = getattr(self, side)
+            if o and o[0] and self.pool.try_cancel(o[0], self.log) == "failed":
+                continue
+            setattr(self, side, None)

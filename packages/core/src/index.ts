@@ -26,6 +26,7 @@ export * from "./contract.js";
 export * from "./execute.js";
 export * from "./operator.js";
 export * from "./pool.js";
+export * from "./cancel.js";
 export * from "./nonce.js";
 export * from "./gotchas.js";
 export * from "./quant.js";

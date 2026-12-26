@@ -23,6 +23,7 @@ import {
   ERC20_ABI,
   fromRaw,
   type ChainContext,
+  tryCancelOrder,
 } from "@somnibot-kit/core";
 import { readMode, type Config } from "./config.js";
 
@@ -50,7 +51,10 @@ export class TreasuryBot {
   private lastMid?: number;
   private lastRequoteAt = 0;
   private requoting = false;
+  /** A cancel failed: retry on the next cycle, even if the mid has not moved. */
+  private cancelPending = false;
   private flattened = false;
+  private lastFlattenAt = 0;
 
   constructor(
     private readonly ctx: ChainContext,
@@ -106,10 +110,16 @@ export class TreasuryBot {
 
     const mode = readMode();
     if (mode === "cancel" || mode === "flatten") {
-      if (!this.flattened) {
+      if (!this.flattened && Date.now() - this.lastFlattenAt >= this.cfg.requoteCooldownMs) {
         this.log(`mode=${mode} — cancelling open quotes`);
-        await this.cancelAll();
-        this.flattened = true;
+        this.requoting = true;
+        try {
+          await this.cancelAll();
+        } finally {
+          this.requoting = false;
+          this.lastFlattenAt = Date.now();
+        }
+        this.flattened = !this.bid && !this.ask; // retry whatever is still resting
       }
       return;
     }
@@ -170,10 +180,11 @@ export class TreasuryBot {
 
     // Only requote once the mid has drifted enough (and only if we already have quotes up).
     const haveLive = this.bid && (this.ask || askQty < this.pool.minQty);
-    if (this.lastMid !== undefined && haveLive) {
+    if (!this.cancelPending && this.lastMid !== undefined && haveLive) {
       const driftBps = Math.abs((mid - this.lastMid) / this.lastMid) * 10_000;
       if (driftBps < this.cfg.requoteTriggerBps) return;
     }
+    this.cancelPending = false;
     this.lastMid = mid;
     this.lastRequoteAt = Date.now();
 
@@ -210,10 +221,9 @@ export class TreasuryBot {
     const existing = side === "bid" ? this.bid : this.ask;
     if (!existing) return;
     if (!this.cfg.dryRun && existing.orderId !== 0n) {
-      try {
-        await this.pool.cancel(existing.orderId);
-      } catch (err) {
-        this.log(`cancel ${side} failed`, (err as Error).message);
+      if ((await tryCancelOrder(this.pool, existing.orderId, this.log)) === "failed") {
+        this.cancelPending = true;
+        return;
       }
     }
     if (side === "bid") this.bid = undefined;
@@ -231,12 +241,9 @@ export class TreasuryBot {
       return;
     }
 
-    if (existing) {
-      try {
-        await this.pool.cancel(existing.orderId);
-      } catch (err) {
-        this.log(`cancel ${side} failed`, (err as Error).message);
-      }
+    if (existing && existing.orderId !== 0n && (await tryCancelOrder(this.pool, existing.orderId, this.log)) === "failed") {
+      this.cancelPending = true;
+      return; // keep the leg: a second quote would leave this one untracked
     }
 
     try {
@@ -260,15 +267,7 @@ export class TreasuryBot {
 
   /** Cancel all resting quotes — call on shutdown or flatten. */
   async cancelAll(): Promise<void> {
-    for (const o of [this.bid, this.ask]) {
-      if (o && o.orderId !== 0n) {
-        try {
-          await this.pool.cancel(o.orderId);
-        } catch { /* best-effort */ }
-      }
-    }
-    this.bid = undefined;
-    this.ask = undefined;
+    for (const side of ["bid", "ask"] as const) await this.cancelLeg(side);
   }
 }
 

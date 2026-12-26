@@ -199,7 +199,8 @@ export async function placeOrderFor(ctx: ExecCtx, p: PlaceOrderParams, owner: `0
 export async function cancelOrderFor(ctx: ExecCtx, pool: `0x${string}`, owner: `0x${string}`, orderId: bigint): Promise<`0x${string}`> {
   const sim = await ctx.publicClient.simulateContract({ address: pool, abi: SPOT_POOL_ABI, functionName: "cancelOrderFor", args: [owner, orderId], account: ctx.account });
   const hash = await ctx.walletClient.writeContract({ ...sim.request, chain: ctx.walletClient.chain, account: ctx.account });
-  await ctx.publicClient.waitForTransactionReceipt({ hash });
+  const receipt = await ctx.publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") throw new GotchaError("TX_REVERTED", `cancelOrderFor tx reverted: ${hash}`);
   return hash;
 }
 

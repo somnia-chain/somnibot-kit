@@ -18,7 +18,7 @@
 // PostOnly guarantees we never cross (a crossing quote is rejected, not filled
 // as a taker), so we always stay on the maker side.
 
-import { Pool, ORDER_TYPE, shiftBps, spreadBps } from "@somnibot-kit/core";
+import { Pool, ORDER_TYPE, shiftBps, spreadBps, tryCancelOrder } from "@somnibot-kit/core";
 import type { Config } from "./config.js";
 
 interface RestingOrder {
@@ -33,6 +33,8 @@ export class MarketMaker {
   private lastMid?: number;
   private lastRequoteAt = 0;
   private requoting = false;
+  /** A cancel failed: retry on the next cycle, even if the mid has not moved. */
+  private cancelPending = false;
 
   constructor(
     private readonly pool: Pool,
@@ -69,10 +71,11 @@ export class MarketMaker {
     }
 
     // Only requote once the mid has drifted enough (and only if we have quotes up).
-    if (this.lastMid !== undefined && this.bid && this.ask) {
+    if (!this.cancelPending && this.lastMid !== undefined && this.bid && this.ask) {
       const driftBps = Math.abs((mid - this.lastMid) / this.lastMid) * 10_000;
       if (driftBps < this.cfg.requoteTriggerBps) return;
     }
+    this.cancelPending = false;
     this.lastMid = mid;
     this.lastRequoteAt = Date.now();
 
@@ -116,12 +119,9 @@ export class MarketMaker {
       return;
     }
 
-    if (existing) {
-      try {
-        await this.pool.cancel(existing.orderId);
-      } catch (err) {
-        this.log(`cancel ${side} failed`, (err as Error).message);
-      }
+    if (existing && existing.orderId !== 0n && (await tryCancelOrder(this.pool, existing.orderId, this.log)) === "failed") {
+      this.cancelPending = true;
+      return; // keep the leg: a second quote would leave this one untracked
     }
 
     try {
@@ -146,15 +146,11 @@ export class MarketMaker {
 
   /** Cancel all resting quotes — call on shutdown. */
   async cancelAll(): Promise<void> {
-    for (const o of [this.bid, this.ask]) {
-      if (o && o.orderId !== 0n) {
-        try {
-          await this.pool.cancel(o.orderId);
-        } catch { /* best-effort */ }
-      }
+    for (const side of ["bid", "ask"] as const) {
+      const o = this[side];
+      if (o && o.orderId !== 0n && (await tryCancelOrder(this.pool, o.orderId, this.log)) === "failed") continue;
+      this[side] = undefined;
     }
-    this.bid = undefined;
-    this.ask = undefined;
   }
 }
 

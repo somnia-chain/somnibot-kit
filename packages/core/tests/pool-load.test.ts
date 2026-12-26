@@ -85,7 +85,7 @@ describe("Pool.fromMarket", () => {
 });
 
 describe("Pool.cancel", () => {
-  type Opts = { net?: NetworkConfig; sdk?: () => Promise<unknown>; stillOpen?: boolean; wsDead?: boolean; httpBlock?: bigint; atBlockFails?: boolean; rpcDown?: boolean; rpcHangs?: boolean; directReverts?: boolean };
+  type Opts = { net?: NetworkConfig; sdk?: () => Promise<unknown>; stillOpen?: boolean; wsDead?: boolean; httpBlock?: bigint; atBlockFails?: boolean; rpcDown?: boolean; rpcHangs?: boolean; directReverts?: boolean; owner?: `0x${string}`; minedStatus?: "success" | "reverted" };
   async function cancelWith(o: Opts = {}) {
     const ctx = fakeCtx({}, o.net ?? atDefaults(NETWORKS.mainnet)) as unknown as Record<string, unknown>;
     const pc = ctx.publicClient as Record<string, unknown>;
@@ -101,7 +101,7 @@ describe("Pool.cancel", () => {
       if (o.directReverts) throw new Error("execution reverted: OrderNotFound");
       return { request: req };
     });
-    pc.waitForTransactionReceipt = vi.fn(async () => ({ status: "success" }));
+    pc.waitForTransactionReceipt = vi.fn(async () => ({ status: o.minedStatus ?? "success" }));
     pc.getChainId = async () => 50321;
     pc.getBlock = async () => ({ number: 100n, hash: "0xaa" });
     pc.getBlockNumber = async () => {
@@ -121,9 +121,24 @@ describe("Pool.cancel", () => {
     ctx.walletClient = { writeContract, chain: {} };
     ctx.markets = { client: { getViemClient: () => ws }, trader: { cancelOrder: sdkCancel } };
     ctx.account = { address: "0x9999999999999999999999999999999999999999" };
+    ctx.owner = o.owner;
     const pool = await Pool.fromAddress(ctx as unknown as ChainContext, POOL);
     return { pool, writeContract, sdkCancel };
   }
+  const owner = "0x8888888888888888888888888888888888888888" as const;
+
+  it("cancels for the owner in session-key mode, without the SDK", async () => {
+    const { pool, writeContract, sdkCancel } = await cancelWith({ owner });
+    expect(await pool.cancel(7n)).toBe("0xdef");
+    expect(writeContract).toHaveBeenCalledWith(expect.objectContaining({ functionName: "cancelOrderFor", args: [owner, 7n] }));
+    expect(sdkCancel).not.toHaveBeenCalled();
+  });
+
+  it("reports a session-key cancel that mines but reverts", async () => {
+    const { pool } = await cancelWith({ owner, minedStatus: "reverted" });
+    await expect(pool.cancel(7n)).rejects.toThrow(/cancelOrderFor tx reverted: 0xdef/);
+  });
+
   const paired = { ...NETWORKS.mainnet, rpcUrl: "http://127.0.0.1:8545", wsRpcUrl: "ws://127.0.0.1:8546" };
 
   it("uses the SDK, and returns its hash once RPC_URL no longer lists the order", async () => {

@@ -83,6 +83,26 @@ class Pool:
     def cancel(self, order_id: int) -> str:
         return cancel_order(self.ctx, self.nm, self.address, order_id)
 
+    def open_order_ids(self) -> list[int]:
+        """This wallet's resting order ids. The pool scopes the list to the caller."""
+        return self._contract.functions.getOwnOpenOrders().call({"from": self.ctx.address})
+
+    def try_cancel(self, order_id: int, log) -> str:
+        """Cancel without raising. "cancelled": pulled now. "gone": it had already
+        filled or been pulled. "failed": it may still be resting, so keep tracking
+        it and do not place its replacement. Mirrors the TS core's tryCancelOrder."""
+        try:
+            self.cancel(order_id)
+            return "cancelled"
+        except Exception as err:
+            try:
+                if order_id not in self.open_order_ids():
+                    return "gone"
+            except Exception:
+                pass  # could not read the list: treat the order as still resting
+            log(f"cancel {order_id} failed, the order may still be resting: {err}")
+            return "failed"
+
     def vault_base(self) -> float:
         token = NATIVE_SENTINEL if self.base_is_native else self.params.base_token
         raw = self._contract.functions.getWithdrawableBalance(self.ctx.address, Web3.to_checksum_address(token)).call()

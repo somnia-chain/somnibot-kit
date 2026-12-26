@@ -119,6 +119,8 @@ def cancel_order(ctx: ChainContext, nm: NonceManager, pool_addr: str, order_id: 
         "chainId": ctx.net.chain_id, **nm.gas_fields(),
     })
     receipt = _sign_send_wait(ctx, nm, tx)
+    if receipt["status"] != 1:
+        raise GotchaError("TX_REVERTED", f"cancelOrder tx reverted: {receipt['transactionHash'].hex()}")
     return receipt["transactionHash"].hex()
 
 

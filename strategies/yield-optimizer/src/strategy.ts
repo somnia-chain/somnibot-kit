@@ -24,6 +24,7 @@ import {
   snapPriceToMinWeight,
   describeYieldBand,
   type ChainContext,
+  tryCancelOrder,
 } from "@somnibot-kit/core";
 import { readMode, resolveSigmaRaw, type Config } from "./config.js";
 import { appendMid, appendTrade, appendYield } from "./csv-log.js";
@@ -66,7 +67,10 @@ export class YieldOptimizer {
   private lastMid?: number;
   private lastRequoteAt = 0;
   private requoting = false;
+  /** A cancel failed: retry on the next cycle, even if the mid has not moved. */
+  private cancelPending = false;
   private flattened = false;
+  private lastFlattenAt = 0;
   private killed = false;
   private killReason?: string;
   private placeFailures = 0;
@@ -130,14 +134,15 @@ export class YieldOptimizer {
 
       const mode = readMode();
       if (mode === "cancel" || mode === "flatten" || this.killed) {
-        if (!this.flattened) {
+        if (!this.flattened && Date.now() - this.lastFlattenAt >= this.cfg.requoteCooldownMs) {
           this.log(
             this.killed
               ? `killed (${this.killReason}) — cancelling open quotes`
               : `mode=${mode} — cancelling open quotes`,
           );
           await this.cancelAll();
-          this.flattened = true;
+          this.lastFlattenAt = Date.now();
+          this.flattened = !this.bid && !this.ask; // retry whatever is still resting
         }
         return;
       }
@@ -236,7 +241,8 @@ export class YieldOptimizer {
     this.killReason = reason;
     this.log(`KILL SWITCH — ${reason}`);
     await this.cancelAll();
-    this.flattened = true;
+    this.lastFlattenAt = Date.now();
+    this.flattened = !this.bid && !this.ask;
   }
 
   private async requote(): Promise<void> {
@@ -244,6 +250,7 @@ export class YieldOptimizer {
     if (mid === undefined || bestBid === undefined || bestAsk === undefined) {
       this.log("no two-sided mid — cancelling (zero yield accrual without mid)");
       await this.cancelAll();
+      if (this.cancelPending) this.lastRequoteAt = Date.now(); // retry after the cooldown
       return;
     }
 
@@ -328,7 +335,7 @@ export class YieldOptimizer {
 
     // Requote gate: mid drift, or resting W fell out of band.
     const haveLive = !!(this.bid || this.ask);
-    if (this.lastMid !== undefined && haveLive) {
+    if (!this.cancelPending && this.lastMid !== undefined && haveLive) {
       const driftBps = Math.abs((mid - this.lastMid) / this.lastMid) * 10_000;
       const bidOut =
         this.bid !== undefined &&
@@ -340,6 +347,7 @@ export class YieldOptimizer {
           this.cfg.minWeight;
       if (driftBps < this.cfg.requoteTriggerBps && !bidOut && !askOut) return;
     }
+    this.cancelPending = false;
     this.lastMid = mid;
     this.lastRequoteAt = Date.now();
 
@@ -426,8 +434,12 @@ export class YieldOptimizer {
     const existing = side === "bid" ? this.bid : this.ask;
     if (!existing) return;
     if (!this.cfg.dryRun && existing.orderId !== 0n) {
-      try {
-        await this.pool.cancel(existing.orderId);
+      const outcome = await tryCancelOrder(this.pool, existing.orderId, this.log);
+      if (outcome === "failed") {
+        this.cancelPending = true;
+        return; // keep the leg: it may still be resting
+      }
+      if (outcome === "cancelled") {
         this.gasTxs += 1;
         if (this.cfg.tradesCsv) {
           await appendTrade(this.cfg.tradesCsv, {
@@ -442,8 +454,6 @@ export class YieldOptimizer {
             notional: existing.price * existing.qty,
           });
         }
-      } catch (err) {
-        this.log(`cancel ${side} failed`, (err as Error).message);
       }
     }
     if (side === "bid") this.bid = undefined;
@@ -470,8 +480,12 @@ export class YieldOptimizer {
     }
 
     if (existing) {
-      try {
-        await this.pool.cancel(existing.orderId);
+      const outcome = await tryCancelOrder(this.pool, existing.orderId, this.log);
+      if (outcome === "failed") {
+        this.cancelPending = true;
+        return; // keep the leg: it may still be resting
+      }
+      if (outcome === "cancelled") {
         this.gasTxs += 1;
         if (this.cfg.tradesCsv) {
           await appendTrade(this.cfg.tradesCsv, {
@@ -486,8 +500,6 @@ export class YieldOptimizer {
             notional: existing.price * existing.qty,
           });
         }
-      } catch (err) {
-        this.log(`cancel ${side} failed`, (err as Error).message);
       }
     }
 

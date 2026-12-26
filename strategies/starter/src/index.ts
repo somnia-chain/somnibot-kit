@@ -15,7 +15,7 @@
 // but it spends gas; ../market-making shows how to requote only when the price
 // actually moves. Keep DRY_RUN=true until you're happy with what it logs.
 
-import { createChainContext, Pool, ORDER_TYPE } from "@somnibot-kit/core";
+import { createChainContext, Pool, ORDER_TYPE, tryCancelOrder } from "@somnibot-kit/core";
 import { config } from "./config.js";
 import { decide, type Snapshot } from "./strategy.js";
 
@@ -53,10 +53,12 @@ async function main(): Promise<void> {
     }
 
     // Live: pull last tick's quotes, then place the fresh set.
+    const resting: bigint[] = [];
     for (const id of openIds) {
-      try { await pool.cancel(id); } catch (e) { log("cancel failed", (e as Error).message); }
+      if ((await tryCancelOrder(pool, id, log)) === "failed") resting.push(id);
     }
-    openIds = [];
+    openIds = resting;
+    if (resting.length > 0) return; // retry next tick rather than stack a second set
     for (const q of quotes) {
       try {
         const res = await pool.place({
@@ -95,7 +97,7 @@ async function main(): Promise<void> {
     clearInterval(interval);
     await inFlight;
     for (const id of openIds) {
-      try { await pool.cancel(id); } catch { /* best-effort */ }
+      await tryCancelOrder(pool, id, log);
     }
     process.exit(0);
   };
